@@ -1,0 +1,41 @@
+<section class="console">
+  <div class="console-head">
+    <div>
+      <span class="eyebrow">控制台</span>
+      <h1>你好，{{session.name}}</h1>
+      <p class="subtitle">你已登录 Aurora 测试应用。</p>
+    </div>
+    <span class="badge {{session.methodClass}}">{{session.methodLabel}}</span>
+  </div>
+
+  <article class="card login-time-card">
+    <span class="card-label">登录时间</span>
+    <p class="login-time">{{session.loginAtText}}</p>
+    <p class="muted">本次会话的登录时刻（北京时间）。</p>
+  </article>
+
+  <div class="console-grid">
+    <article class="card">
+      <span class="card-label">当前账户</span>
+      <dl class="kv">
+        <div class="kv-row"><dt>姓名</dt><dd>{{session.name}}</dd></div>
+        <div class="kv-row"><dt>邮箱</dt><dd>{{session.email}}</dd></div>
+        <div class="kv-row"><dt>登录方式</dt><dd>{{session.methodLabel}}</dd></div>
+        {{#if session.subject}}
+        <div class="kv-row"><dt>Aurora ID 用户标识</dt><dd class="mono">{{session.subject}}</dd></div>
+        {{/if}}
+      </dl>
+    </article>
+
+    <article class="card logout-card">
+      <span class="card-label">退出登录</span>
+      <p class="muted">{{session.logoutHint}}</p>
+      <form method="post" action="/logout" class="logout-form">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <button type="submit" class="btn btn-danger btn-block">退出登录</button>
+      </form>
+    </article>
+  </div>
+
+  <p class="back-link"><a href="/">← 返回首页</a></p>
+</section>

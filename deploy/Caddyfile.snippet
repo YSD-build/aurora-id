@@ -1,0 +1,25 @@
+# 由 deploy/bind-domain.sh 自动追加到 /etc/caddy/Caddyfile 的片段（仅作参考）。
+# 将 sso.example.com / app.example.com 换成你的域名，并确保 DNS A 记录指向本机公网 IP。
+# Caddy 会自动申请并续期 Let's Encrypt 证书（HTTP-01 / TLS-ALPN），并把 80 重定向到 443。
+
+sso.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:4000 {
+		header_up X-Real-IP {remote_host}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
+
+app.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:4100 {
+		header_up X-Real-IP {remote_host}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

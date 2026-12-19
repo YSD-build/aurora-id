@@ -1,0 +1,80 @@
+<div class="auth-shell">
+  <section class="consent-card" aria-labelledby="consent-title">
+    <div class="auth-brand">
+      {{> logo}}
+      <span class="auth-brand-name">Aurora ID</span>
+    </div>
+
+    <h1 class="auth-title consent-title" id="consent-title">继续前往 {{client.name}}</h1>
+    <p class="auth-subtitle">使用你的 Aurora ID 账户登录</p>
+
+    {{#if error}}
+    <div class="alert alert-error" role="alert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7.5v5.2"/>
+        <path d="M12 16.2v.2"/>
+      </svg>
+      <div class="alert-body">{{error}}</div>
+    </div>
+    {{/if}}
+
+    <div class="account-box">
+      <span class="avatar" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4.5 20c.8-3.6 3.8-5.6 7.5-5.6s6.7 2 7.5 5.6"/>
+        </svg>
+      </span>
+      <div class="account-info">
+        <span class="account-name">{{user.name}}</span>
+        <span class="account-email">{{user.email}}</span>
+      </div>
+      <a class="switch-link" href="{{switchUrl}}">使用其他账户</a>
+    </div>
+
+    <hr class="divider">
+
+    <div class="client-row">
+      <span class="client-icon" aria-hidden="true">{{#if client.initial}}{{client.initial}}{{else}}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>{{/if}}</span>
+      <div class="client-info">
+        <span class="client-name">{{client.name}}</span>
+        {{#if client.description}}<span class="client-desc">{{client.description}}</span>{{/if}}
+      </div>
+    </div>
+
+    <h2 class="scope-heading">该应用将能够：</h2>
+    <ul class="scope-list">
+      {{#each scopes}}
+      <li class="scope-item">
+        <span class="scope-check" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+            <path d="M5 12.5l4.2 4.2L19 7"/>
+          </svg>
+        </span>
+        <div class="scope-text">
+          <span class="scope-title">{{title}}</span>
+          <span class="scope-desc">{{description}}</span>
+        </div>
+      </li>
+      {{else}}
+      <li class="scope-item">
+        <div class="scope-text">
+          <span class="scope-desc">该应用未请求额外权限。</span>
+        </div>
+      </li>
+      {{/each}}
+    </ul>
+
+    <form class="consent-form" method="post" action="/oauth2/consent">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <input type="hidden" name="request_id" value="{{requestId}}">
+      <div class="consent-actions">
+        <button type="submit" name="decision" value="deny" class="btn btn-ghost">取消</button>
+        <button type="submit" name="decision" value="allow" class="btn btn-primary">允许</button>
+      </div>
+    </form>
+
+    <p class="consent-note">允许后，你将返回应用，授权可随时在账户页面撤销。</p>
+  </section>
+</div>

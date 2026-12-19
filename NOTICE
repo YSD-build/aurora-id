@@ -1,0 +1,17 @@
+Aurora ID — OAuth 2.0 / OpenID Connect 单点登录系统
+Copyright (c) 2026 YSD-build
+Original repository（原始仓库）: https://github.com/YSD-build/aurora-id
+License（许可）: Aurora ID 非商业许可协议 1.0（Aurora-NC-1.0），完整条款见 LICENSE 文件
+
+本项目以“源码公开、允许学习参考、禁止商业使用”的方式发布。
+
+二改与分发时必须遵守（摘要，完整条款以 LICENSE 为准）：
+1. 保留本 NOTICE、LICENSE 文件与原始版权声明；
+2. 在显著位置（至少包括 README / 项目说明文档，以及页面页脚或其它用户可见位置）
+   标明原作者 YSD-build 与原始仓库链接 https://github.com/YSD-build/aurora-id；
+3. 若修改了代码或文档，请说明修改内容；
+4. 不得用于任何商业目的或收费用途（出售、订阅、付费服务、收费部署/定制/培训等）；
+   企业或组织在经营活动中使用须事先取得原作者书面授权；
+5. 衍生作品须继续适用同一许可协议（相同方式共享）。
+
+本作品按“现状”提供，不附带任何明示或默示担保，详见 LICENSE。

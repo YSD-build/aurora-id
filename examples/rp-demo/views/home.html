@@ -1,0 +1,66 @@
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">OAuth 2.0 · OpenID Connect 演示</p>
+    <h1>Aurora 示例应用</h1>
+    <p class="lead">这是 Aurora ID 的演示依赖方（Relying Party）应用。它不保存密码，而是通过标准的<strong>授权码流程 + PKCE</strong> 让 Aurora ID 完成登录，再对 <strong>ID Token</strong> 验签、调用 userinfo，建立自己的会话。</p>
+    <div class="actions">
+      <a class="btn btn-primary btn-lg" href="/login">使用 Aurora ID 登录</a>
+      <a class="btn btn-secondary btn-lg" href="#flow">查看登录流程</a>
+    </div>
+    <p class="muted small">演示账号由 <code>npm run seed</code> 写入 <code>data/seed.json</code>；本应用不会看到或保存你的 Aurora ID 密码。</p>
+  </div>
+
+  <aside class="hero-card card" aria-label="当前接入配置">
+    <h2>当前接入配置</h2>
+    <dl class="kv-list">
+      <div class="kv-row">
+        <dt>Issuer</dt>
+        <dd><code>{{issuer}}</code></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Client ID</dt>
+        <dd><code>{{clientId}}</code></dd>
+      </div>
+      <div class="kv-row">
+        <dt>回调地址</dt>
+        <dd><code>{{redirectUri}}</code></dd>
+      </div>
+      <div class="kv-row">
+        <dt>Scope</dt>
+        <dd><code>{{scope}}</code></dd>
+      </div>
+      <div class="kv-row">
+        <dt>客户端类型</dt>
+        <dd>机密客户端（client_secret_basic + PKCE）</dd>
+      </div>
+    </dl>
+  </aside>
+</section>
+
+<section id="flow" class="section" aria-labelledby="flow-title">
+  <div class="section-head">
+    <h2 id="flow-title">登录流程</h2>
+    <p class="muted">敏感步骤全部在服务端完成：浏览器只接触授权码与 state，不接触 client_secret 与令牌。</p>
+  </div>
+  <ol class="flow-grid">
+    {{#each flowSteps}}
+    <li class="flow-step card">
+      <span class="step-index">{{step}}</span>
+      <h3>{{title}}</h3>
+      <p>{{text}}</p>
+    </li>
+    {{/each}}
+  </ol>
+</section>
+
+<section class="section" aria-labelledby="note-title">
+  <div class="card note-card">
+    <h2 id="note-title">为什么这样设计</h2>
+    <ul class="note-list">
+      <li><strong>授权码 + PKCE：</strong>授权码只经浏览器传递一次且只能使用一次；code_verifier 只在本应用服务端生成并提交，即使授权码被截获也无法兑换令牌。</li>
+      <li><strong>state 与 nonce：</strong>state 绑定浏览器与登录事务（防登录 CSRF），nonce 写入 ID Token 并由 RP 比对（防重放）。</li>
+      <li><strong>ID Token 验签：</strong>用发现文档给出的 jwks_uri 获取公钥，校验 RS256 签名以及 iss、aud、exp、nonce，全部通过才建立会话。</li>
+      <li><strong>会话与登出：</strong>RP 只保存自己的内存会话（HttpOnly、SameSite=Lax cookie）；退出时先清本地会话，再通过 id_token_hint 跳转 Aurora ID 登出端点完成单点登出。</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,45 @@
+<section class="hero">
+  <span class="eyebrow">Aurora ID · 单点登录测试应用</span>
+  <h1>欢迎使用 <span class="accent">Aurora 测试应用</span></h1>
+  <p class="lead">这是一个"普通业务系统"样子的测试应用：既可以用<strong>本应用自己的账号密码</strong>登录，也可以在登录页下方选择 <strong>Aurora ID</strong> 一键登录。</p>
+  {{#if user}}
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="/console">进入控制台</a>
+    <span class="signed-in">已登录：{{user.name}}（{{user.email}}）</span>
+  </div>
+  {{else}}
+  <div class="hero-actions">
+    <a class="btn btn-primary btn-lg" href="/login">登录</a>
+    <span class="muted">点击"登录"后，可使用本地账号密码，或选择其他登录方式（Aurora ID）</span>
+  </div>
+  {{/if}}
+</section>
+
+<section class="cards" aria-label="功能说明">
+  <article class="card">
+    <span class="card-icon card-icon-blue" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+    </span>
+    <h2>本地账号密码登录</h2>
+    <p>登录页顶部是本应用自己的登录表单：输入测试账号与密码即可登录，会话只保存在本应用内。</p>
+  </article>
+  <article class="card">
+    <span class="card-icon card-icon-aurora" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7.5 9.5h9M7.5 14.5h9"/></svg>
+    </span>
+    <h2>Aurora ID 登录</h2>
+    <p>登录页下方的"其他登录方式"里是 Aurora ID 登录按钮：跳转到认证中心完成授权（授权码 + PKCE），回到本应用后验证 ID Token 并建立会话。</p>
+  </article>
+  <article class="card">
+    <span class="card-icon card-icon-green" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </span>
+    <h2>控制台：登录时间与退出</h2>
+    <p>登录成功后进入控制台，页面会显示你的<strong>登录时间</strong>与<strong>退出登录</strong>按钮；通过 Aurora ID 登录时，退出会同时结束单点登录会话。</p>
+  </article>
+</section>
+
+<section class="note-strip">
+  <span class="note-dot" aria-hidden="true"></span>
+  <p>想验证单点登录？先在 Aurora 测试应用用 Aurora ID 登录一次，再退出本应用但不退出 Aurora ID，稍后重新点击"Aurora ID 登录"即可看到免登录直接完成。</p>
+</section>

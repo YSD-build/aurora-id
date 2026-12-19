@@ -1,0 +1,39 @@
+export const AUDIT_LABELS = {
+  'user.registered': '注册账户',
+  'user.login': '登录成功',
+  'user.login_failed': '登录失败',
+  'user.logout': '退出登录',
+  'oauth.authorize_allowed': '授权应用',
+  'oauth.authorize_denied': '拒绝授权',
+  'oauth.token_issued': '签发令牌',
+  'oauth.refresh': '刷新令牌',
+  'oauth.revoke': '撤销令牌',
+  'oauth.refresh_reuse_detected': '检测到刷新令牌重放',
+  'client.created': '创建应用',
+  'client.updated': '更新应用',
+  'client.secret_reset': '重置应用密钥',
+  'client.deleted': '删除应用',
+  'account.consent_revoked': '撤销应用授权',
+};
+
+export function recordAudit(store, entry) {
+  const record = store.insert('auditLogs', {
+    type: entry.type,
+    userId: entry.userId ?? null,
+    clientId: entry.clientId ?? null,
+    ip: entry.ip ?? null,
+    detail: entry.detail ?? null,
+    at: new Date().toISOString(),
+  });
+  const logs = store.collection('auditLogs');
+  if (logs.length > 2000) logs.splice(0, logs.length - 2000);
+  return record;
+}
+
+export function listAudits(store, filter = {}) {
+  let items = store.collection('auditLogs');
+  if (filter.userId) items = items.filter((item) => item.userId === filter.userId);
+  if (filter.clientId) items = items.filter((item) => item.clientId === filter.clientId);
+  if (filter.types) items = items.filter((item) => filter.types.includes(item.type));
+  return items.slice().reverse().slice(0, filter.limit ?? 20);
+}

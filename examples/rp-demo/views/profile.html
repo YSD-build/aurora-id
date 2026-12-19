@@ -1,0 +1,174 @@
+<section class="profile-head">
+  <div class="profile-identity card">
+    <div class="avatar" aria-hidden="true">{{userInitial}}</div>
+    <div class="identity-main">
+      <p class="eyebrow">已通过 Aurora ID 登录</p>
+      <h1>{{displayName}}</h1>
+      <p class="lead">{{displayEmail}}</p>
+      <div class="identity-tags">
+        {{#if emailVerified}}<span class="badge badge-success">邮箱已验证</span>{{/if}}
+        <span class="badge badge-info">openid · OIDC 会话</span>
+        {{#if userinfoFailed}}
+        <span class="badge badge-warning">userinfo 已降级</span>
+        {{else}}
+        <span class="badge badge-info">userinfo 已合并</span>
+        {{/if}}
+      </div>
+    </div>
+    <div class="profile-actions">
+      {{#if hasRefreshToken}}
+      <form method="post" action="/refresh" class="inline-form">
+        <button type="submit" class="btn btn-secondary">刷新令牌</button>
+      </form>
+      {{/if}}
+      <a class="btn btn-primary" href="/logout">退出登录</a>
+    </div>
+  </div>
+
+  {{#if userinfoFailed}}
+  <div class="alert alert-warning" role="status">
+    <strong>userinfo 获取失败，已降级：</strong>{{userinfoReason}}。以下资料仅来自 ID Token 声明，可能不是最新值。
+  </div>
+  {{/if}}
+
+  <p class="session-meta muted">RP 会话创建于 {{sessionInfo.createdAtText}}，有效至 {{sessionInfo.expiresAtText}}（最长 8 小时）。会话只保存在本应用内存中，重启 RP 后会失效。</p>
+</section>
+
+<section class="card" aria-labelledby="identity-title">
+  <div class="card-head">
+    <h2 id="identity-title">登录身份</h2>
+    <span class="muted small">ID Token 与 userinfo 合并后的资料，并标注每个字段的来源</span>
+  </div>
+  <dl class="identity-grid">
+    {{#each identityRows}}
+    <div class="identity-row">
+      <dt>{{label}}</dt>
+      <dd>
+        <span class="identity-value">{{value}}</span>
+        <span class="source-tag">来源：{{source}}</span>
+      </dd>
+    </div>
+    {{/each}}
+  </dl>
+</section>
+
+<section class="card" aria-labelledby="checks-title">
+  <div class="card-head">
+    <h2 id="checks-title">验证结果</h2>
+    <span class="muted small">本次登录逐项校验的结果</span>
+  </div>
+  <ul class="check-list">
+    {{#each checks}}
+    <li class="check-item check-{{status}}">
+      <span class="check-dot" aria-hidden="true"></span>
+      <div class="check-body">
+        <p class="check-label">{{label}} <span class="check-badge">{{statusText}}</span></p>
+        <p class="check-detail">{{detail}}</p>
+      </div>
+    </li>
+    {{/each}}
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="diag-title">
+  <div class="card-head">
+    <h2 id="diag-title">最近一次令牌交换诊断</h2>
+    <span class="muted small">{{diagnosticsAtText}}</span>
+  </div>
+  <dl class="kv-list kv-list-compact">
+    {{#each diagnosticsRows}}
+    <div class="kv-row">
+      <dt>{{label}}</dt>
+      <dd>{{value}}</dd>
+    </div>
+    {{/each}}
+  </dl>
+</section>
+
+<section class="card" aria-labelledby="claims-title">
+  <div class="card-head">
+    <h2 id="claims-title">ID Token 声明</h2>
+    <span class="muted small">已通过 RS256 验签；时间类声明已转换为可读时间（UTC）</span>
+  </div>
+  <div class="table-wrap">
+    <table class="claims-table">
+      <thead>
+        <tr>
+          <th scope="col">声明</th>
+          <th scope="col">值</th>
+          <th scope="col">说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each claimRows}}
+        <tr>
+          <th scope="row"><code>{{name}}</code></th>
+          <td class="claim-value"><span class="mono-wrap">{{value}}</span></td>
+          <td class="claim-hint muted">{{hint}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="access-token-title">
+  <div class="card-head">
+    <h2 id="access-token-title">Access Token 摘要</h2>
+    <span class="muted small">令牌原文不展示；这里只展示元数据与可安全展示的解码结果</span>
+  </div>
+  <dl class="kv-list kv-list-compact">
+    <div class="kv-row">
+      <dt>token_type</dt>
+      <dd>{{accessTokenInfo.tokenType}}</dd>
+    </div>
+    <div class="kv-row">
+      <dt>scope</dt>
+      <dd><code>{{accessTokenInfo.scope}}</code></dd>
+    </div>
+    <div class="kv-row">
+      <dt>expires_in</dt>
+      <dd>{{accessTokenInfo.expiresIn}}</dd>
+    </div>
+    <div class="kv-row">
+      <dt>refresh_token</dt>
+      <dd>{{accessTokenInfo.refreshText}}</dd>
+    </div>
+    <div class="kv-row">
+      <dt>令牌形式</dt>
+      <dd>{{accessTokenInfo.formText}}</dd>
+    </div>
+    <div class="kv-row">
+      <dt>令牌长度</dt>
+      <dd>{{accessTokenInfo.lengthText}}</dd>
+    </div>
+  </dl>
+  {{#if accessTokenInfo.isJwt}}
+  <div class="code-grid">
+    <div>
+      <h3 class="code-title">Header（解码展示）</h3>
+      <pre class="code-block" tabindex="0">{{accessTokenInfo.headerText}}</pre>
+    </div>
+    <div>
+      <h3 class="code-title">Payload（解码展示）</h3>
+      <pre class="code-block" tabindex="0">{{accessTokenInfo.payloadText}}</pre>
+    </div>
+  </div>
+  {{/if}}
+</section>
+
+<section class="card" aria-labelledby="raw-title">
+  <div class="card-head">
+    <h2 id="raw-title">原始 ID Token</h2>
+    <span class="muted small">JWT 三段式：header.payload.signature</span>
+  </div>
+  <details class="raw-details">
+    <summary>展开查看原始 ID Token</summary>
+    <pre class="code-block token-block" tabindex="0">{{idToken}}</pre>
+  </details>
+</section>
+
+<div class="actions actions-end">
+  <a class="btn btn-secondary" href="/">重新加载资料</a>
+  <a class="btn btn-primary" href="/logout">退出登录（单点登出）</a>
+</div>

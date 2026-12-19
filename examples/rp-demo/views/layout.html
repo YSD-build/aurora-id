@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{#if documentTitle}}{{documentTitle}}{{else}}{{title}} · Aurora 示例应用{{/if}}</title>
+  <meta name="description" content="Aurora 示例应用：演示接入 Aurora ID 的 OAuth 2.0 / OpenID Connect 依赖方应用">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span class="brand-text">
+          <span class="brand-name">Aurora 示例应用</span>
+          <span class="brand-sub">Aurora ID 演示依赖方（RP）</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        {{#if loggedIn}}
+          <span class="nav-identity">
+            <span class="nav-avatar" aria-hidden="true">{{userInitial}}</span>
+            <span class="nav-user">{{user.name}}</span>
+          </span>
+          <a class="btn btn-ghost btn-sm" href="/logout">退出登录</a>
+        {{else}}
+          <a class="btn btn-primary btn-sm" href="/login">登录</a>
+        {{/if}}
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container page">
+    {{{body}}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Aurora 示例应用 · 演示依赖方（Relying Party），仅用于展示 OAuth 2.0 / OpenID Connect 接入流程。</p>
+      <p class="muted">认证由 <a href="{{issuer}}" rel="noopener noreferrer">Aurora ID</a> 提供 · client_id：<code>{{clientId}}</code></p>
+      <p class="muted">开源学习项目 · 原作者 <a href="{{repoUrl}}" rel="noopener noreferrer">{{author}}</a> · 非商业许可（禁止商用）</p>
+    </div>
+  </footer>
+</body>
+</html>

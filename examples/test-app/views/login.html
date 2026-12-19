@@ -1,0 +1,39 @@
+<section class="auth-wrap">
+  <div class="auth-card">
+    <span class="eyebrow">Aurora 测试应用</span>
+    <h1>登录</h1>
+    <p class="subtitle">使用本应用账号登录</p>
+
+    {{#if error}}
+    <div class="alert alert-error" role="alert">{{error}}</div>
+    {{/if}}
+
+    <form method="post" action="/login" class="stack">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <label class="field">
+        <span class="field-label">邮箱</span>
+        <input class="input" type="email" name="email" value="{{email}}" placeholder="you@example.com" autocomplete="username" required autofocus>
+      </label>
+      <label class="field">
+        <span class="field-label">密码</span>
+        <input class="input" type="password" name="password" placeholder="输入密码" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">登录</button>
+    </form>
+
+    <div class="hint-box">
+      测试账号：<code>{{hintAccount.email}}</code> / <code>{{hintAccount.password}}</code>
+      <span class="hint-sub">本地账号仅用于本应用，与 Aurora ID 账户无关。</span>
+    </div>
+
+    <div class="divider"><span>其他登录方式</span></div>
+
+    <a class="btn btn-aurora btn-block" href="/auth/aurora">
+      <svg class="aurora-logo" width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1a73e8"/><path d="M7.5 21.5C10.2 13 14.4 9.6 24.5 10.2c-4.6 2.1-6.8 4.4-8.6 8.6-2-2-4.2-1.2-8.4 2.7Z" fill="#fff"/></svg>
+      <span>使用 Aurora ID 登录</span>
+    </a>
+    <p class="fine">点击后将跳转到 Aurora ID 完成授权，再回到本应用；如果已经在 Aurora ID 登录过，会直接完成单点登录。</p>
+
+    <p class="back-link"><a href="/">← 返回首页</a></p>
+  </div>
+</section>

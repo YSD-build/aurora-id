@@ -1,0 +1,14 @@
+<section class="auth-wrap">
+  <div class="auth-card status-card">
+    <span class="status-code">{{status}}</span>
+    <h1>{{title}}</h1>
+    <p class="subtitle">{{message}}</p>
+    {{#if detail}}
+    <div class="detail-box">{{detail}}</div>
+    {{/if}}
+    <div class="status-actions">
+      {{#if backLogin}}<a class="btn btn-primary" href="/login">返回登录页</a>{{/if}}
+      <a class="btn btn-ghost" href="/">返回首页</a>
+    </div>
+  </div>
+</section>

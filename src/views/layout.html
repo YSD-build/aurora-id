@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{title}} · Aurora ID</title>
+  <meta name="description" content="Aurora ID — 一个账户，畅享你的所有应用。基于 OAuth 2.0 / OpenID Connect 的单点登录服务。">
+  <meta name="theme-color" content="#1a73e8">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  {{#unless hideHeader}}
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Aurora ID 首页">
+      {{> logo}}
+      <span>Aurora ID</span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      {{#if user}}
+      <a class="nav-link" href="/apps">我的应用</a>
+      <a class="nav-link" href="/account">账户</a>
+      <form method="post" action="/logout" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <input type="hidden" name="next" value="/">
+        <button type="submit" class="link-button">退出</button>
+      </form>
+      {{else}}
+      <a class="nav-link" href="/login">登录</a>
+      <a class="btn btn-primary btn-sm" href="/register">注册</a>
+      {{/if}}
+    </nav>
+  </header>
+  {{/unless}}
+  <main class="page" id="main-content">
+    {{{body}}}
+  </main>
+  {{#unless hideFooter}}
+  <footer class="site-footer">
+    <span>© {{year}} Aurora ID</span>
+    <span>基于自研 Node.js 框架 · OAuth 2.0 / OpenID Connect</span>
+    <span>原作者 <a href="{{repoUrl}}" rel="noopener noreferrer">{{author}}</a> · 非商业许可（禁止商用）</span>
+  </footer>
+  {{/unless}}
+</body>
+</html>

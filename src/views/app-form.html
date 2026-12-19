@@ -1,0 +1,75 @@
+<div class="container container-narrow">
+  <a class="back-link" href="{{cancelUrl}}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M19 12H5"/>
+      <path d="M11 18l-6-6 6-6"/>
+    </svg>
+    <span>返回</span>
+  </a>
+
+  <div class="page-head">
+    <div class="page-head-main">
+      <h1 class="page-title">{{title}}</h1>
+      <p class="page-desc">{{#if isEdit}}更新应用名称、回调地址等配置，保存后立即生效。{{else}}填写应用信息以创建 OAuth 客户端，创建完成后将获得 Client ID 与客户端密钥。{{/if}}</p>
+    </div>
+  </div>
+
+  {{#if error}}
+  <div class="alert alert-error" role="alert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7.5v5.2"/>
+      <path d="M12 16.2v.2"/>
+    </svg>
+    <div class="alert-body">{{error}}</div>
+  </div>
+  {{/if}}
+
+  <form class="form-card" method="post" action="{{formAction}}">
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+
+    {{#if isEdit}}
+    <div class="readonly-box">
+      <span class="readonly-label">Client ID</span>
+      <code class="code-inline">{{app.clientId}}</code>
+      <button type="button" class="copy-chip" data-copy="{{app.clientId}}" aria-label="复制 Client ID">复制</button>
+      <span class="readonly-hint">Client ID 创建后不可修改</span>
+    </div>
+    {{/if}}
+
+    <div class="form-field">
+      <label class="field-label" for="app-name">应用名称<span class="req" aria-hidden="true">*</span></label>
+      <input class="input" id="app-name" name="name" type="text" value="{{app.name}}" placeholder="例如：Aurora 示例应用" maxlength="100" autocomplete="off" required autofocus>
+      <p class="field-hint">显示在授权同意页面上，用户会看到该名称。</p>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="app-description">应用描述</label>
+      <textarea class="input textarea" id="app-description" name="description" rows="3" maxlength="500" placeholder="简要说明应用的用途（可选）">{{app.description}}</textarea>
+      <p class="field-hint">帮助用户了解该应用的用途，最多 500 个字符。</p>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="app-homepage">主页地址</label>
+      <input class="input" id="app-homepage" name="homepageUrl" type="url" value="{{app.homepageUrl}}" placeholder="https://example.com" autocomplete="url" inputmode="url">
+      <p class="field-hint">应用官网或项目主页，需为 http(s) 绝对地址（可选）。</p>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="app-redirect-uris">授权回调地址<span class="req" aria-hidden="true">*</span></label>
+      <textarea class="input textarea textarea-mono" id="app-redirect-uris" name="redirectUris" rows="4" placeholder="http://localhost:4100/callback" spellcheck="false" autocomplete="off" required>{{app.redirectUrisText}}</textarea>
+      <p class="field-hint">回调地址必须与应用发起授权时使用的 redirect_uri 完全一致；每行一个，必须为 http(s) 绝对地址，不能包含 # 片段。最多 10 个。</p>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="app-post-logout-uris">退出后跳转地址</label>
+      <textarea class="input textarea textarea-mono" id="app-post-logout-uris" name="postLogoutRedirectUris" rows="3" placeholder="https://example.com/" spellcheck="false" autocomplete="off">{{app.postLogoutRedirectUrisText}}</textarea>
+      <p class="field-hint">退出登录后允许跳转的地址，每行一个，规则与回调地址相同（可选）。</p>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{{#if isEdit}}保存修改{{else}}创建应用{{/if}}</button>
+      <a class="btn btn-ghost" href="{{cancelUrl}}">取消</a>
+    </div>
+  </form>
+</div>

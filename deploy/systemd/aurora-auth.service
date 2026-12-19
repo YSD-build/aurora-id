@@ -1,0 +1,27 @@
+[Unit]
+Description=Aurora ID - OAuth 2.0 / OpenID Connect 认证中心
+Documentation=file://__APP_DIR__/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__RUN_USER__
+Group=__RUN_USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=/etc/aurora-id/auth.env
+Environment=NODE_ENV=production
+ExecStart=__NODE_BIN__ __APP_DIR__/src/server.js
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,84 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export const ROOT_DIR = path.resolve(__dirname, '..');
+export const VIEWS_DIR = path.join(ROOT_DIR, 'src', 'views');
+export const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
+
+function toInt(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
+/**
+ * 加载配置。环境变量与显式覆盖都受支持，显式覆盖优先。
+ */
+export function loadConfig(env = process.env, overrides = {}) {
+  const port = overrides.port ?? toInt(env.PORT, 4000);
+  const host = overrides.host ?? env.HOST ?? '127.0.0.1';
+  const issuer = String(overrides.issuer ?? env.ISSUER ?? `http://localhost:${port}`).replace(/\/+$/, '');
+  const dataDir = overrides.dataDir ?? env.DATA_DIR ?? path.join(ROOT_DIR, 'data');
+  const sessionTtlSeconds = toInt(overrides.sessionTtlSeconds ?? env.SESSION_TTL_SECONDS, 30 * 24 * 3600);
+  const authCodeTtlSeconds = toInt(overrides.authCodeTtlSeconds ?? env.AUTH_CODE_TTL_SECONDS, 300);
+  const accessTokenTtlSeconds = toInt(overrides.accessTokenTtlSeconds ?? env.ACCESS_TOKEN_TTL_SECONDS, 3600);
+  const idTokenTtlSeconds = toInt(overrides.idTokenTtlSeconds ?? env.ID_TOKEN_TTL_SECONDS, 3600);
+  const refreshTokenTtlSeconds = toInt(overrides.refreshTokenTtlSeconds ?? env.REFRESH_TOKEN_TTL_SECONDS, 30 * 24 * 3600);
+  const authRequestTtlSeconds = toInt(overrides.authRequestTtlSeconds ?? env.AUTH_REQUEST_TTL_SECONDS, 600);
+  const cookieSecure = overrides.cookieSecure ?? (String(env.COOKIE_SECURE ?? '') === '1' || issuer.startsWith('https://'));
+  const logLevel = overrides.logLevel ?? env.LOG_LEVEL ?? 'info';
+  // 部署在反向代理之后时，从 X-Real-IP / X-Forwarded-For 取客户端 IP（用于审计与登录限流）
+  const trustProxy = overrides.trustProxy ?? String(env.TRUST_PROXY ?? '') === '1';
+  // 示例 RP 对外的基地址：本机开发默认 http://localhost:4100，公网部署时由 PUBLIC_RP_URL 指定
+  const publicRpUrl = String(overrides.publicRpUrl ?? env.PUBLIC_RP_URL ?? 'http://localhost:4100').replace(/\/+$/, '');
+  // 测试应用（examples/test-app）对外的基地址：本机默认 http://localhost:4200，公网部署时由 PUBLIC_TEST_APP_URL 指定
+  const publicTestAppUrl = String(overrides.publicTestAppUrl ?? env.PUBLIC_TEST_APP_URL ?? 'http://localhost:4200').replace(/\/+$/, '');
+  const loginMaxFailures = toInt(overrides.loginMaxFailures ?? env.LOGIN_MAX_FAILURES, 15);
+  const loginWindowSeconds = toInt(overrides.loginWindowSeconds ?? env.LOGIN_WINDOW_SECONDS, 600);
+  // 开源署名：用于页面页脚的"原作者 / 原始仓库"信息（二改与分发须保留，见 LICENSE / NOTICE）。
+  // 发布前运行 scripts/set-attribution.sh <你的GitHub用户名> 把占位符 YSD-build 替换为真实信息。
+  const author = String(overrides.author ?? env.AUTHOR_NAME ?? 'YSD-build');
+  const repoUrl = String(overrides.repoUrl ?? env.REPO_URL ?? 'https://github.com/YSD-build/aurora-id').replace(/\/+$/, '');
+
+  return {
+    port,
+    host,
+    issuer,
+    dataDir,
+    sessionTtlSeconds,
+    authCodeTtlSeconds,
+    accessTokenTtlSeconds,
+    idTokenTtlSeconds,
+    refreshTokenTtlSeconds,
+    authRequestTtlSeconds,
+    cookieSecure,
+    trustProxy,
+    publicRpUrl,
+    publicTestAppUrl,
+    loginMaxFailures,
+    loginWindowSeconds,
+    author,
+    repoUrl,
+    logLevel,
+    brand: 'Aurora ID',
+    demo: {
+      email: 'alice@aurora.dev',
+      password: 'Aurora#2026',
+      name: 'Alice Aurora',
+      clientId: 'demo-web-app',
+      clientName: 'Aurora 示例应用',
+      redirectUri: publicRpUrl + '/callback',
+      postLogoutRedirectUri: publicRpUrl + '/',
+      homepageUrl: publicRpUrl + '/',
+    },
+    testApp: {
+      clientId: 'test-app',
+      clientName: 'Aurora 测试应用',
+      description: '带本地账号密码登录与 Aurora ID 第三方登录的测试应用',
+      redirectUri: publicTestAppUrl + '/callback',
+      postLogoutRedirectUri: publicTestAppUrl + '/',
+      homepageUrl: publicTestAppUrl + '/',
+    },
+  };
+}

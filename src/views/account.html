@@ -1,0 +1,142 @@
+<div class="container">
+  <div class="page-head">
+    <div class="page-head-main">
+      <h1 class="page-title">账户中心</h1>
+      <p class="page-desc">管理你的个人资料、已授权应用与最近活动。</p>
+    </div>
+  </div>
+
+  {{#if notice}}
+  <div class="alert alert-success" role="status">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M8.2 12.3l2.6 2.6 5-5.2"/>
+    </svg>
+    <div class="alert-body">{{notice}}</div>
+  </div>
+  {{/if}}
+
+  <div class="account-grid">
+    <aside class="card profile-card" aria-labelledby="profile-name">
+      <span class="avatar avatar-lg" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4.5 20c.8-3.6 3.8-5.6 7.5-5.6s6.7 2 7.5 5.6"/>
+        </svg>
+      </span>
+      <h2 class="profile-name" id="profile-name">{{user.name}}</h2>
+      <p class="profile-email">{{user.email}}</p>
+      <span class="badge account-badge">Aurora ID 账户</span>
+      <div class="profile-divider" aria-hidden="true"></div>
+      <p class="profile-meta">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="4" y="5.5" width="16" height="14" rx="3"/>
+          <path d="M4 10h16"/>
+          <path d="M8 3.5v3"/>
+          <path d="M16 3.5v3"/>
+        </svg>
+        <span>注册于 {{createdAtText}}</span>
+      </p>
+    </aside>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="consents-title">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="3.5" y="3.5" width="7" height="7" rx="2"/>
+              <rect x="13.5" y="3.5" width="7" height="7" rx="2"/>
+              <rect x="3.5" y="13.5" width="7" height="7" rx="2"/>
+              <rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+            </svg>
+          </span>
+          <h2 class="card-title" id="consents-title">已授权应用</h2>
+          {{#if consents.length}}<span class="badge badge-muted">{{consents.length}}</span>{{/if}}
+        </div>
+        <div class="card-body">
+          {{#if consents.length}}
+          <ul class="consent-list">
+            {{#each consents}}
+            <li class="consent-item">
+              <span class="app-tile" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <rect x="3.5" y="3.5" width="7" height="7" rx="2"/>
+                  <rect x="13.5" y="3.5" width="7" height="7" rx="2"/>
+                  <rect x="3.5" y="13.5" width="7" height="7" rx="2"/>
+                  <rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+                </svg>
+              </span>
+              <div class="consent-item-main">
+                <h3 class="consent-item-title">{{clientName}}</h3>
+                {{#if clientDescription}}<p class="consent-item-desc">{{clientDescription}}</p>{{/if}}
+                <p class="consent-scopes"><span class="scopes-label">权限范围：</span>{{scopesText}}</p>
+                <p class="consent-item-time">授权于 {{grantedAtText}}</p>
+              </div>
+              <form class="consent-item-action" method="post" action="{{revokeAction}}">
+                <input type="hidden" name="_csrf" value="{{csrfToken}}">
+                <button type="submit" class="btn btn-ghost btn-sm" data-confirm="确定要撤销对「{{clientName}}」的授权吗？该应用将无法继续访问你的账户信息。">撤销授权</button>
+              </form>
+            </li>
+            {{/each}}
+          </ul>
+          {{else}}
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/>
+                <path d="M9 12l2.2 2.2L15 10.4"/>
+              </svg>
+            </span>
+            <p class="empty-title">尚未授权任何应用</p>
+            <p class="empty-text">当你使用 Aurora ID 登录第三方应用并允许授权后，应用会显示在这里，你可以随时撤销授权。</p>
+          </div>
+          {{/if}}
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="activities-title">
+        <div class="card-head">
+          <span class="card-icon card-icon-neutral" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7.5V12l3 2"/>
+            </svg>
+          </span>
+          <h2 class="card-title" id="activities-title">最近活动</h2>
+        </div>
+        <div class="card-body">
+          {{#if activities.length}}
+          <ul class="activity-list">
+            {{#each activities}}
+            <li class="activity-item">
+              <span class="activity-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 7.5V12l3 2"/>
+                </svg>
+              </span>
+              <div class="activity-body">
+                <p class="activity-title">{{typeLabel}}</p>
+                {{#if detail}}<p class="activity-detail">{{detail}}</p>{{/if}}
+                <p class="activity-time">{{atText}}</p>
+              </div>
+            </li>
+            {{/each}}
+          </ul>
+          {{else}}
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7.5V12l3 2"/>
+              </svg>
+            </span>
+            <p class="empty-title">暂无活动记录</p>
+            <p class="empty-text">登录、授权和账户变更等操作会记录在这里。</p>
+          </div>
+          {{/if}}
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

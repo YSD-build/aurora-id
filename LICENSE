@@ -1,0 +1,77 @@
+# Aurora ID 非商业许可协议 1.0（Aurora-NC-1.0）
+
+Copyright (c) 2026 YSD-build
+原始仓库（Original repository）：https://github.com/YSD-build/aurora-id
+
+> 本协议以中文为准；文末英文仅为方便阅读的参考译文。如中英文不一致，以中文为准。
+> 本协议不是 OSI 认可的开源许可：它允许学习、参考、修改与分享，但禁止商业使用与收费。
+
+## 1. 定义
+
+- **本作品**：原始仓库 https://github.com/YSD-build/aurora-id 中的全部源代码、页面模板、样式、脚本、文档、截图及其它内容（另有说明的除外）。
+- **原作者**：本作品的版权所有者 YSD-build 及原始仓库 https://github.com/YSD-build/aurora-id。
+- **衍生作品**：基于本作品全部或部分内容进行修改、翻译、改编、合并、再创作所形成的任何作品。
+- **非商业目的**：仅为个人学习、研究、教学、技术交流、评估或非营利性内部使用，且不以直接或间接获取商业利益或金钱报酬为目的。
+- **商业目的**：任何直接或间接营利、收费、获取商业利益或经营收益的使用。
+
+## 2. 许可授予
+
+在遵守本协议全部条件的前提下，原作者授予你一项全球范围、免费、非独占、不可转让的许可，允许你为**非商业目的**复制、修改、合并、发布、分发本作品及衍生作品。
+
+## 3. 条件（必须遵守）
+
+### （1）保留署名与来源
+
+- 所有副本与衍生作品必须完整保留本 LICENSE 文件、NOTICE 文件及原始版权声明；
+- 必须在显著位置（至少包括 README / 项目说明文档，以及页面页脚或其它用户可见位置）标明原作者名称 **YSD-build** 与原始仓库地址 **https://github.com/YSD-build/aurora-id**；
+- 若修改了本作品，必须说明做了哪些修改；
+- 不得删除、隐藏或篡改原作中的署名、版权声明与仓库链接；
+- 不得以任何方式暗示原作者为你的衍生作品背书或承担担保。
+
+### （2）禁止商业使用与收费
+
+不得将本作品或衍生作品用于商业目的，包括但不限于：
+
+- 出售、出租、许可、转让本作品或衍生作品，或对其收费；
+- 通过付费墙、会员、订阅、广告分成等方式利用本作品或衍生作品获利；
+- 将本作品或衍生作品作为收费产品、收费服务（含收费部署、定制、培训、咨询、技术支持）的组成部分；
+- 企业或组织在生产经营活动中使用本作品或衍生作品（须事先取得原作者书面授权）；
+- 任何其它直接或间接获取商业利益的使用方式。
+
+> 如需商业使用，请先联系原作者另行取得商业许可。
+
+### （3）相同方式共享
+
+你分发或发布的衍生作品必须继续适用本协议（Aurora ID 非商业许可协议 1.0），或与原协议在“保留署名”和“禁止商业使用”方面同等严格的条款，并附上本 LICENSE 与 NOTICE。
+
+## 4. 终止
+
+你违反本协议任何条款时，依据本协议获得的权利自动终止。你应立即停止使用、分发本作品及衍生作品，并删除全部副本；在获得原作者书面恢复许可前不得继续使用。
+
+## 5. 免责声明
+
+本作品按“现状”提供，不附带任何明示或默示的担保，包括但不限于适销性、特定用途适用性及不侵权担保。在任何情况下，原作者均不对因使用或无法使用本作品而产生的任何索赔、损害或其它责任负责（无论基于合同、侵权或其它原因）。
+
+## 6. 其他
+
+- 本协议不授予商标权或专利权许可；Aurora ID 名称与标识仅用于说明作品来源，未经许可不得用于你的产品命名或宣传。
+- 本协议适用中华人民共和国法律。
+
+---
+
+## English courtesy translation (for reference only; the Chinese text prevails)
+
+**Aurora ID Non-Commercial License 1.0 (Aurora-NC-1.0)**
+Copyright (c) 2026 YSD-build — Original repository: https://github.com/YSD-build/aurora-id
+
+Permission is granted, free of charge, to use, copy, modify, merge, publish and distribute this work and derivative works **for non-commercial purposes only**, subject to the following conditions:
+
+1. **Attribution and origin.** All copies and derivative works must retain this LICENSE, the NOTICE file and the original copyright notice. You must prominently credit the original author **YSD-build** and link to the original repository **https://github.com/YSD-build/aurora-id** (at least in the README/project documentation and in a visible place such as the page footer). Modified versions must state the changes made. You may not remove or obscure attribution, or imply endorsement by the original author.
+2. **No commercial use, no fees.** You may not use this work or derivative works for any commercial purpose, including selling, renting, licensing, charging for access, monetising through paywalls/subscriptions/ads, or including them in paid products or paid services (deployment, customisation, training, consulting). Organisations must obtain prior written permission from the original author before use in business operations.
+3. **Share-alike.** Derivatives you distribute must be licensed under this same license (or terms at least as strict regarding attribution and non-commercial use) and include this LICENSE and NOTICE.
+
+**Termination.** Any breach terminates your rights automatically; you must stop using and distributing the work and delete all copies.
+
+**Disclaimer.** THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE ORIGINAL AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE WORK.
+
+For commercial licensing, please contact the original author.

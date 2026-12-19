@@ -1,0 +1,232 @@
+<div class="container">
+  <a class="back-link" href="/apps">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M19 12H5"/>
+      <path d="M11 18l-6-6 6-6"/>
+    </svg>
+    <span>我的应用</span>
+  </a>
+
+  <div class="detail-head">
+    <div class="detail-head-main">
+      <h1 class="detail-title">{{app.name}}</h1>
+      <div class="detail-sub">
+        <span class="app-tile app-tile-sm" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="2"/>
+            <rect x="13.5" y="3.5" width="7" height="7" rx="2"/>
+            <rect x="3.5" y="13.5" width="7" height="7" rx="2"/>
+            <rect x="13.5" y="13.5" width="7" height="7" rx="2"/>
+          </svg>
+        </span>
+        <span>Client ID</span>
+        <code class="code-inline">{{app.clientId}}</code>
+        <button type="button" class="copy-chip" data-copy="{{app.clientId}}" aria-label="复制 Client ID">复制</button>
+      </div>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost" href="{{editUrl}}">编辑</a>
+    </div>
+  </div>
+
+  {{#if secret}}
+  <div class="secret-box" role="status">
+    <div class="secret-head">
+      <span class="secret-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <circle cx="8" cy="15" r="4"/>
+          <path d="M10.9 12.1L19 4"/>
+          <path d="M16 7l2.4 2.4"/>
+          <path d="M13.6 9.4L16 11.8"/>
+        </svg>
+      </span>
+      <div>
+        <h2 class="secret-title">客户端密钥（仅显示一次）</h2>
+        <p class="secret-desc">请立即妥善保存，离开本页后将无法再次查看。</p>
+      </div>
+    </div>
+    <div class="secret-value">
+      <code id="client-secret">{{secret}}</code>
+      <button type="button" class="btn btn-ghost btn-sm" data-copy="{{secret}}">复制</button>
+    </div>
+  </div>
+  {{/if}}
+
+  {{#if error}}
+  <div class="alert alert-error" role="alert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7.5v5.2"/>
+      <path d="M12 16.2v.2"/>
+    </svg>
+    <div class="alert-body">{{error}}</div>
+  </div>
+  {{/if}}
+  {{#if notice}}
+  <div class="alert alert-success" role="status">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M8.2 12.3l2.6 2.6 5-5.2"/>
+    </svg>
+    <div class="alert-body">{{notice}}</div>
+  </div>
+  {{/if}}
+
+  <div class="detail-grid">
+    <div class="stack">
+      <section class="card" aria-labelledby="basic-title">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 11v5"/>
+              <path d="M12 7.6v.2"/>
+            </svg>
+          </span>
+          <h2 class="card-title" id="basic-title">基本信息</h2>
+        </div>
+        <div class="card-body">
+          <dl class="kv-list">
+            <div class="kv">
+              <dt class="kv-label">应用名称</dt>
+              <dd class="kv-value">{{app.name}}</dd>
+            </div>
+            <div class="kv">
+              <dt class="kv-label">Client ID</dt>
+              <dd class="kv-value"><span class="inline-copy"><code class="code-inline">{{app.clientId}}</code><button type="button" class="copy-chip" data-copy="{{app.clientId}}" aria-label="复制 Client ID">复制</button></span></dd>
+            </div>
+            <div class="kv">
+              <dt class="kv-label">应用描述</dt>
+              <dd class="kv-value">{{#if app.description}}{{app.description}}{{else}}<span class="muted">未填写</span>{{/if}}</dd>
+            </div>
+            <div class="kv">
+              <dt class="kv-label">主页地址</dt>
+              <dd class="kv-value">{{#if app.homepageUrl}}<a href="{{app.homepageUrl}}" target="_blank" rel="noopener noreferrer">{{app.homepageUrl}}</a>{{else}}<span class="muted">未填写</span>{{/if}}</dd>
+            </div>
+            <div class="kv">
+              <dt class="kv-label">创建时间</dt>
+              <dd class="kv-value">{{app.createdAtText}}</dd>
+            </div>
+            <div class="kv">
+              <dt class="kv-label">更新时间</dt>
+              <dd class="kv-value">{{app.updatedAtText}}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="uris-title">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5"/>
+              <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/>
+            </svg>
+          </span>
+          <h2 class="card-title" id="uris-title">回调地址</h2>
+        </div>
+        <div class="card-body">
+          <div class="uri-block">
+            <h3 class="uri-heading">授权回调地址</h3>
+            <ul class="uri-list uri-list-lg">
+              {{#each app.redirectUris}}
+              <li><code class="code-inline">{{this}}</code></li>
+              {{else}}
+              <li class="muted">未配置</li>
+              {{/each}}
+            </ul>
+          </div>
+          <div class="uri-block">
+            <h3 class="uri-heading">退出后跳转地址</h3>
+            <ul class="uri-list uri-list-lg">
+              {{#each app.postLogoutRedirectUris}}
+              <li><code class="code-inline">{{this}}</code></li>
+              {{else}}
+              <li class="muted">未配置</li>
+              {{/each}}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="integration-title">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M8 8l-4 4 4 4"/>
+              <path d="M16 8l4 4-4 4"/>
+              <path d="M13.5 5l-3 14"/>
+            </svg>
+          </span>
+          <h2 class="card-title" id="integration-title">接入信息</h2>
+        </div>
+        <div class="card-body">
+          <div class="kv">
+            <span class="kv-label">授权端点示例</span>
+            <div class="kv-value">
+              <code class="code-block">{{authorizeUrl}}</code>
+            </div>
+          </div>
+          <div class="kv">
+            <span class="kv-label">发现文档</span>
+            <div class="kv-value">
+              <a class="discovery-link" href="{{discoveryUrl}}" target="_blank" rel="noopener noreferrer"><span>{{discoveryUrl}}</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M19 14v4a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18V7a1.5 1.5 0 0 1 1.5-1.5H10"/></svg></a>
+            </div>
+          </div>
+          <p class="integration-note">集成方式：采用授权码流程（Authorization Code Flow）并配合 PKCE 校验，将用户重定向至上方授权端点即可发起登录。支持的 scope：<code class="code-inline">openid</code>、<code class="code-inline">email</code>、<code class="code-inline">profile</code>、<code class="code-inline">offline_access</code>。</p>
+        </div>
+      </section>
+    </div>
+
+    <aside class="detail-side">
+      <section class="card" aria-labelledby="security-title">
+        <div class="card-head">
+          <span class="card-icon card-icon-warn" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/>
+              <path d="M9 12l2.2 2.2L15 10.4"/>
+            </svg>
+          </span>
+          <h2 class="card-title" id="security-title">凭证与安全</h2>
+        </div>
+        <div class="card-body">
+          <div class="credential-row">
+            <div class="credential-head">
+              <span class="credential-label">Client Secret</span>
+              <span class="badge badge-muted">已隐藏</span>
+            </div>
+            <p class="field-hint">密钥仅在创建或重置时显示一次。</p>
+          </div>
+
+          <div class="security-actions">
+            <form class="security-form" method="post" action="{{resetAction}}">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <button type="submit" class="btn btn-ghost btn-block" data-confirm="确定要重置客户端密钥吗？旧密钥将立即失效。">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M20 12a8 8 0 1 1-2.34-5.66"/>
+                  <path d="M20 4v5h-5"/>
+                </svg>
+                <span>重置密钥</span>
+              </button>
+            </form>
+            <form class="security-form" method="post" action="{{deleteAction}}">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <button type="submit" class="btn btn-danger btn-block" data-confirm="确定要删除该应用吗？此操作不可撤销。">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M4 7h16"/>
+                  <path d="M9 7V5h6v2"/>
+                  <path d="M6.5 7l.9 12h9.2l.9-12"/>
+                  <path d="M10 11v5"/>
+                  <path d="M14 11v5"/>
+                </svg>
+                <span>删除应用</span>
+              </button>
+            </form>
+          </div>
+
+          <p class="field-hint security-hint">重置密钥后，使用旧密钥的应用将无法继续换取令牌；删除应用会同时撤销其全部授权与令牌。</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>

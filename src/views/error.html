@@ -1,0 +1,17 @@
+<div class="status-shell">
+  <section class="status-card" aria-labelledby="error-title">
+    <div class="status-brand">
+      {{> logo}}
+      <span>Aurora ID</span>
+    </div>
+    <p class="error-code">{{status}}</p>
+    <h1 class="error-title" id="error-title">{{message}}</h1>
+    <p class="error-text">请求未能完成。你可以返回首页，或检查地址后重试。</p>
+    {{#if code}}
+    <p class="error-meta">错误代码：<span>{{code}}</span></p>
+    {{/if}}
+    <div class="status-actions">
+      <a class="btn btn-primary" href="/">返回首页</a>
+    </div>
+  </section>
+</div>

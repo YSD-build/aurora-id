@@ -1,0 +1,42 @@
+{
+  "name": "aurora-sso",
+  "version": "1.0.0",
+  "description": "Aurora ID — 使用 Node.js 内置模块与自研 Web 框架实现的 OAuth 2.0 / OpenID Connect 单点登录（SSO）系统",
+  "type": "module",
+  "private": false,
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "YSD-build (https://github.com/YSD-build/aurora-id)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YSD-build/aurora-id.git"
+  },
+  "homepage": "https://github.com/YSD-build/aurora-id#readme",
+  "bugs": {
+    "url": "https://github.com/YSD-build/aurora-id/issues"
+  },
+  "keywords": [
+    "oauth2",
+    "openid-connect",
+    "oidc",
+    "sso",
+    "nodejs",
+    "zero-dependency",
+    "self-built-framework",
+    "pkce",
+    "jwt",
+    "jwks"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node scripts/seed.js",
+    "demo:rp": "node examples/rp-demo/server.js",
+    "demo:test-app": "node examples/test-app/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:rp": "node --test examples/rp-demo/test/rp-flow.test.mjs",
+    "bind-domain": "bash deploy/bind-domain.sh"
+  }
+}

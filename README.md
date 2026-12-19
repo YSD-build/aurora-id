@@ -1,0 +1,453 @@
+# Aurora ID — OAuth 2.0 / OpenID Connect 单点登录系统
+
+Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 + 自研 Web 框架**（Aurora Web Kit）实现的 OAuth 2.0 授权服务器与 OpenID Connect 1.0 身份提供方（IdP）。它提供类似 Google 账户的登录、授权同意、账户中心与开发者控制台体验：用户登录一次，即可安全访问所有接入应用（单点登录，SSO）。
+
+> **开源许可**：本项目以 [Aurora ID 非商业许可协议 1.0](LICENSE) 发布，原始仓库：<https://github.com/YSD-build/aurora-id>。
+> 欢迎学习、参考、修改与分享（非商业用途）；**禁止任何商业使用与收费**；二次修改与分发时**必须保留原作者署名与原始仓库链接**（详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)）。
+
+```
+        ┌───────────────────────────────┐
+        │        Aurora ID (4000)       │
+        │  OAuth 2.0 + OpenID Connect   │
+        │  授权码 + PKCE(S256) / RS256  │
+        └───────▲───────────────┬───────┘
+                │ 授权/登录/同意 │ ID Token / access_token / refresh_token
+   ┌────────────┴────┐   ┌──────▼───────────────┐
+   │  浏览器（用户）   │──▶│ 你的应用 RP（如 4100）│
+   │  统一账户会话     │◀──│ 校验 ID Token + SSO   │
+   └─────────────────┘   └──────────────────────┘
+        ┌───────────────────────────────┐
+        │        开发者控制台 /apps      │  创建应用、管理回调地址与密钥
+        └───────────────────────────────┘
+```
+
+## 界面预览
+
+| 登录页 | 授权同意页 |
+| --- | --- |
+| ![登录页](docs/screenshots/login.png) | ![同意页](docs/screenshots/consent.png) |
+
+| 账户中心 | 开发者控制台 |
+| --- | --- |
+| ![账户中心](docs/screenshots/account.png) | ![控制台](docs/screenshots/console-apps.png) |
+
+| 首页 | 示例 RP 资料页（验签结果） |
+| --- | --- |
+| ![首页](docs/screenshots/home.png) | ![示例 RP](docs/screenshots/rp-profile.png) |
+
+**测试应用（examples/test-app）**：主页登录入口 → 登录页（本地账号密码 + 下方"其他登录方式：使用 Aurora ID 登录"）→ 控制台（登录时间 + 退出登录按钮）
+
+| 登录页（本地账号密码 + Aurora ID 登录） | 控制台（登录时间 + 退出登录） |
+| --- | --- |
+| ![测试应用登录页](docs/screenshots/test-app-login.png) | ![测试应用控制台](docs/screenshots/test-app-console.png) |
+
+| 测试应用主页 |
+| --- |
+| ![测试应用主页](docs/screenshots/test-app-home.png) |
+
+> 截图由真实运行的认证中心与示例应用（线上 `*.tokenr.xyz`）生成。
+
+## 功能特性
+
+### 身份认证与账户
+- 邮箱 + 密码注册与登录，密码使用 `scrypt`（N=16384, r=8, p=1, 64 字节）加盐哈希
+- 服务端会话（HttpOnly + SameSite=Lax Cookie），登录成功后换发新会话（防会话固定）
+- CSRF 双提交校验（登录、注册、同意、退出、控制台所有表单）
+- 开放重定向防护（`continue` 只允许站内路径）
+- 账户中心：个人资料、已授权应用列表、最近活动（审计日志）、撤销授权（同时撤销刷新令牌）
+- 账户页与安全响应头：CSP、X-Frame-Options、nosniff、Referrer-Policy；模板自动 HTML 转义
+
+### OAuth 2.0 / OpenID Connect（类 Google 端点）
+| 能力 | 端点 | 说明 |
+| --- | --- | --- |
+| 发现文档 | `GET /.well-known/openid-configuration` | 同时兼容 `/.well-known/oauth-authorization-server` |
+| 授权端点 | `GET /oauth2/auth` | 授权码 + PKCE；兼容 `/oauth2/v2/auth` |
+| 同意提交 | `POST /oauth2/consent` | 同意页表单（允许 / 拒绝） |
+| 令牌端点 | `POST /oauth2/token` | `authorization_code`、`refresh_token`；兼容 `/oauth2/v4/token` |
+| 用户信息 | `GET/POST /oauth2/userinfo` | Bearer access token；兼容 `/oauth2/v2/userinfo` |
+| JWKS | `GET /oauth2/jwks` | 兼容 `/oauth2/v3/certs` |
+| 令牌撤销 | `POST /oauth2/revoke` | RFC 7009 |
+| 登出 | `GET/POST /logout` | 站内退出 + OIDC RP-Initiated Logout |
+
+- **授权码流程**：精确匹配 `redirect_uri`；授权码一次性（库里只存 SHA-256）、5 分钟有效、只能由其所属客户端在令牌端点兑换
+- **PKCE**：仅支持 S256；公共客户端（无密钥）必须使用 PKCE；confidential 客户端可选
+- **客户端认证**：`client_secret_basic`、`client_secret_post`、`none`（公共客户端）
+- **ID Token**：RS256 签名（2048 位 RSA），包含 `iss/aud/sub/azp/iat/exp/auth_time/nonce` 及按 scope 决定的 `email/email_verified/name/picture`
+- **Access Token**：RS256 JWT（`typ: at+jwt`），`token_use=access` 与 ID Token 区分，`jti` 支持撤销黑名单
+- **刷新令牌**：`offline_access` scope 时签发；**每次刷新都轮换**，同家族重放检测——旧刷新令牌被重复使用时自动撤销整个授权家族
+- **scope**：`openid`、`email`、`profile`、`offline_access`；请求 scope 必须 ⊆ 客户端在控制台被允许的 scope；userinfo 按 scope 过滤声明
+- **prompt**：`none`（禁止交互：`login_required` / `consent_required`）、`login`/`select_account`（强制重新登录）、`consent`（强制显示同意页）
+- **state / nonce**：授权端点原样回传 `state`；`nonce` 写入 ID Token 供 RP 校验
+- **发现文档**：标准字段 + `code_challenge_methods_supported`、`prompt_values_supported`、`claims_supported` 等
+- **令牌端点**严格校验 `Content-Type: application/x-www-form-urlencoded`，错误统一返回 `{ error, error_description }`，响应带 `Cache-Control: no-store` / `Pragma: no-cache`
+- **RP 发起登出**：`/logout?id_token_hint=...&post_logout_redirect_uri=...&state=...`，仅允许已注册的 `post_logout_redirect_uri`
+
+### 开发者控制台
+- 登录用户在 `/apps` 创建、编辑、删除自己的 OAuth 应用
+- 设置应用名称、描述、主页、多个授权回调地址与退出后跳转地址（最多各 10 个，严格校验）
+- `client_id` 自动生成（`aurora-…`）；`client_secret` 仅创建或重置时显示一次，数据库中只保存 SHA-256 哈希
+- 越权访问他人应用返回 404；删除应用会撤销其授权同意、刷新令牌、授权码与未决授权请求
+- 详情页给出示例授权 URL 与发现文档地址
+
+## 快速开始
+
+要求：Node.js ≥ 22（开发验证使用 v24），**无需 npm install**。
+
+```bash
+# 1. 准备演示数据（幂等）：演示用户、示例应用 demo-web-app，并写入 data/seed.json
+npm run seed
+
+# 2. 启动认证中心（默认 http://localhost:4000）
+npm start
+
+# 3. 另开一个终端，启动示例依赖方应用（默认 http://localhost:4100）
+npm run demo:rp
+
+# 4.（可选）再开一个终端，启动测试应用（默认 http://localhost:4200）
+#    公网部署时 seed.json 的 issuer 是 https://sso.tokenr.xyz；本机联调请显式指定本机认证中心
+AURORA_ISSUER=http://localhost:4000 npm run demo:test-app
+```
+
+- 认证中心：<http://localhost:4000>
+- 开发者控制台：<http://localhost:4000/apps>（用演示账号登录后可见 demo-web-app、test-app）
+- 示例应用（OIDC 调试）：<http://localhost:4100> —— 点击"使用 Aurora ID 登录"，首次会看到同意页，授权后展示用户资料、ID Token 声明与验签结果
+- **测试应用**：<http://localhost:4200> —— 主页有"登录"入口；登录页上方是本应用账号密码表单，下方"其他登录方式"是 **使用 Aurora ID 登录**；登录后进入控制台，展示**登录时间**与**退出登录**按钮（详见 [examples/test-app/README.md](examples/test-app/README.md)）
+  - 本地测试账号：`tester@test.local` / `Test#2026`、`admin@test.local` / `Admin#2026`
+- Aurora ID 演示账号：`alice@aurora.dev` / `Aurora#2026`（可在 `/register` 注册新账号）
+- 演示客户端密钥见 `data/seed.json`（`demoClient.clientSecret`、`testAppClient.clientSecret`），或首次创建/重置后在控制台查看
+
+```bash
+# 运行全部测试（node:test，零依赖）
+npm test
+```
+
+首次启动若未执行 `npm run seed`，服务端也会自动准备演示数据。数据、密钥与演示凭据都在 `data/` 目录（已 gitignore）。
+
+### 环境变量
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PORT` | `4000` | 认证中心端口 |
+| `HOST` | `127.0.0.1` | 监听地址 |
+| `ISSUER` | `http://localhost:${PORT}` | OIDC `iss`，生产环境应为 HTTPS 对外地址 |
+| `DATA_DIR` | `./data` | 数据目录（db.json、signing-keys.json、seed.json） |
+| `LOG_LEVEL` | `info` | `debug`/`info`/`warn`/`error`/`silent` |
+| `SESSION_TTL_SECONDS` | 30 天 | 登录会话有效期 |
+| `AUTH_CODE_TTL_SECONDS` | 300 | 授权码有效期 |
+| `ACCESS_TOKEN_TTL_SECONDS` | 3600 | access token 有效期 |
+| `ID_TOKEN_TTL_SECONDS` | 3600 | id token 有效期 |
+| `REFRESH_TOKEN_TTL_SECONDS` | 30 天 | 刷新令牌有效期（每次刷新轮换并重新计时） |
+| `AUTH_REQUEST_TTL_SECONDS` | 600 | 同意页待确认授权请求有效期 |
+| `COOKIE_SECURE` | 自动（issuer 为 https 时启用） | 强制 Cookie `Secure` |
+| `PUBLIC_RP_URL` | `http://localhost:4100` | 示例 RP 对外基地址；用于把公网回调地址登记进演示客户端与 `seed.json` |
+| `PUBLIC_TEST_APP_URL` | `http://localhost:4200` | 测试应用对外基地址；用于把公网回调地址登记进 `test-app` 客户端与 `seed.json` |
+| `TRUST_PROXY` | 关闭 | 置 `1` 时位于受信反向代理之后，从 `X-Real-IP` / `X-Forwarded-For` 取客户端 IP（审计与限流用） |
+| `LOGIN_MAX_FAILURES` | `15` | 同一 IP 在时间窗内允许的登录失败次数，超过后返回 429 |
+| `LOGIN_WINDOW_SECONDS` | `600` | 登录失败计数窗口（秒） |
+
+示例应用（RP）支持：`RP_PORT`（默认 4100）、`RP_HOST`、`RP_BASE_URL`（默认 `http://localhost:4100`）、`AURORA_ISSUER`、`RP_CLIENT_ID`、`RP_CLIENT_SECRET`。
+
+测试应用（test-app）支持：`TEST_APP_PORT`（默认 4200）、`TEST_APP_HOST`、`TEST_APP_BASE_URL`（默认 `http://localhost:4200`）、`AURORA_ISSUER`、`TEST_APP_CLIENT_ID`（默认 `test-app`）、`TEST_APP_CLIENT_SECRET`（缺省读 `data/seed.json` 的 `testAppClient`）、`TEST_APP_SCOPE`（默认 `openid email profile`）。
+
+## 公网部署与域名绑定
+
+本项目已通过 **Caddy（自动 HTTPS）→ 127.0.0.1:4000 / 4100 / 4200** 的方式对外提供 HTTPS 服务，应用本身只监听回环地址。当前部署使用 Cloudflare 托管的 `tokenr.xyz`（A 记录，DNS only 灰云，指向本机公网 IP `3.140.208.36`；HTTPS 证书由 Caddy 通过 Let's Encrypt 自动签发与续期）：
+
+| 角色 | 公网地址 | 说明 |
+| --- | --- | --- |
+| 认证中心 | <https://sso.tokenr.xyz> | 登录 / 注册 / 开发者控制台 |
+| 示例 RP（OIDC 调试） | <https://app.tokenr.xyz> | ID Token 验签、userinfo、刷新令牌等细节 |
+| **测试应用** | <https://test.tokenr.xyz> | 主页 + 本地账号密码登录 + "其他登录方式：Aurora ID 登录" + 控制台（登录时间 / 退出登录） |
+| 发现文档 | <https://sso.tokenr.xyz/.well-known/openid-configuration> | — |
+
+**绑定或更换域名**（例如新子域 `sso.你的域名` / `app.你的域名` / `test.你的域名`）：
+
+1. 让域名解析到服务器公网 IP：
+   - 若 zone 在 **Cloudflare**：`node deploy/cf-dns.mjs sso.你的域名 app.你的域名 test.你的域名`（读取 `CF_API_TOKEN` 或 `~/.cf_auth`；默认 DNS only 灰云，幂等更新 A 记录）
+   - 其他 DNS 服务商（如 `tokenr.cn` 所在的 `freens1/2.jdgslb.com`）：在其面板手工添加 A 记录指向服务器公网 IP，`dig +short sso.你的域名` 确认
+2. 在项目根目录执行（需要 sudo，脚本会写 Caddy、systemd 与 `/etc/aurora-id/*.env`，可重复执行；第三个参数为可选的测试应用域名）：
+
+   ```bash
+   sudo ./deploy/bind-domain.sh sso.你的域名 app.你的域名 test.你的域名
+   ```
+
+3. 脚本会自动更新 `ISSUER`、`PUBLIC_RP_URL`、`PUBLIC_TEST_APP_URL`、示例 RP 的 `RP_BASE_URL`、测试应用的 `TEST_APP_BASE_URL`，登记新的回调地址，安装并重启 `aurora-auth` / `aurora-rp` / `aurora-test-app` 与 Caddy，并探测 HTTPS 可用性。
+
+脚本、Cloudflare DNS 工具、systemd 单元、Caddy 片段、环境变量示例与运维说明见 [`deploy/README.md`](deploy/README.md)。
+
+**运维**：`systemctl status aurora-auth aurora-rp caddy`、`journalctl -u aurora-auth -f`；证书由 Caddy 自动申请与续期；`TRUST_PROXY=1` + Caddy 覆盖写入的 `X-Real-IP` 保证审计与登录限流使用真实客户端 IP。公网暴露时的安全清单见 `deploy/README.md`。
+
+## 目录结构
+
+```
+.
+├── package.json               # 零依赖；start / seed / demo:rp / test 脚本
+├── README.md                  # 项目总览与使用文档
+├── LICENSE                    # Aurora ID 非商业许可协议 1.0（Aurora-NC-1.0）
+├── NOTICE                     # 署名、二改与分发要求摘要
+├── .github/workflows/ci.yml   # GitHub Actions：Node 22 / 24 运行全部测试
+├── scripts/set-attribution.sh # 发布前替换署名占位符 YSD-build 与仓库地址
+├── src/
+│   ├── server.js              # 入口：加载配置、装配应用、启动并打印地址
+│   ├── app.js                 # createAuroraApp：中间件、路由、OAuth 端点装配、清理任务
+│   ├── config.js              # 配置加载（环境变量 + 覆盖）与默认值
+│   ├── seed.js                # 幂等演示数据（用户 / 客户端 / seed.json）
+│   ├── maintenance.js         # 过期会话、授权码、令牌、黑名单清理
+│   ├── framework/             # ★ 自研主框架 Aurora Web Kit
+│   │   ├── index.js           # createApp：中间件链、路由分发、错误处理、安全响应头、listen
+│   │   ├── context.js         # Context：query/params/body/cookies/render/json/html/redirect
+│   │   ├── router.js          # 路由：静态路径、:param、*、HEAD/OPTIONS、405
+│   │   ├── templates.js       # 模板引擎：{{}}、if/each/unless/with、partial、布局、转义
+│   │   ├── body.js            # 请求体读取与 JSON / urlencoded 解析、大小限制
+│   │   ├── cookies.js         # Cookie 解析与序列化
+│   │   ├── static.js          # 静态资源（MIME、ETag、304、路径穿越防护）
+│   │   ├── errors.js          # HttpError
+│   │   └── logger.js          # 结构化 JSON 行日志
+│   ├── crypto/                # 自研密码学辅助（基于 node:crypto）
+│   │   ├── keys.js            # RSA 签名密钥生成/加载、JWK 导出
+│   │   ├── jwt.js             # JWS/JWT 的 RS256 签名、验签、声明校验
+│   │   ├── password.js        # scrypt 密码哈希与策略
+│   │   └── tokens.js          # 随机令牌、哈希、常数时间比较
+│   ├── store/db.js            # JSON 文档存储（内存 + 原子落盘）
+│   ├── auth/                  # 用户、会话、CSRF、同意记录、审计
+│   ├── oauth/                 # OAuth 2.0 / OIDC 协议实现
+│   │   ├── authorize.js       # 授权端点 + 同意处理（登录/同意/发码）
+│   │   ├── token.js           # 令牌端点（授权码、刷新令牌轮换与重放检测）
+│   │   ├── tokens.js          # access/id token 签发、家族撤销、jti 黑名单、校验
+│   │   ├── clients.js         # 客户端创建、校验、认证（Basic / POST / none）
+│   │   ├── pkce.js            # S256 校验
+│   │   ├── codes.js           # 一次性授权码
+│   │   ├── userinfo.js        # UserInfo
+│   │   ├── revoke.js          # 令牌撤销
+│   │   ├── discovery.js       # 发现文档与 JWKS
+│   │   ├── logout.js          # 站内退出与 RP 发起登出
+│   │   └── constants.js / errors.js / params.js
+│   ├── routes/                # 页面路由：pages / account / apps
+│   ├── views/                 # 服务端渲染模板（Google 风格 UI）
+│   └── util/                  # 时间与格式化
+├── public/                    # 静态资源：styles.css / app.js / favicon.svg
+├── examples/rp-demo/          # 示例依赖方应用（复用自研框架，PKCE + JWKS 验签；自带 test/ 与 README.md）
+├── examples/test-app/         # 测试应用：主页 + 本地账号密码登录 + "其他登录方式：Aurora ID 登录" + 控制台（登录时间/退出登录）
+├── deploy/                    # 公网部署：bind-domain.sh、cf-dns.mjs（Cloudflare DNS）、Caddy 片段、systemd 单元、环境变量示例与部署说明
+├── scripts/seed.js            # npm run seed
+├── docs/screenshots/          # 真实运行界面截图（README 引用）
+├── test/                      # node:test 测试套件（framework / oauth / pages / e2e + helpers）
+└── data/                      # 运行期数据（自动创建，gitignore）
+```
+
+## 自研主框架 Aurora Web Kit
+
+框架位于 `src/framework/`，只依赖 `node:http`、`node:fs`、`node:path`、`node:crypto`，不引入 Express/Koa 等任何第三方 Web 库。
+
+```js
+import { createApp } from './src/framework/index.js';
+
+const app = createApp({ viewsDir: 'src/views' });
+
+app.use(async (ctx, next) => {      // 中间件：洋葱模型，可 await next()
+  ctx.state.start = Date.now();
+  await next();
+});
+
+app.get('/hello/:name', async (ctx) => {
+  ctx.json({ hello: ctx.params.name, q: ctx.query.get('q') });
+});
+
+app.post('/echo', async (ctx) => {
+  const body = await ctx.body();    // JSON 或表单解析，超限抛 413
+  ctx.render('echo', { body });     // 模板渲染 + 布局（layout.html 中 {{{body}}}）
+});
+
+const server = await app.listen(4000, '127.0.0.1');
+```
+
+**Context（`ctx`）能力**
+
+| 成员 | 说明 |
+| --- | --- |
+| `ctx.method / ctx.path / ctx.query / ctx.params / ctx.state / ctx.ip` | 请求信息；`query` 为 `URLSearchParams` |
+| `ctx.body()` | 读取并解析请求体（`application/json` / `application/x-www-form-urlencoded`，默认上限 64KB，重复键变数组） |
+| `ctx.cookies.get / set / clear` | Cookie 读写（`HttpOnly`、`SameSite`、`Secure`、`Max-Age`） |
+| `ctx.json / html / text / empty / redirect` | 响应辅助；默认 `Cache-Control: no-store`（可预先 `ctx.set` 覆盖） |
+| `ctx.render(view, data, { layout, status })` | 模板渲染 |
+| `ctx.header(name) / ctx.set(name, value) / ctx.params` | 头与路由参数 |
+| `ctx.locals / ctx.renderPage` | Aurora 应用层注入的页面公共变量与渲染辅助 |
+
+**路由**：支持静态路径、`:param`（自动 `decodeURIComponent`）、`*` 通配、末尾斜杠与重复斜杠归一化；按注册顺序匹配；自动处理 `HEAD`（复用 GET，无响应体）与 `OPTIONS`（204 + Allow）；路径命中但方法不符返回 405 + `Allow` 头；未知路径 404。
+
+**中间件**：`app.use(async (ctx, next) => { ... await next(); ... })`，支持后置逻辑；同一中间件多次调用 `next()` 会抛错；未捕获错误由统一的错误处理层转换为 HTML 错误页或 JSON（`ctx.path` 属于 API 命名空间时）。
+
+**模板引擎**（`templates.js`，零依赖）：
+- `{{ expr }}` 自动 HTML 转义，`{{{ expr }}}` 原样输出
+- `{{#if cond}}…{{else if cond}}…{{else}}…{{/if}}`、`{{#unless cond}}…{{/unless}}`
+- `{{#each list}}…{{else}}…{{/each}}`：循环内 `{{this}}`、`{{field}}`、`{{@index}}`、`{{@key}}`、`{{@first}}`、`{{@last}}`、`{{../parent.field}}`；对象也可遍历
+- `{{#with obj}}…{{/with}}`、`{{> partialName}}`（partial 位于 `views/partials/`）、`{{! 注释 }}`
+- 表达式仅支持路径访问（`user.name`、`list.length`）与字面量（`true`、`false`、数字、引号字符串），**不执行任意 JS**，从根源上避免模板注入
+- 支持布局（默认 `layout.html`）与按文件 mtime 的编译缓存；未闭合/不匹配的标签在编译期抛出 `TemplateError`
+
+**静态资源**：`app.static('/assets', publicDir)`，提供 MIME 映射、`ETag` / `If-None-Match` 304、`Cache-Control`，并防护目录穿越。
+
+**统一安全响应头**：`Content-Security-Policy`（`default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'` 等）、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`。其中 `form-action` 在普通页面为 `'self'`；在**登录 / 注册 / 同意页**为 `'self' http: https:`——因为浏览器会校验表单提交后整条 303/302 重定向链，而这些页面提交成功后会跳到授权端点并最终跳回客户端已注册的外部回调地址，若仍限制为 `'self'` 会被浏览器拦截（表现为点击按钮后页面无变化、刷新后才看到新状态）。测试应用的主页/控制台（含退出登录表单，Aurora 会话下会跳转认证中心 `/logout`）同理放宽 `form-action`，登录页与其余页面保持 `'self'`。
+
+**错误模型**：处理器抛出 `HttpError(status, message, { code })`；校验失败返回 4xx + 可读中文信息，未预期错误返回 500 并写入结构化日志。
+
+## OAuth 授权码 + PKCE 流程（时序）
+
+```
+资源所有者       用户代理（浏览器）          Aurora ID（认证中心）             客户端应用（RP）
+    │                  │                            │                              │
+    │                  │  1. 访问 /login 或受保护页   │                              │
+    │                  │                            │                              │
+    │                  │  2. GET /oauth2/auth?client_id&redirect_uri&scope&state&nonce&code_challenge&code_challenge_method=S256
+    │                  ├───────────────────────────▶│ 校验 client_id / redirect_uri / scope / PKCE
+    │                  │◀── 302 /login?continue=… ───┤ 未登录
+    │                  │  3. 输入邮箱密码（POST /login，CSRF 校验）
+    │                  ├───────────────────────────▶│ 校验密码 → 创建会话 → 303 回授权端点
+    │                  │◀── 200 同意页（request_id） ─┤ 需要同意时创建 authRequest
+    │                  │  4. 点击"允许"（POST /oauth2/consent）
+    │                  ├───────────────────────────▶│ 记录同意 → 签发一次性授权码
+    │                  │◀── 302 redirect_uri?code=…&state=…&iss=… ─┤
+    │                  │                            │                              │
+    │                  │  5. 浏览器跳回 RP 回调地址（携带 code 与 state）                │
+    │                  ├───────────────────────────────────────────────────────────▶│
+    │                  │                            │  6. POST /oauth2/token      │
+    │                  │                            │     grant_type=authorization_code
+    │                  │                            │     code + redirect_uri + code_verifier
+    │                  │                            │     + client 认证（Basic 或 body）
+    │                  │                            │◀─────────────────────────────┤
+    │                  │                            │ 校验 code（一次、未过期、归属）、redirect_uri、
+    │                  │                            │ PKCE(S256(verifier)==challenge) → 签发令牌
+    │                  │                            │─────────────────────────────▶│
+    │                  │                            │  { access_token, id_token,   │
+    │                  │                            │    refresh_token?, expires_in, scope }
+    │                  │                            │  7. GET /oauth2/userinfo     │
+    │                  │                            │     Authorization: Bearer …  │
+    │                  │                            │◀── 8. 验证 RS256 + jti 黑名单 ─┤
+    │                  │                            │──▶ { sub, email, name, … }   │
+    │                  │                            │  9. 用户再次访问其他接入应用：会话仍有效 →
+    │                  │                            │     直接发码 / 仅首次需要同意（SSO）
+```
+
+### 关键安全设计
+
+| 主题 | 实现 |
+| --- | --- |
+| 授权码 | 32 字节随机值，库中仅存 SHA-256；5 分钟过期；一次性使用；绑定 client、redirect_uri、PKCE 与用户；兑换后立即标记已用，重复使用返回 `invalid_grant` |
+| PKCE | 仅 S256（显式要求 `code_challenge_method=S256`）；verifier 格式校验（43–128 字符）；常数时间比对；公共客户端强制 PKCE |
+| 客户端密钥 | `aurora_secret_` + 32 字节随机；仅存 SHA-256；常数时间比对；支持 Basic / POST 认证；Basic 凭证按 RFC 6749 做 URL 解码 |
+| 刷新令牌 | 高熵随机值，仅存 SHA-256；绑定 client / user / scope / grant 家族；**每次刷新轮换**；旧令牌被重放时撤销整个家族（refresh + 关联 access token 的 jti 进入黑名单） |
+| ID Token | RS256（2048 位 RSA，密钥持久化于 `data/signing-keys.json`，权限 0600）；`kid` 对应 JWKS；`token_use` 区分 access / id token |
+| Access Token | JWT 自校验 + `jti` 黑名单，可被 `/oauth2/revoke` 或家族撤销即时失效 |
+| 会话 | 256 位随机 session id 存服务端；Cookie `HttpOnly`、`SameSite=Lax`、HTTPS 下 `Secure`；登录成功换发（会话固定防护）；退出删除记录 |
+| CSRF | 双提交 Cookie：`aurora_csrf`（HttpOnly）+ 表单隐藏字段 `_csrf`，常数时间比对；所有状态变更 POST 均校验 |
+| 开放重定向 | `continue` 仅接受以单个 `/` 开头的站内路径；`post_logout_redirect_uri` 必须精确匹配客户端注册值 |
+| 同意与授权 | 每次授权校验 scope ⊆ 客户端允许值；同意按 (user, client, scope) 记录；`prompt` 支持 none/login/consent/select_account；待确认请求存服务端并绑定用户、10 分钟过期、一次性 |
+| 点击劫持 / XSS | 全站 `X-Frame-Options: DENY`、`frame-ancestors 'none'`；CSP 禁止内联脚本/样式；模板默认转义；URL 输出经编码 |
+| 枚举与暴力破解 | 登录失败统一提示；未知邮箱也执行等耗时 scrypt 校验；失败审计记录。生产化建议增加速率限制 / 账户锁定 |
+| 数据落库 | 写操作原子化（临时文件 + rename，0600）；密钥/数据库/session 类数据不入库明文令牌；审计日志保留最近 2000 条 |
+| 日志 | 结构化 JSON 行日志（请求方法、路径、状态码、耗时、IP、requestId）；不记录密码、令牌、授权码 |
+
+## 示例应用（examples/rp-demo）
+
+`examples/rp-demo` 是一个独立运行的依赖方（RP）应用，**复用同一个自研框架**，用于演示标准接入方式：
+
+- `GET /login`：生成 `state`、`nonce`、PKCE `code_verifier`（cookie 绑定交易），302 跳转到授权端点
+- `GET /callback`：校验 `state` 与一次性 pending 事务；服务端调用令牌端点（`client_secret_basic` + `code_verifier`）；通过发现文档的 `jwks_uri` 获取 JWKS 并验证 ID Token 的 RS256 签名与 `iss/aud/exp/nonce`；调用 userinfo；建立 RP 自己的内存会话
+- `GET /`：展示授权结果、ID Token 声明、验签结果与 userinfo
+- `GET /logout`：清除 RP 会话后跳转认证中心 `/logout`，演示 RP 发起的统一登出
+
+启动：`npm run demo:rp`（默认监听 `http://localhost:4100`，需认证中心运行在 4000 且 `data/seed.json` 存在）。RP 会话存于内存，重启即失效。修改 `RP_PORT` 时，需要在控制台为 `demo-web-app` 增加对应回调地址（默认只注册了 `http://localhost:4100/callback`）。
+
+## 测试
+
+```bash
+npm test
+```
+
+另有示例 RP 自带测试与真实环境联调脚本：
+
+```bash
+npm run test:rp                                              # RP 的 12 项流程测试（mock AS + 真实 RP 子进程）
+# 测试应用端到端测试已包含在 npm test 中（test/test-app.test.js）
+node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
+```
+
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**114 项用例全部通过**（约 6 秒），覆盖五层：
+
+- `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
+- `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
+- `test/pages.test.js`（23 项）：注册/登录/CSRF/会话固定防护/开放重定向防护、账户中心撤销授权、开发者控制台（创建、secret 一次性展示、编辑、重置密钥、删除、越权 404）、审计记录
+- `test/e2e.test.js`（4 项）：启动认证服务器 + 真实示例 RP 子进程（动态端口），用 Cookie Jar 走完整 SSO 流程（免登录/免同意）、单点登出与登出后 `login_required`
+- `test/test-app.test.js`（3 项）：启动认证服务器 + 真实测试应用子进程（动态端口），验证主页登录入口、登录页双入口（本地账号密码 + Aurora ID）、本地登录成功/失败与控制台登录时间/退出、Aurora ID 同意→回调验签→控制台、SSO 免登录与单点登出
+
+测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
+
+## 生产化建议（超出本次演示范围）
+
+- 通过 HTTPS 反向代理对外提供服务，并设置 `ISSUER=https://…`、`COOKIE_SECURE=1`（issuer 为 https 时自动启用 Secure Cookie）
+- 将 `src/store/db.js` 替换为 PostgreSQL / SQLite 等持久化存储（业务层已通过 `Store` 方法隔离）
+- 使用 HSM / KMS 托管签名密钥，并实现 `kid` 多密钥轮换与 JWKS 平滑过渡
+- 邮箱验证、找回密码、多因素认证（TOTP / WebAuthn）、登录速率限制与验证码
+- 更细粒度的同意管理（按 scope 单项授权、历史记录）、动态客户端注册（RFC 7591）、令牌自省（RFC 7662）
+- 前端单页应用用的 CORS 支持、Back-Channel Logout / Front-Channel Logout 通知接入方
+- 审计日志外送与告警、指标监控（`/healthz` 可供探活）
+
+## 开源许可与署名要求
+
+本项目以 **Aurora ID 非商业许可协议 1.0（Aurora-NC-1.0）** 发布，原始仓库：<https://github.com/YSD-build/aurora-id>。完整条款见 [LICENSE](LICENSE)，署名与二改要求摘要见 [NOTICE](NOTICE)。
+
+### 你可以
+
+- 下载、阅读、运行本项目，用于个人学习、研究、教学、技术交流与评估
+- 复制、修改、二次开发，或作为非商业项目的基础（如作品集、课程作业、技术分享）
+- 在非商业前提下分发原版或修改后的版本（需遵守下述条件）
+
+### 你必须
+
+1. **保留署名与来源**：保留 `LICENSE`、`NOTICE` 与原始版权声明；在 README/项目说明以及页面页脚等用户可见位置标明原作者 **YSD-build** 与原始仓库 <https://github.com/YSD-build/aurora-id>；若修改了代码或文档，请说明修改内容；不得暗示原作者为你的衍生作品背书。
+2. **不得商用或收费**：不得出售、出租、许可本作品或衍生作品，不得通过付费墙、会员、订阅、广告等方式变现，不得将其作为收费产品/收费服务（含收费部署、定制、培训、咨询）的组成部分；企业或组织在经营活动中使用须事先取得原作者书面授权。
+3. **相同方式共享**：分发衍生作品时须继续适用同一许可（或对署名与禁止商用有同等严格约束的条款），并附带 `LICENSE` 与 `NOTICE`。
+
+### 你不可以
+
+- 将本项目或其衍生作品用于任何商业目的、收费或变现
+- 删除、隐藏或篡改原作者署名、版权声明与仓库链接
+- 以原作者名义宣传、背书你的衍生作品或服务
+
+> 需要商业授权或其它合作，请先联系原作者。
+>
+> **关于“开源”的说明**：由于禁止商业使用，本许可不属于 OSI（Open Source Initiative）定义的开源许可，更准确的称呼是“源码公开、非商业使用许可（source-available）”。代码全部公开在 GitHub 上，欢迎学习参考；GitHub 上该许可会被识别为“Other / 自定义许可”。
+
+### 署名位置
+
+- 仓库根目录的 `LICENSE`、`NOTICE`、`README.md`
+- 页面页脚（Aurora ID 主站、示例应用、测试应用）都会渲染“原作者 / 原始仓库 / 非商业许可”信息，由 `src/config.js` 的 `author` 与 `repoUrl` 控制（可用环境变量 `AUTHOR_NAME` / `REPO_URL` 覆盖）
+- 发布前请先把占位符替换成你的信息：
+
+```bash
+./scripts/set-attribution.sh <你的GitHub用户名> [仓库名，默认 aurora-id]
+```
+
+脚本会把 `LICENSE`、`NOTICE`、`README.md`、`package.json`、`src/config.js`、示例应用中的占位符 `YSD-build` 与仓库地址替换为你的 GitHub 用户名与仓库名。
+
+### 发布到 GitHub
+
+```bash
+# 1. 替换署名占位符
+./scripts/set-attribution.sh <你的GitHub用户名>
+
+# 2. 初始化仓库并提交（data/ 已在 .gitignore 中，不会提交密钥、数据库与演示凭据）
+git init -b main
+git config user.name "<你的名字>"
+git config user.email "<你的邮箱>"
+git add -A
+git commit -m "feat: Aurora ID initial public release"
+
+# 3. 在 GitHub 创建空仓库（不要勾选 README/LICENSE），然后推送
+git remote add origin git@github.com:<你的GitHub用户名>/aurora-id.git
+git push -u origin main
+```
+
+仓库已包含 GitHub Actions CI（`.github/workflows/ci.yml`），推送后会自动在 Node 22 / 24 上运行 `npm test` 与 `npm run test:rp`。
+
+> 提醒：`data/` 目录（含签名私钥 `signing-keys.json`、客户端密钥 `seed.json`、数据库 `db.json`）已被 `.gitignore` 忽略，请勿提交；`deploy/aurora.env.example` 仅含示例变量，不含任何真实凭据。

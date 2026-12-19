@@ -1,0 +1,6 @@
+node_modules/
+data/
+*.log
+.DS_Store
+coverage/
+.dsh-project-memory/

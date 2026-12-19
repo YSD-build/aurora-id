@@ -1,0 +1,162 @@
+import { createApp, createLogger, CSP_FORM_ACTION_REDIRECTS } from './framework/index.js';
+
+/** 这些页面的表单提交成功后会被 303/302 重定向到客户端已注册的外部回调地址，CSP 的 form-action 需要放行 http(s)。 */
+const FORM_REDIRECT_VIEWS = new Set(['login', 'register', 'consent']);
+import { loadConfig, VIEWS_DIR, PUBLIC_DIR } from './config.js';
+import { openStore } from './store/db.js';
+import { loadOrCreateKeys } from './crypto/keys.js';
+import { ensureCsrfToken } from './auth/csrf.js';
+import { SESSION_COOKIE, findSession, destroySession, clearSessionCookie } from './auth/sessions.js';
+import { cleanupExpired } from './maintenance.js';
+import { registerPageRoutes } from './routes/pages.js';
+import { registerAccountRoutes } from './routes/account.js';
+import { registerAppsRoutes } from './routes/apps.js';
+import { createAuthorizeHandler, createConsentHandler } from './oauth/authorize.js';
+import { createTokenHandler } from './oauth/token.js';
+import { createUserinfoHandler } from './oauth/userinfo.js';
+import { createRevokeHandler } from './oauth/revoke.js';
+import { createDiscoveryHandler, createJwksHandler } from './oauth/discovery.js';
+import { createLogoutGetHandler, createLogoutPostHandler } from './oauth/logout.js';
+
+/**
+ * 组装 Aurora ID 应用：框架 + 中间件 + 路由 + OAuth 2.0 / OIDC 端点。
+ */
+export function createAuroraApp(options = {}) {
+  const config = options.config ?? loadConfig();
+  const store = options.store ?? openStore(config.dataDir);
+  const keys = options.keys ?? loadOrCreateKeys(config.dataDir);
+  const logger = options.logger ?? createLogger({ service: 'aurora-id' }, { level: config.logLevel });
+
+  const app = createApp({
+    viewsDir: VIEWS_DIR,
+    name: 'aurora-id',
+    logger: options.requestLog === false ? null : logger,
+    layout: 'layout',
+    errorView: 'error',
+    bodyLimit: 64 * 1024,
+    trustProxy: config.trustProxy,
+  });
+
+  // 静态资源（/assets/*）
+  app.static('/assets', PUBLIC_DIR, { cacheControl: 'public, max-age=0, must-revalidate' });
+
+  // 请求上下文中间件：解析会话、准备 CSRF token、公共模板变量、页面渲染辅助
+  app.use(async (ctx, next) => {
+    const sid = ctx.cookies.get(SESSION_COOKIE);
+    if (sid) {
+      const session = findSession(store, sid);
+      if (session) {
+        const user = store.get('users', session.userId);
+        if (user && !user.disabled) {
+          ctx.state.session = session;
+          ctx.state.sessionId = sid;
+          ctx.state.user = user;
+        } else {
+          destroySession(store, sid);
+          clearSessionCookie(ctx, config);
+        }
+      } else {
+        clearSessionCookie(ctx, config);
+      }
+    }
+
+    const csrfToken = ensureCsrfToken(ctx, config);
+    const user = ctx.state.user;
+    ctx.locals = {
+      brand: config.brand,
+      issuer: config.issuer,
+      csrfToken,
+      user: user ? { id: user.id, name: user.name, email: user.email, picture: user.picture ?? null } : null,
+      currentPath: ctx.path,
+      year: new Date().getFullYear(),
+      author: config.author,
+      repoUrl: config.repoUrl,
+    };
+    /** 渲染页面：自动合并公共变量。 */
+    ctx.renderPage = (view, data = {}, renderOptions = {}) => {
+      if (FORM_REDIRECT_VIEWS.has(view)) ctx.set('Content-Security-Policy', CSP_FORM_ACTION_REDIRECTS);
+      ctx.render(view, { ...ctx.locals, ...data }, { status: renderOptions.status ?? 200, layout: renderOptions.layout });
+      return ctx;
+    };
+    await next();
+  });
+
+  const deps = { config, store, keys, logger };
+
+  // ---------- OIDC 发现 / JWKS ----------
+  const discovery = createDiscoveryHandler(deps);
+  const jwks = createJwksHandler(deps);
+  app.get('/.well-known/openid-configuration', discovery);
+  app.get('/.well-known/oauth-authorization-server', discovery);
+  app.get('/oauth2/jwks', jwks);
+  app.get('/oauth2/v3/certs', jwks);
+
+  // ---------- OAuth 2.0 / OIDC 核心端点 ----------
+  const authorize = createAuthorizeHandler(deps);
+  const consent = createConsentHandler(deps);
+  const token = createTokenHandler(deps);
+  const userinfo = createUserinfoHandler(deps);
+  const revoke = createRevokeHandler(deps);
+  app.get('/oauth2/auth', authorize);
+  app.get('/oauth2/v2/auth', authorize);
+  app.post('/oauth2/consent', consent);
+  app.post('/oauth2/token', token);
+  app.post('/oauth2/v4/token', token);
+  app.get('/oauth2/userinfo', userinfo);
+  app.post('/oauth2/userinfo', userinfo);
+  app.get('/oauth2/v2/userinfo', userinfo);
+  app.post('/oauth2/v2/userinfo', userinfo);
+  app.post('/oauth2/revoke', revoke);
+
+  // ---------- 登出（RP 发起 / 站内表单） ----------
+  app.get('/logout', createLogoutGetHandler(deps));
+  app.post('/logout', createLogoutPostHandler(deps));
+
+  // ---------- 页面路由 ----------
+  registerPageRoutes(app, deps);
+  registerAccountRoutes(app, deps);
+  registerAppsRoutes(app, deps);
+
+  // 定期清理过期数据
+  const cleanupTimer = setInterval(() => {
+    try {
+      cleanupExpired(store);
+    } catch (error) {
+      logger.warn('cleanup_failed', { error: error.message });
+    }
+  }, 10 * 60 * 1000);
+  if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
+
+  let server = null;
+
+  async function listen(port = config.port, host = config.host) {
+    server = await app.listen(port, host);
+    return server;
+  }
+
+  async function close() {
+    clearInterval(cleanupTimer);
+    if (server) {
+      await new Promise((resolve) => {
+        server.close(() => resolve());
+        if (typeof server.closeIdleConnections === 'function') server.closeIdleConnections();
+      });
+      server = null;
+    }
+    await store.close();
+  }
+
+  return {
+    app,
+    config,
+    store,
+    keys,
+    logger,
+    deps,
+    listen,
+    close,
+    get server() {
+      return server;
+    },
+  };
+}
