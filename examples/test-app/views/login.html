@@ -18,6 +18,23 @@
         <span class="field-label">密码</span>
         <input class="input" type="password" name="password" placeholder="输入密码" autocomplete="current-password" required>
       </label>
+      {{#if captchaEnabled}}
+      <div class="field">
+        <span class="field-label">安全验证</span>
+        <div class="captcha-box captcha-narrow" data-captcha="1" data-endpoint="/captcha">
+          <img class="captcha-image" data-captcha-image src="/assets/captcha-placeholder.svg" alt="滑块验证码图片">
+          <div class="captcha-puzzle" data-captcha-puzzle aria-hidden="true"></div>
+          <div class="captcha-track">
+            <div class="captcha-slider" data-captcha-slider role="slider" tabindex="0" aria-label="拖动滑块完成验证" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">→</div>
+            <span class="captcha-track-text" data-captcha-status>向右拖动滑块完成验证</span>
+          </div>
+          <button type="button" class="captcha-refresh" data-captcha-refresh title="换一张">↻</button>
+        </div>
+        <input type="hidden" name="captcha_id" id="captcha-id" value="">
+        <input type="hidden" name="captcha_answer" id="captcha-answer" value="">
+      </div>
+      {{/if}}
+
       <button type="submit" class="btn btn-primary btn-block">登录</button>
     </form>
 

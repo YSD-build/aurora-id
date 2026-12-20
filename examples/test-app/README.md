@@ -48,6 +48,12 @@ AURORA_ISSUER=http://localhost:4000 npm run demo:test-app   # 终端 2：http://
 | `TEST_APP_CLIENT_ID` | `test-app`（或 seed.json） | OAuth 客户端 ID |
 | `TEST_APP_CLIENT_SECRET` | seed.json 的 `testAppClient.clientSecret` | 客户端密钥（机密客户端，使用 `client_secret_basic`） |
 | `TEST_APP_SCOPE` | `openid email profile` | 请求的 scope |
+| `CAPTCHA_DISABLED` | 未设置 | 设为 `1` 关闭滑块验证码（自动化测试用） |
+| `CAPTCHA_KEY_ID` / `CAPTCHA_KEY_SECRET` | seed.json 的 `testAppCaptcha` | 覆盖验证码验证器凭据（一般无需设置） |
+
+## 滑块验证码
+
+测试站点的本地账号登录已启用滑块验证码（由 `npm run seed` 自动创建验证器并写入 `data/seed.json`）。服务端持有 keySecret，前端仅通过本应用的 `/captcha/challenge` 与 `/captcha/verify` 代理访问；页面加载后拖动滑块到图片缺口位置即可完成验证。把 GPT 生成的图片放到主项目 `public/captcha/` 后，测试站点会自动使用。
 
 ## 实现要点
 

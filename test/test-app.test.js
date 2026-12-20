@@ -147,6 +147,7 @@ describe('端到端：Aurora 测试应用（本地账号密码登录 + Aurora ID
         AURORA_ISSUER: state.authBase,
         TEST_APP_CLIENT_ID: state.clientId,
         TEST_APP_CLIENT_SECRET: state.clientSecret,
+        CAPTCHA_DISABLED: '1',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

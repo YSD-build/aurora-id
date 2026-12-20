@@ -48,6 +48,11 @@ const ISSUER = String(env.AURORA_ISSUER || seed?.issuer || 'http://localhost:400
 const CLIENT_ID = String(env.TEST_APP_CLIENT_ID || seed?.testAppClient?.clientId || 'test-app');
 const CLIENT_SECRET = String(env.TEST_APP_CLIENT_SECRET || seed?.testAppClient?.clientSecret || '');
 const SCOPE = String(env.TEST_APP_SCOPE || 'openid email profile');
+// 滑块验证码凭据（由 seed 写入 data/seed.json；前端不接触 keySecret）
+const CAPTCHA_DISABLED = env.CAPTCHA_DISABLED === '1';
+const CAPTCHA_KEY_ID = CAPTCHA_DISABLED ? '' : String(env.CAPTCHA_KEY_ID || seed?.testAppCaptcha?.keyId || '');
+const CAPTCHA_KEY_SECRET = CAPTCHA_DISABLED ? '' : String(env.CAPTCHA_KEY_SECRET || seed?.testAppCaptcha?.keySecret || '');
+const CAPTCHA_ENABLED = Boolean(CAPTCHA_KEY_ID && CAPTCHA_KEY_SECRET);
 const COOKIE_SECURE = BASE_URL.startsWith('https://');
 // 开源署名（二改与分发须保留，见 LICENSE / NOTICE；发布前用 scripts/set-attribution.sh 替换占位符）
 const AUTHOR_NAME = String(env.AUTHOR_NAME || 'YSD-build');
@@ -250,6 +255,46 @@ app.get('/healthz', async (ctx) => {
   ctx.json({ status: 'ok', service: 'aurora-test-app', issuer: ISSUER, clientId: CLIENT_ID, baseUrl: BASE_URL });
 });
 
+// ---------- 滑块验证码代理（服务端持有 secret，前端不接触） ----------
+app.get('/captcha/challenge', async (ctx) => {
+  if (!CAPTCHA_ENABLED) return ctx.json({ error: 'captcha_not_configured', error_description: '验证码未配置' }, 503);
+  try {
+    const url = new URL(ISSUER + '/captcha/challenge');
+    url.searchParams.set('keyId', CAPTCHA_KEY_ID);
+    url.searchParams.set('keySecret', CAPTCHA_KEY_SECRET);
+    url.searchParams.set('clientId', CLIENT_ID);
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    const data = await res.json();
+    ctx.set('Cache-Control', 'no-store');
+    return ctx.json(data, res.status);
+  } catch (error) {
+    return ctx.json({ error: 'captcha_unavailable', error_description: error.message }, 502);
+  }
+});
+
+app.post('/captcha/verify', async (ctx) => {
+  if (!CAPTCHA_ENABLED) return ctx.json({ ok: false }, 200);
+  try {
+    const body = await ctx.body();
+    const res = await fetch(ISSUER + '/captcha/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        keyId: CAPTCHA_KEY_ID,
+        keySecret: CAPTCHA_KEY_SECRET,
+        id: String(body.id ?? ''),
+        answer: body.answer,
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = await res.json();
+    ctx.set('Cache-Control', 'no-store');
+    return ctx.json(data, res.status);
+  } catch (error) {
+    return ctx.json({ ok: false }, 200);
+  }
+});
+
 // ---------- 登录页（本地账号密码 + 其他登录方式） ----------
 app.get('/login', async (ctx) => {
   if (ctx.state.session) return ctx.redirect('/console', 302);
@@ -259,6 +304,7 @@ app.get('/login', async (ctx) => {
     email: '',
     error,
     hintAccount: LOCAL_USERS[0],
+    captchaEnabled: Boolean(CAPTCHA_ENABLED),
   });
 });
 
@@ -267,6 +313,31 @@ app.post('/login', async (ctx) => {
   verifyCsrf(ctx, body._csrf);
   const email = String(body.email ?? '').trim().toLowerCase();
   const password = String(body.password ?? '');
+
+  // 滑块验证码校验（通过认证中心公共 API，服务端持有 secret）
+  if (CAPTCHA_ENABLED) {
+    const captchaId = String(body.captcha_id ?? '');
+    const captchaAnswer = String(body.captcha_answer ?? '');
+    let passed = false;
+    if (captchaId && captchaAnswer) {
+      try {
+        const res = await fetch(ISSUER + '/captcha/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keyId: CAPTCHA_KEY_ID, keySecret: CAPTCHA_KEY_SECRET, id: captchaId, answer: captchaAnswer }),
+          signal: AbortSignal.timeout(5000),
+        });
+        passed = (await res.json()).ok === true;
+      } catch { passed = false; }
+    }
+    if (!passed) {
+      return renderPage(ctx, 'login', {
+        title: '登录', email, error: '安全验证失败，请拖动滑块完成验证。',
+        hintAccount: LOCAL_USERS[0], captchaEnabled: true,
+      });
+    }
+  }
+
   const account = LOCAL_USERS.find((item) => item.email === email);
   if (!account || !safeEqualText(account.password, password)) {
     return renderPage(ctx, 'login', {
@@ -274,6 +345,7 @@ app.post('/login', async (ctx) => {
       email,
       error: '邮箱或密码不正确，请重试。',
       hintAccount: LOCAL_USERS[0],
+      captchaEnabled: Boolean(CAPTCHA_ENABLED),
     });
   }
   if (ctx.state.session) destroySession(ctx);

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createUser, findUserByEmail, UserError } from './auth/users.js';
 import { createClient, findClientByClientId, generateClientSecret, hashClientSecret } from './oauth/clients.js';
 import { sha256Hex } from './crypto/tokens.js';
+import { createVerifier, findVerifierByKeyId, verifyKeySecret } from './captcha/verifiers.js';
 
 const DEMO_SCOPES = ['openid', 'email', 'profile', 'offline_access'];
 
@@ -155,6 +156,35 @@ export async function ensureSeed({ config, store }, options = {}) {
   result.testAppClientCreated = testResult.created;
   result.testAppSecretRotated = testResult.secretRotated;
 
+  // 为测试应用创建滑块验证码验证器（幂等：沿用已有密钥；凭据写入 seed.json 供 test-app 服务端读取）
+  let captchaVerifier = null;
+  let captchaKeySecret = null;
+  const existingCaptcha = existingSeed?.testAppCaptcha;
+  if (existingCaptcha?.keyId) {
+    const found = findVerifierByKeyId(store, existingCaptcha.keyId);
+    if (found && verifyKeySecret(found, existingCaptcha.keySecret) && found.clientId === testResult.client.clientId) {
+      captchaVerifier = found;
+      captchaKeySecret = existingCaptcha.keySecret;
+    }
+  }
+  if (!captchaVerifier) {
+    try {
+      const created = createVerifier(store, {
+        ownerUserId: user.id,
+        clientId: testResult.client.clientId,
+        name: '测试应用滑块验证码',
+        imageUrl: '',
+        settings: { tolerance: 10, ttlSeconds: 300, difficulty: 2, whitelistIPs: [], blacklistIPs: [] },
+      });
+      captchaVerifier = created.verifier;
+      captchaKeySecret = created.keySecret;
+    } catch (error) {
+      result.captchaWarning = error.message;
+    }
+  }
+  result.testAppCaptcha = captchaVerifier;
+  result.testAppCaptchaSecret = captchaKeySecret;
+
   if (options.writeSeedFile !== false) {
     const seedInfo = {
       issuer: config.issuer,
@@ -162,6 +192,7 @@ export async function ensureSeed({ config, store }, options = {}) {
       demoUser: { email: demo.email, password: demo.password, name: demo.name },
       demoClient: demoResult.entry,
       testAppClient: testResult.entry,
+      testAppCaptcha: captchaVerifier ? { keyId: captchaVerifier.keyId, keySecret: captchaKeySecret } : null,
     };
     fs.writeFileSync(seedFile, JSON.stringify(seedInfo, null, 2), { mode: 0o600 });
     result.seedInfo = seedInfo;
