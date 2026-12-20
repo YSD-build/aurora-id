@@ -45,15 +45,25 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 | --- |
 | ![测试应用主页](docs/screenshots/test-app-home.png) |
 
-**滑块验证码（外观参考 AJ-Captcha，原生 JS/CSS 重写 + 动效）**：
+**滑块验证码（Cloudflare 风格触发卡片 → 环境检测 → 放大展开，原生 JS/CSS + 动效）**：
 
-| 默认状态（拖动拼图到缺口） | 验证失败（抖动 → 自动换图） |
+| 初始卡片（点击开始验证） | 环境检测（转圈加载） |
 | --- | --- |
-| ![验证码默认](docs/screenshots/test-app-captcha-default.png) | ![验证码失败](docs/screenshots/test-app-captcha-error.png) |
+| ![验证码初始卡片](docs/screenshots/test-app-captcha-default.png) | ![验证码环境检测](docs/screenshots/test-app-captcha-detecting.png) |
 
-| 验证通过（彩带 + 脉冲环） | 移动端 |
+| 放大展开滑块拼图 | 验证失败（抖动 → 自动换图） |
 | --- | --- |
-| ![验证码成功](docs/screenshots/test-app-captcha.png) | ![验证码移动端](docs/screenshots/test-app-captcha-mobile.png) |
+| ![验证码拼图](docs/screenshots/test-app-captcha.png) | ![验证码失败](docs/screenshots/test-app-captcha-error.png) |
+
+| 验证通过（彩带 + 脉冲环，随后收起） | 移动端（展开态） |
+| --- | --- |
+| ![验证码成功](docs/screenshots/test-app-captcha-success.png) | ![验证码移动端](docs/screenshots/test-app-captcha-mobile.png) |
+
+**验证码验证器与用量统计**（<https://sso.tokenr.xyz/captcha/verifiers>）：
+
+| 验证器列表（总览 + 每个验证器用量） | 用量详情（7 天趋势 + 最近记录） |
+| --- | --- |
+| ![验证码验证器列表](docs/screenshots/captcha-verifiers.png) | ![验证器用量详情](docs/screenshots/captcha-verifier-usage.png) |
 
 **控制台侧边栏与扩展页面**（<https://sso.tokenr.xyz/console>）：
 
@@ -117,8 +127,9 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **OAuth 协议**：RFC 7662 令牌自省、`client_credentials` 机器授权、JWKS 多密钥平滑轮换（旧公钥保留 24 小时验签）、`prompt=select_account` 账户选择页
 - **工程化**：通用滑动窗口限流中间件、审计 CSV 导出（`/account/audit/export`）、SQLite 存储后端示例、CORS 白名单中间件
 - **滑块验证码服务**：多租户验证器（每用户最多 5 个、一个验证器绑定一个客户端）、自定义图片 URL、IP 白/黑名单、容差/难度/有效期设置、Key Secret 轮换；公共 API `GET /captcha/challenge` 与 `POST /captcha/verify`；控制台 `/captcha/verifiers` 管理；图片放入 `public/captcha/` 即可替换
-- **验证码外观与动效**：参考 AJ-Captcha（Apache-2.0）的卡片式滑块拼图设计，原生 JS/CSS 重写并贴合 Aurora ID 风格；含卡片入场、拼图悬浮/吸附、缺口呼吸、箭头引导、接近缺口高亮、成功彩带与脉冲环、失败抖动、刷新旋转等动画（支持 `prefers-reduced-motion`）
-- **测试站点已接入验证码**：<https://test.tokenr.xyz/login> 的本地账号登录已启用滑块验证码；内置 10 张 320×160 风景图随机选用、缺口框可视化对齐；密钥由服务端从 `data/seed.json` 读取并通过 `/captcha/*` 代理，前端不接触 keySecret；测试环境可用 `CAPTCHA_DISABLED=1` 关闭
+- **验证器用量统计**：每次签发挑战、验证通过、验证失败与白名单免验证都会记录（保留 30 天）；列表页展示总览（验证器数量、累计签发、通过/失败、成功率），每个验证器有独立用量页（累计签发/通过/失败/通过率、今日次数、最近 7 天签发与通过趋势 SVG 图、最近 50 条明细）
+- **验证码交互与动效**：Cloudflare 风格触发卡片（30px 紧凑态，点击后转圈并轮换"检测浏览器环境 → 检查网络连接 → 准备安全验证"步骤），随后卡片放大展开为滑块拼图；验证通过后收起为绿色"验证通过"卡片；含展开动画、拼图拖起/吸附、接近缺口高亮、成功彩带与脉冲环、失败抖动、刷新旋转等（支持 `prefers-reduced-motion`）
+- **测试站点已接入验证码**：<https://test.tokenr.xyz/login> 的本地账号登录已启用滑块验证码；内置 10 张 320×160 风景图随机选用、拼图与缺口同高对齐；密钥由服务端从 `data/seed.json` 读取并通过 `/captcha/*` 代理，前端不接触 keySecret；测试环境可用 `CAPTCHA_DISABLED=1` 关闭
 - **文档与示例**：英文 README、贡献指南、安全策略、CHANGELOG、SPA（纯前端 PKCE）与 CLI 示例
 
 ## 快速开始
@@ -406,7 +417,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**142 项用例全部通过**（约 6 秒），覆盖八层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**143 项用例全部通过**（约 6 秒），覆盖八层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -415,7 +426,7 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/test-app.test.js`（3 项）：启动认证服务器 + 真实测试应用子进程（动态端口），验证主页登录入口、登录页双入口（本地账号密码 + Aurora ID）、本地登录成功/失败与控制台登录时间/退出、Aurora ID 同意→回调验签→控制台、SSO 免登录与单点登出
 - `test/console.test.js`（7 项）：控制台侧边栏在五个页面显示、导航高亮正确、概览统计与协议端点、安全活动时间线与会话、开发者文档、未登录跳转、首页/登录页不显示侧边栏
 - `test/tiers.test.js`（11 项）：四梯队新增能力（一次性令牌、密钥宽限期、DCR、防枚举、client_credentials、令牌自省、JWKS 轮换、限流、CORS、审计导出、SQLite 后端）
-- `test/captcha.test.js`（10 项）：滑块验证码服务（配额、单客户端绑定、图片 URL 校验、IP 黑白名单、挑战签发与一次性校验、密钥轮换、管理页、公共 API、前端静态资源）
+- `test/captcha.test.js`（11 项）：滑块验证码服务（配额、单客户端绑定、图片 URL 校验、IP 黑白名单、挑战签发与一次性校验、密钥轮换、管理页、公共 API、前端静态资源、用量统计与用量页）
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

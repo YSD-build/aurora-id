@@ -14,6 +14,7 @@ import {
   verifyKeySecret, ipStatus, normalizeSettings, MAX_VERIFIERS_PER_USER,
 } from '../src/captcha/verifiers.js';
 import { issueCaptcha, verifyCaptcha, verifyCaptchaForLogin, captchaAnswer } from '../src/captcha/captcha.js';
+import { usageSummary, recentUsages } from '../src/captcha/usage.js';
 
 const state = { dir: null, aurora: null, server: null, base: null, store: null, user: null, sessionId: null };
 
@@ -187,5 +188,37 @@ describe('滑块验证码服务（多租户验证器）', () => {
     });
     assert.equal(vRes.status, 200);
     assert.equal((await vRes.json()).ok, true);
+  });
+
+  test('用量统计：签发 / 通过 / 失败与详情页面', async () => {
+    const { client: c, user: cu } = await client('USAGE');
+    const { verifier, keySecret } = createVerifier(state.store, { ownerUserId: cu.id, clientId: c.clientId, name: 'Usage' });
+    const ch1 = issueCaptcha(state.store, { keyId: verifier.keyId, keySecret, ip: '198.51.100.7' });
+    const ch2 = issueCaptcha(state.store, { keyId: verifier.keyId, keySecret, ip: '198.51.100.7' });
+    assert.equal(verifyCaptcha(state.store, { keyId: verifier.keyId, keySecret, id: ch1.id, answer: -999, ip: '198.51.100.7' }), false);
+    assert.equal(verifyCaptcha(state.store, { keyId: verifier.keyId, keySecret, id: ch2.id, answer: captchaAnswer(state.store, ch2.id).x, ip: '198.51.100.7' }), true);
+    assert.equal(verifyCaptchaForLogin(state.store, { keyId: verifier.keyId, keySecret, id: ch2.id, answer: captchaAnswer(state.store, ch2.id).x, ip: '198.51.100.7' }), true);
+    const summary = usageSummary(state.store, verifier.id);
+    assert.equal(summary.totalIssues, 2);
+    assert.equal(summary.totalPass, 1);
+    assert.equal(summary.totalFail, 1);
+    assert.equal(summary.successRateText, '50%');
+    assert.equal(summary.todayIssues, 2);
+    assert.ok(summary.lastUsedAt);
+    assert.equal(recentUsages(state.store, verifier.id, 10).length, 4);
+    const session = createSession(state.store, cu.id);
+    const listPage = await fetch(state.base + '/captcha/verifiers', { headers: { cookie: 'aurora_session=' + session.sessionId } });
+    assert.equal(listPage.status, 200);
+    const listHtml = await listPage.text();
+    assert.ok(listHtml.includes('累计签发挑战') && listHtml.includes('签发 2') && listHtml.includes('/captcha/verifiers/' + verifier.id + '/usage'));
+    const usagePage = await fetch(state.base + '/captcha/verifiers/' + verifier.id + '/usage', { headers: { cookie: 'aurora_session=' + session.sessionId } });
+    assert.equal(usagePage.status, 200);
+    const usageHtml = await usagePage.text();
+    assert.ok(usageHtml.includes('最近 7 天趋势') && usageHtml.includes('最近用量记录') && usageHtml.includes('50%') && usageHtml.includes('198.51.100.7'));
+    assert.ok(usageHtml.includes('<svg class="usage-chart"'), '应渲染 7 天趋势 SVG 图');
+    const other = await createUser(state.store, { email: 'usage-other@example.com', password: 'Password123', name: 'Other' });
+    const otherSession = createSession(state.store, other.id);
+    const forbidden = await fetch(state.base + '/captcha/verifiers/' + verifier.id + '/usage', { headers: { cookie: 'aurora_session=' + otherSession.sessionId } });
+    assert.equal(forbidden.status, 404);
   });
 });

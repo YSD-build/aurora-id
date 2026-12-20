@@ -3,7 +3,7 @@ import { createApp, createLogger, CSP_FORM_ACTION_REDIRECTS } from './framework/
 /** 这些页面的表单提交成功后会被 303/302 重定向到客户端已注册的外部回调地址，CSP 的 form-action 需要放行 http(s)。 */
 const FORM_REDIRECT_VIEWS = new Set(['login', 'register', 'consent']);
 /** 使用控制台侧边栏布局的页面。 */
-const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'account', 'activity', 'docs', 'verifiers', 'verifier-form']);
+const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'account', 'activity', 'docs', 'verifiers', 'verifier-form', 'verifier-usage']);
 
 /** 根据当前路径计算控制台侧边栏的导航高亮状态。 */
 function sidebarNav(path) {

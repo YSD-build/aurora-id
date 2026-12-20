@@ -60,3 +60,7 @@ See [deploy/README.md](deploy/README.md) for the Caddy + systemd + DNS setup and
 This project is licensed under **CC BY-NC-SA 4.0** — free for non-commercial learning and sharing, with attribution and share-alike. Commercial use requires the author's written permission. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 The slider captcha UI is inspired by and adapted from [AJ-Captcha](https://github.com/anji-plus/captcha) (Apache-2.0, Copyright © 2018 anji-plus), rewritten in vanilla JS/CSS for Aurora ID; see [third_party/AJ-Captcha/NOTICE.md](third_party/AJ-Captcha/NOTICE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Captcha verifiers & usage
+
+Each account can create up to five captcha verifiers (one per OAuth client) at `/captcha/verifiers`, with custom image URLs, IP allow/deny lists, tolerance, difficulty and TTL. Every challenge issue, pass, fail and IP-whitelist bypass is recorded (30-day retention); the verifier list shows aggregate stats and each verifier has a usage page (`/captcha/verifiers/<id>/usage`) with a 7-day trend chart and recent records.

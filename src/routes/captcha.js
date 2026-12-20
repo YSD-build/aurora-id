@@ -36,6 +36,7 @@ export function registerCaptchaRoutes(app, deps) {
       keySecret: String(body.keySecret ?? ''),
       id: String(body.id ?? ''),
       answer: body.answer,
+      ip: ctx.ip,
     });
     ctx.set('Cache-Control', 'no-store');
     return ctx.json({ ok }, 200);

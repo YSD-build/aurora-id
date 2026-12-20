@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomToken } from '../crypto/tokens.js';
 import { findVerifierByKeyId, verifyKeySecret, ipStatus } from './verifiers.js';
+import { recordCaptchaUsage } from './usage.js';
 
 export const CAPTCHA_WIDTH = 320;
 export const CAPTCHA_HEIGHT = 160;
@@ -39,6 +40,7 @@ export function issueCaptcha(store, input = {}, options = {}) {
   const status = ipStatus(verifier, ip);
   if (status === 'blacklist') throw Object.assign(new Error('IP 已被禁止访问'), { code: 'ip_blacklisted' });
   if (status === 'whitelist') {
+    recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip, type: 'bypass' });
     return { bypass: true, reason: 'ip_whitelisted' };
   }
 
@@ -66,6 +68,7 @@ export function issueCaptcha(store, input = {}, options = {}) {
     expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
     usedAt: null,
   });
+  recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip, type: 'issue', challengeId: id });
   return {
     bypass: false,
     id,
@@ -81,30 +84,38 @@ export function issueCaptcha(store, input = {}, options = {}) {
 
 /** 校验挑战：按验证器容差比对位置；一次性消费。 */
 export function verifyCaptcha(store, input = {}) {
-  const { id, answer, keyId, keySecret } = input;
+  const { id, answer, keyId, keySecret, ip } = input;
   const verifier = findVerifierByKeyId(store, keyId);
   if (!verifier || !verifyKeySecret(verifier, keySecret)) return false;
+  const usage = (type) => recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip: ip ?? null, type, challengeId: id ?? null });
   const record = store.get('captchaChallenges', id);
-  if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) return false;
-  if (record.verifierId !== verifier.id) return false;
+  if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) { usage('fail'); return false; }
+  if (record.verifierId !== verifier.id) { usage('fail'); return false; }
   const value = Number(answer);
-  if (!Number.isFinite(value)) return false;
+  if (!Number.isFinite(value)) { usage('fail'); return false; }
   const ok = Math.abs(value - record.x) <= (record.tolerance ?? 8);
-  if (ok) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
+  if (ok) {
+    store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
+    usage('pass');
+  } else {
+    usage('fail');
+  }
   return ok;
 }
 
 /** 登录提交时的一次性消费：接受前端已预校验的挑战，标记 usedAt。 */
 export function verifyCaptchaForLogin(store, input = {}) {
-  const { id, answer, keyId, keySecret } = input;
+  const { id, answer, keyId, keySecret, ip } = input;
   const verifier = findVerifierByKeyId(store, keyId);
   if (!verifier || !verifyKeySecret(verifier, keySecret)) return false;
+  const usage = (type) => recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip: ip ?? null, type, challengeId: id ?? null });
   const record = store.get('captchaChallenges', id);
-  if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) return false;
-  if (record.verifierId !== verifier.id) return false;
+  if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) { usage('fail'); return false; }
+  if (record.verifierId !== verifier.id) { usage('fail'); return false; }
   if (!record.preVerifiedAt) {
     const value = Number(answer);
-    if (!Number.isFinite(value) || Math.abs(value - record.x) > (record.tolerance ?? 8)) return false;
+    if (!Number.isFinite(value) || Math.abs(value - record.x) > (record.tolerance ?? 8)) { usage('fail'); return false; }
+    usage('pass');
   }
   store.update('captchaChallenges', record.id, { usedAt: new Date().toISOString() });
   return true;

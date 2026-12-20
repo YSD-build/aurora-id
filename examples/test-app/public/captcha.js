@@ -1,26 +1,36 @@
 /* ==========================================================================
  * Aurora 滑块拼图验证码组件（原生 JS，零依赖）
- * 外观布局与交互参考/改编自 AJ-Captcha（https://github.com/anji-plus/captcha，Apache-2.0），
- * 由 Aurora ID 以原生 JS 重写，适配品牌配色并增加动效（悬浮、磁吸提示、成功彩带、失败抖动等）。
- * 修改说明见 third_party/AJ-Captcha/NOTICE.md。
+ * 流程：紧凑触发卡片（类似 Cloudflare Turnstile）→ 点击后环境检测（转圈）→ 放大展开拼图 →
+ * 拖动滑块对齐缺口 → 验证通过后收起为“验证通过”卡片。
+ * 外观布局与交互参考/改编自 AJ-Captcha（https://github.com/anji-plus/captcha，Apache-2.0）
+ * 与 CaptchaLa 的“空间对位”滑块设计思路；由 Aurora ID 以原生 JS 重写并增加动效。
+ * 详见 third_party/AJ-Captcha/NOTICE.md。
  *
- * 用法：给容器加 data-captcha="1" 与 data-endpoint（默认 /captcha），内部结构见 login.html。
- * 校验通过后会写入 #captcha-id / #captcha-answer（或容器内 [data-captcha-input-*]），随表单提交。
+ * 用法：容器 data-captcha="1" data-endpoint（默认 /captcha） data-state="idle"；
+ * 通过后写入 #captcha-id / #captcha-answer（或容器内 [data-captcha-input-*]），随表单提交。
  * ========================================================================== */
 (function () {
   'use strict';
 
   var PIECE_PATH = 'M 0 6 L 16 6 C 16 0 40 0 40 6 L 56 6 L 56 20 C 50 20 50 44 56 44 L 56 56 L 0 56 L 0 44 C 6 44 6 20 0 20 Z';
   var PIECE_SIZE = 56;
-  var SLIDER_WIDTH = 46;
+  var PIECE_SCALE = 0.78;
+  var SLIDER_WIDTH = 56;
   var ARROW_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var CHECK_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-draw d="M5 12.5l4.2 4.2L19 7"/></svg>';
   var CROSS_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var CONFETTI_COLORS = ['#1a73e8', '#fbbc04', '#1e8e3e', '#d93025', '#9334e6', '#00acc1', '#ff7043'];
+  var DETECT_STEPS = ['正在检测浏览器环境…', '正在检查网络连接…', '正在准备安全验证…'];
+  var DETECT_STEP_MS = 280;
+  var IDLE_TEXT = '请完成安全验证';
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
 
   function svgMask(x, y, w, h) {
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">' +
-      '<path class="captcha-hole" d="' + PIECE_PATH + '" transform="translate(' + x + ',' + y + ')" fill="rgba(8, 12, 20, .58)" stroke="rgba(255, 255, 255, .92)" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path class="captcha-hole" d="' + PIECE_PATH + '" transform="translate(' + x + ',' + y + ') scale(' + PIECE_SCALE + ')" fill="rgba(8, 12, 20, .55)" stroke="rgba(255, 255, 255, .85)" stroke-width="2.2" stroke-linejoin="round"/>' +
       '</svg>';
   }
 
@@ -36,8 +46,21 @@
     });
   }
 
+  /** 轻量环境探测（教学演示：仅用于展示检测过程，不阻断自动化/无障碍访问）。 */
+  function probeEnvironment() {
+    var checks = {};
+    try { checks.secure = window.isSecureContext !== false; } catch (e) { checks.secure = false; }
+    try { checks.crypto = Boolean(window.crypto && window.crypto.subtle); } catch (e) { checks.crypto = false; }
+    try { checks.pointer = 'PointerEvent' in window; } catch (e) { checks.pointer = false; }
+    try { checks.canvas = Boolean(document.createElement('canvas').getContext); } catch (e) { checks.canvas = false; }
+    return checks;
+  }
+
   function init(root) {
     var endpoint = root.getAttribute('data-endpoint') || '/captcha';
+    var trigger = root.querySelector('[data-captcha-trigger]');
+    var idleTextEl = root.querySelector('[data-captcha-text-idle]');
+    var detectTextEl = root.querySelector('[data-captcha-text-detect]');
     var image = root.querySelector('[data-captcha-image]');
     var stage = root.querySelector('[data-captcha-stage]');
     var maskEl = root.querySelector('[data-captcha-mask]');
@@ -52,13 +75,14 @@
     var idInput = document.getElementById('captcha-id') || root.querySelector('[data-captcha-input-id]');
     var answerInput = document.getElementById('captcha-answer') || root.querySelector('[data-captcha-input-answer]');
 
+    var state = 'idle';
     var challenge = null;
     var dragging = false;
     var startX = 0;
     var currentX = 0;
     var scale = 1;
     var verified = false;
-    var loading = false;
+    var busy = false;
     var dragStart = 0;
     var timers = [];
 
@@ -71,6 +95,12 @@
       timers.forEach(function (id) { clearTimeout(id); });
       timers = [];
     }
+    function setState(next) {
+      state = next;
+      root.setAttribute('data-state', next);
+      if (trigger) trigger.tabIndex = next === 'idle' ? 0 : -1;
+      if (trigger) trigger.setAttribute('aria-disabled', next === 'idle' ? 'false' : 'true');
+    }
     function setStatus(text) {
       if (statusEl) statusEl.textContent = text;
     }
@@ -81,7 +111,7 @@
       return stage.clientWidth || (challenge && challenge.width) || 320;
     }
     function pieceDisplaySize() {
-      return PIECE_SIZE * scale;
+      return PIECE_SIZE * PIECE_SCALE * scale;
     }
     function maxX() {
       return Math.max(0, stageWidth() - pieceDisplaySize());
@@ -90,17 +120,27 @@
     function applyLayout() {
       if (!challenge) return;
       var w = challenge.width || 320;
-      var h = challenge.height || 160;
       scale = stageWidth() / w;
       piece.style.width = PIECE_SIZE + 'px';
       piece.style.height = PIECE_SIZE + 'px';
-      piece.style.transform = 'scale(' + scale + ')';
+      piece.style.transform = 'scale(' + (PIECE_SCALE * scale) + ')';
       piece.style.top = ((challenge.puzzleY || 0) * scale) + 'px';
       piece.style.left = currentX + 'px';
       if (pieceInner) {
         pieceInner.style.backgroundImage = 'url("' + challenge.imageUrl + '")';
         pieceInner.style.backgroundPosition = '-' + (challenge.puzzleX || 0) + 'px -' + (challenge.puzzleY || 0) + 'px';
       }
+    }
+
+    /** 保持“原图坐标”不变，按当前舞台宽度重新布局（展开动画/窗口缩放后调用）。 */
+    function syncLayout() {
+      if (!challenge) return;
+      var origX = scale > 0 ? currentX / scale : 0;
+      applyLayout();
+      currentX = Math.max(0, Math.min(maxX(), origX * scale));
+      piece.style.left = currentX + 'px';
+      if (slider) slider.style.left = currentX + 'px';
+      if (fill) fill.style.width = Math.min(stageWidth(), currentX + SLIDER_WIDTH / 2) + 'px';
     }
 
     function resetSlider(animate) {
@@ -127,44 +167,106 @@
       if (image) image.src = challenge.imageUrl;
       if (maskEl) maskEl.innerHTML = svgMask(challenge.puzzleX || 0, challenge.puzzleY || 0, challenge.width || 320, challenge.height || 160);
       if (idInput) idInput.value = challenge.id;
+      if (answerInput) answerInput.value = '';
       setStatus('向右拖动滑块完成拼图');
       resetSlider(false);
+      setTip('');
       root.classList.add('is-new');
       later(function () { root.classList.remove('is-new'); }, 450);
     }
 
-    async function load() {
-      if (loading) return;
-      loading = true;
+    async function fetchChallenge() {
+      var res = await fetch(endpoint + '/challenge', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok || data.error) throw new Error((data && data.error_description) || '验证码加载失败');
+      return data;
+    }
+
+    /** 点击触发卡片：先做环境检测（转圈 + 步骤文案），随后放大展开验证码。 */
+    async function beginDetection() {
+      if (state !== 'idle' || busy) return;
+      busy = true;
+      clearTimers();
+      if (idleTextEl) idleTextEl.classList.remove('captcha-text-error');
+      setState('detecting');
+      probeEnvironment();
+      setStatus('正在检测浏览器环境…');
+      var challengePromise = fetchChallenge();
+      challengePromise.catch(function () {});
+      try {
+        for (var i = 0; i < DETECT_STEPS.length; i++) {
+          if (state !== 'detecting') { busy = false; return; }
+          if (detectTextEl) detectTextEl.textContent = DETECT_STEPS[i];
+          setStatus(DETECT_STEPS[i]);
+          await wait(DETECT_STEP_MS);
+        }
+        var data = await challengePromise;
+        if (state !== 'detecting') { busy = false; return; }
+        if (data.bypass) {
+          verified = true;
+          if (idInput) idInput.value = '';
+          if (answerInput) answerInput.value = 'bypass';
+          setStatus('当前 IP 已免验证');
+          busy = false;
+          setState('success');
+          return;
+        }
+        challenge = data;
+        await preload(data.imageUrl);
+        if (state !== 'detecting') { busy = false; return; }
+        render();
+        setState('challenge');
+        busy = false;
+        later(syncLayout, 120);
+        later(syncLayout, 480);
+      } catch (error) {
+        busy = false;
+        setState('idle');
+        if (idleTextEl) {
+          idleTextEl.textContent = (error && error.message && error.message.length <= 20) ? error.message : '加载失败，点击重试';
+          idleTextEl.classList.add('captcha-text-error');
+        }
+        setStatus('验证码加载失败，请点击重试');
+      }
+    }
+
+    /** 验证失败或点击刷新后：获取新挑战，保持展开状态。 */
+    async function refreshChallenge() {
+      if (busy) return;
+      busy = true;
       clearTimers();
       verified = false;
       challenge = null;
       if (idInput) idInput.value = '';
       if (answerInput) answerInput.value = '';
-      root.classList.remove('is-success', 'is-error', 'is-verifying', 'is-near', 'is-dragging', 'is-bypassed');
+      root.classList.remove('is-success', 'is-error', 'is-verifying', 'is-near', 'is-dragging');
       root.classList.add('is-loading');
-      setStatus('安全验证加载中…');
       setTip('');
-      resetSlider(false);
+      setStatus('安全验证加载中…');
       try {
-        var res = await fetch(endpoint + '/challenge', { cache: 'no-store', headers: { Accept: 'application/json' } });
-        var data = await res.json().catch(function () { return {}; });
-        if (!res.ok || data.error) throw new Error(data.error_description || '验证码加载失败');
+        var data = await fetchChallenge();
         if (data.bypass) {
-          root.classList.add('is-bypassed', 'is-success');
-          setStatus('当前 IP 已免验证');
-          if (idInput) idInput.value = '';
+          verified = true;
           if (answerInput) answerInput.value = 'bypass';
+          setStatus('当前 IP 已免验证');
+          busy = false;
+          root.classList.remove('is-loading');
+          setState('success');
           return;
         }
         challenge = data;
         await preload(data.imageUrl);
         render();
-      } catch (error) {
-        setStatus(error && error.message ? error.message : '验证码加载失败，请点击刷新重试');
-      } finally {
         root.classList.remove('is-loading');
-        loading = false;
+        syncLayout();
+        busy = false;
+      } catch (error) {
+        root.classList.remove('is-loading');
+        setStatus((error && error.message) || '验证码加载失败');
+        setTip('验证码加载失败，请点击刷新重试');
+        root.classList.add('is-error');
+        later(function () { root.classList.remove('is-error'); }, 2200);
+        busy = false;
       }
     }
 
@@ -191,7 +293,7 @@
       later(function () {
         root.classList.remove('is-error');
         if (arrow) arrow.innerHTML = ARROW_SVG;
-        if (!dragging) load();
+        if (state === 'challenge') refreshChallenge();
       }, 1050);
     }
 
@@ -213,8 +315,36 @@
       }
     }
 
+    function onVerified(elapsedText) {
+      verified = true;
+      root.classList.remove('is-verifying');
+      root.classList.add('is-success');
+      var targetLeft = (challenge.puzzleX || 0) * scale;
+      piece.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1)';
+      piece.style.left = targetLeft + 'px';
+      slider.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1)';
+      slider.style.left = targetLeft + 'px';
+      if (fill) fill.style.width = Math.min(stageWidth(), targetLeft + SLIDER_WIDTH / 2) + 'px';
+      if (arrow) arrow.innerHTML = CHECK_SVG;
+      setStatus('验证通过');
+      setTip(elapsedText + '验证成功');
+      launchConfetti();
+      later(function () {
+        piece.style.transition = '';
+        slider.style.transition = '';
+      }, 260);
+      // 停留片刻展示成功反馈，然后收起面板为“验证通过”紧凑卡片
+      later(function () {
+        if (state !== 'challenge') return;
+        root.classList.remove('is-success', 'is-near', 'is-dragging');
+        setState('success');
+        setStatus('验证通过');
+      }, 1100);
+    }
+
     function submit() {
-      if (!challenge || verified || loading) return;
+      if (!challenge || verified || busy) return;
+      if (state !== 'challenge') return;
       var answer = Math.round(currentX / scale);
       if (currentX < 3) {
         setStatus('请拖动滑块完成拼图');
@@ -235,35 +365,18 @@
       }).then(function (res) {
         return res.json().catch(function () { return {}; });
       }).then(function (data) {
-        if (data && data.ok) {
-          verified = true;
-          root.classList.remove('is-verifying');
-          root.classList.add('is-success');
-          var targetLeft = (challenge.puzzleX || 0) * scale;
-          piece.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1)';
-          piece.style.left = targetLeft + 'px';
-          slider.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1)';
-          slider.style.left = targetLeft + 'px';
-          if (fill) fill.style.width = Math.min(stageWidth(), targetLeft + SLIDER_WIDTH / 2) + 'px';
-          if (arrow) arrow.innerHTML = CHECK_SVG;
-          setStatus('验证通过');
-          setTip(elapsedText + '验证成功');
-          launchConfetti();
-          later(function () {
-            piece.style.transition = '';
-            slider.style.transition = '';
-          }, 260);
-        } else {
-          fail('验证失败，请重试');
-        }
+        if (data && data.ok) onVerified(elapsedText);
+        else fail('验证失败，请重试');
       }).catch(function () {
         fail('验证服务不可用，请重试');
       });
     }
 
     function start(e) {
-      if (!challenge || verified || loading || dragging) return;
+      if (state !== 'challenge' || !challenge || verified || busy || dragging) return;
+      if (root.classList.contains('is-loading')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      syncLayout();
       dragging = true;
       startX = e.clientX;
       dragStart = performance.now();
@@ -281,10 +394,35 @@
       submit();
     }
 
+    // 触发卡片交互
+    if (trigger) {
+      trigger.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('[data-captcha-refresh]')) return;
+        if (state === 'idle') beginDetection();
+      });
+      trigger.addEventListener('keydown', function (e) {
+        if (state !== 'idle') return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          beginDetection();
+        }
+      });
+    }
+
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (state !== 'challenge' || busy) return;
+        refreshBtn.classList.add('is-spinning');
+        later(function () { refreshBtn.classList.remove('is-spinning'); }, 650);
+        refreshChallenge();
+      });
+    }
+
     if (slider) {
       slider.addEventListener('pointerdown', start);
       slider.addEventListener('keydown', function (e) {
-        if (!challenge || verified || loading) return;
+        if (state !== 'challenge' || !challenge || verified || busy) return;
         if (e.key === 'ArrowRight') { move(e.shiftKey ? 18 : 6); e.preventDefault(); }
         else if (e.key === 'ArrowLeft') { move(e.shiftKey ? -18 : -6); e.preventDefault(); }
         else if (e.key === 'Home') { currentX = 0; move(0); e.preventDefault(); }
@@ -311,31 +449,18 @@
       if (challenge && !verified) resetSlider(true);
     });
 
-    if (refreshBtn) {
-      refreshBtn.addEventListener('click', function () {
-        if (loading) return;
-        refreshBtn.classList.add('is-spinning');
-        later(function () { refreshBtn.classList.remove('is-spinning'); }, 650);
-        load();
-      });
-    }
-
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () {
-        if (!challenge) return;
-        var origX = currentX / scale;
-        applyLayout();
-        currentX = Math.max(0, Math.min(maxX(), origX * scale));
-        piece.style.left = currentX + 'px';
-        slider.style.left = currentX + 'px';
-        if (fill) fill.style.width = Math.min(stageWidth(), currentX + SLIDER_WIDTH / 2) + 'px';
-      }, 150);
+      resizeTimer = setTimeout(syncLayout, 150);
     });
 
     if (arrow) arrow.innerHTML = ARROW_SVG;
-    load();
+    if (idleTextEl) idleTextEl.textContent = IDLE_TEXT;
+    setState('idle');
+    setStatus(IDLE_TEXT);
+    if (answerInput) answerInput.value = '';
+    if (idInput) idInput.value = '';
   }
 
   function initAll() {

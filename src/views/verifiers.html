@@ -3,10 +3,30 @@
     <div class="page-head-main">
       <span class="eyebrow">控制台</span>
       <h1 class="page-title">验证码验证器</h1>
-      <p class="page-desc">管理滑块验证码验证器（每账户最多 {{maxVerifiers}} 个，一个验证器绑定一个客户端）。</p>
+      <p class="page-desc">管理滑块验证码验证器（每账户最多 {{maxVerifiers}} 个，一个验证器绑定一个客户端），并查看每次签发与验证的用量统计。</p>
     </div>
     {{#if canCreate}}<a class="btn btn-primary" href="/captcha/verifiers/new">创建验证器</a>{{else}}<span class="badge badge-muted">已达上限 {{maxVerifiers}}</span>{{/if}}
   </div>
+
+  {{#if items.length}}
+  <div class="dash-stats">
+    <div class="dash-stat-card">
+      <span class="dash-stat-label">验证器</span>
+      <strong class="dash-stat-value tone-blue">{{verifierCount}} / {{maxVerifiers}}</strong>
+      <span class="dash-stat-more">已创建 / 上限</span>
+    </div>
+    <div class="dash-stat-card">
+      <span class="dash-stat-label">累计签发挑战</span>
+      <strong class="dash-stat-value tone-blue">{{summary.totalIssues}}</strong>
+      <span class="dash-stat-more">今日 {{summary.todayIssues}} 次</span>
+    </div>
+    <div class="dash-stat-card">
+      <span class="dash-stat-label">验证通过 / 失败</span>
+      <strong class="dash-stat-value tone-green">{{summary.totalPass}} / {{summary.totalFail}}</strong>
+      <span class="dash-stat-more">成功率 {{summary.successRateText}} · 最近使用 {{summary.lastUsedText}}</span>
+    </div>
+  </div>
+  {{/if}}
 
   {{#if secret}}
   <div class="alert alert-success" role="status">
@@ -26,9 +46,11 @@
             <h3>{{name}}</h3>
             <p class="muted">Key ID：<code>{{keyId}}</code> · 客户端：{{clientName}} <span class="badge badge-muted">{{clientId}}</span></p>
             <p class="muted">图片：{{#if imageUrl}}<a href="{{imageUrl}}" rel="noopener noreferrer">{{imageUrl}}</a>{{else}}默认占位图{{/if}} · 容差 {{tolerance}}px · 有效期 {{ttlSeconds}}s · 难度 {{difficulty}}</p>
+            <p class="verifier-usage-line"><strong>用量</strong>：签发 {{usage.totalIssues}} · 通过 {{usage.totalPass}} · 失败 {{usage.totalFail}} · 成功率 {{usage.successRateText}} · 最近使用 {{usage.lastUsedText}}</p>
             <p class="muted">{{#if enabled}}<span class="badge badge-success">已启用</span>{{else}}<span class="badge badge-muted">已停用</span>{{/if}}</p>
           </div>
           <div class="verifier-actions">
+            <a class="btn btn-ghost btn-sm" href="{{usageUrl}}">用量</a>
             <a class="btn btn-ghost btn-sm" href="{{editUrl}}">编辑</a>
             <form method="post" action="{{rotateAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button type="submit" class="btn btn-ghost btn-sm" data-confirm="确定要轮换密钥吗？旧密钥将立即失效。">轮换密钥</button></form>
             <form method="post" action="{{deleteAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button type="submit" class="btn btn-danger btn-sm" data-confirm="确定要删除该验证器吗？">删除</button></form>
@@ -39,6 +61,6 @@
     </div>
   </div>
   {{else}}
-  <div class="card"><div class="card-body"><div class="empty-state"><p class="empty-title">还没有验证器</p><p class="empty-text">点击"创建验证器"开始吧。</p></div></div></div>
+  <div class="card"><div class="card-body"><div class="empty-state"><p class="empty-title">还没有验证器</p><p class="empty-text">点击"创建验证器"开始吧；创建后这里会显示签发、通过、失败与成功率等用量。</p></div></div></div>
   {{/if}}
 </div>

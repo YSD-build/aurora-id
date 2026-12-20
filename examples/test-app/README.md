@@ -53,9 +53,18 @@ AURORA_ISSUER=http://localhost:4000 npm run demo:test-app   # 终端 2：http://
 
 ## 滑块验证码
 
-测试站点的本地账号登录已启用滑块验证码（由 `npm run seed` 自动创建验证器并写入 `data/seed.json`）。服务端持有 keySecret，前端仅通过本应用的 `/captcha/challenge` 与 `/captcha/verify` 代理访问；页面加载后拖动滑块，把左侧拼图块嵌入右侧缺口即可完成验证。
+测试站点的本地账号登录已启用滑块验证码（由 `npm run seed` 自动创建验证器并写入 `data/seed.json`）。服务端持有 keySecret，前端仅通过本应用的 `/captcha/challenge` 与 `/captcha/verify` 代理访问。
 
-组件外观参考 [AJ-Captcha](https://github.com/anji-plus/captcha)（Apache-2.0），以原生 JS/CSS 重写并增加动效：卡片入场、拼图悬浮、缺口呼吸、箭头引导、接近缺口高亮、成功彩带与脉冲环、失败抖动、刷新旋转等（支持系统"减弱动态效果"）。样式在 `public/captcha.css`，脚本在 `public/captcha.js`，归属与修改说明见根目录 `third_party/AJ-Captcha/` 与 `THIRD_PARTY_NOTICES.md`。把图片放到主项目 `public/captcha/` 后，测试站点会自动使用。
+交互流程（类似 Cloudflare Turnstile）：
+
+1. 登录页先显示一条紧凑的触发卡片「☐ 请完成安全验证 · Aurora ID」
+2. 点击后卡片内出现转圈与检测步骤（检测浏览器环境 → 检查网络连接 → 准备安全验证）
+3. 检测完成后卡片放大展开为滑块拼图：拖动滑块把左侧拼图块嵌入右侧缺口（拼图与缺口处于同一水平高度）
+4. 验证通过后显示成功提示与彩带，卡片收起为「✓ 验证通过」；失败会抖动、变红并自动换一张
+
+组件外观参考 [AJ-Captcha](https://github.com/anji-plus/captcha)（Apache-2.0）与 CaptchaLa 演示的“空间对位”滑块设计，以原生 JS/CSS 重写并增加克制的动效（支持系统“减弱动态效果”）。样式在 `public/captcha.css`，脚本在 `public/captcha.js`，归属与修改说明见根目录 `third_party/AJ-Captcha/` 与 `THIRD_PARTY_NOTICES.md`。把图片放到主项目 `public/captcha/` 后，测试站点会自动使用。
+
+每次签发与验证都会计入验证器用量，可在认证中心控制台 `/captcha/verifiers` 查看总览，或进入 `/captcha/verifiers/<id>/usage` 查看 7 天趋势与最近记录。
 
 ## 实现要点
 

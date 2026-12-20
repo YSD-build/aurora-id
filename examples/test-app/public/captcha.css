@@ -1,7 +1,8 @@
 /* ==========================================================================
- * Aurora 滑块拼图验证码组件样式
- * 外观布局与交互参考/改编自 AJ-Captcha（https://github.com/anji-plus/captcha，Apache-2.0），
- * 由 Aurora ID 以原生 CSS 重写并适配品牌配色与额外动效。详见 third_party/AJ-Captcha/NOTICE.md。
+ * Aurora 滑块拼图验证码组件样式（Cloudflare 风格触发卡片 + 放大展开）
+ * 外观布局与交互参考/改编自 AJ-Captcha（https://github.com/anji-plus/captcha，Apache-2.0）
+ * 与 CaptchaLa 演示的“空间对位”滑块设计思路；由 Aurora ID 以原生 CSS 重写并增加克制动效。
+ * 详见 third_party/AJ-Captcha/NOTICE.md。
  * ========================================================================== */
 
 .captcha-box {
@@ -11,63 +12,173 @@
   --cap-red: #d93025;
   position: relative;
   width: 100%;
-  max-width: 340px;
-  margin: 8px 0;
+  max-width: 300px;
+  margin: 6px 0 2px;
   background: #fff;
   border: 1px solid #e3e7ee;
-  border-radius: 14px;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(32, 33, 36, .05);
   overflow: hidden;
-  box-shadow: 0 6px 22px rgba(32, 33, 36, .10), 0 1px 2px rgba(32, 33, 36, .06);
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
   font-family: inherit;
   color: #202124;
-  animation: cap-enter .38s cubic-bezier(.2, .8, .2, 1) both;
-  transition: box-shadow .3s ease, border-color .3s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: max-width .42s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease, border-color .3s ease;
 }
-.captcha-box.is-success {
-  border-color: rgba(30, 142, 62, .45);
-  box-shadow: 0 6px 22px rgba(30, 142, 62, .14), 0 1px 2px rgba(32, 33, 36, .06);
+.captcha-box[data-state="idle"] { cursor: pointer; }
+.captcha-box[data-state="idle"]:hover { border-color: #c6d2e3; box-shadow: 0 3px 12px rgba(32, 33, 36, .08); }
+.captcha-box[data-state="detecting"] { cursor: progress; }
+.captcha-box[data-state="challenge"] {
+  max-width: 340px;
+  cursor: default;
+  box-shadow: 0 8px 26px rgba(32, 33, 36, .12), 0 1px 2px rgba(32, 33, 36, .05);
+  animation: cap-expand .42s cubic-bezier(.2, .8, .2, 1) both;
 }
-.captcha-box.is-error { border-color: rgba(217, 48, 37, .45); }
+.captcha-box[data-state="success"] {
+  border-color: rgba(30, 142, 62, .4);
+  box-shadow: 0 2px 10px rgba(30, 142, 62, .10);
+}
 
-/* 头部 */
-.captcha-head {
+/* 触发卡片行：图标 + 文案 + 品牌/刷新 */
+.captcha-trigger {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 42px;
+  gap: 10px;
+  min-height: 60px;
   padding: 0 14px;
-  border-bottom: 1px solid #eef1f5;
-  background: linear-gradient(180deg, #fbfcfe, #fff);
+  outline: none;
 }
-.captcha-head-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #3c4043;
-  letter-spacing: .2px;
-}
-.captcha-lock { color: var(--cap-blue); flex: none; }
-.captcha-head-hint { font-size: 11.5px; color: #80868b; }
+.captcha-trigger:focus-visible { outline: 2px solid var(--cap-blue); outline-offset: -2px; border-radius: 12px; }
+.captcha-icon { display: none; flex: none; width: 24px; height: 24px; align-items: center; justify-content: center; }
+.captcha-icon svg { display: block; }
+.captcha-box[data-state="idle"] .captcha-icon-idle,
+.captcha-box[data-state="detecting"] .captcha-icon-detect,
+.captcha-box[data-state="challenge"] .captcha-icon-lock,
+.captcha-box[data-state="success"] .captcha-icon-done { display: inline-flex; }
 
-/* 图片舞台 */
+.captcha-checkbox {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 2px solid #b6bfcc;
+  background: #fff;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.captcha-box[data-state="idle"]:hover .captcha-checkbox { border-color: var(--cap-blue); box-shadow: 0 0 0 3px rgba(26, 115, 232, .12); }
+.captcha-spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid #d7e2f5;
+  border-top-color: var(--cap-blue);
+  animation: cap-spin .75s linear infinite;
+}
+.captcha-done-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cap-green);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.captcha-done-mark svg { width: 14px; height: 14px; }
+.captcha-lock-icon { color: var(--cap-blue); }
+
+.captcha-text {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #202124;
+  letter-spacing: .1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.captcha-box[data-state="idle"] .captcha-text-idle,
+.captcha-box[data-state="detecting"] .captcha-text-detect,
+.captcha-box[data-state="challenge"] .captcha-text-challenge,
+.captcha-box[data-state="success"] .captcha-text-success { display: block; }
+.captcha-text-detect { color: #5f6368; font-weight: 400; }
+.captcha-text-success { color: #0d652d; }
+.captcha-text-error { color: var(--cap-red); }
+
+.captcha-brand {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .2px;
+  color: #9aa0a6;
+}
+.captcha-brand svg { display: block; width: 14px; height: 14px; color: #9aa0a6; }
+.captcha-box[data-state="idle"] .captcha-brand,
+.captcha-box[data-state="detecting"] .captcha-brand,
+.captcha-box[data-state="success"] .captcha-brand { display: inline-flex; }
+
+.captcha-refresh {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9aa0a6;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+.captcha-box[data-state="challenge"] .captcha-refresh { display: inline-flex; }
+.captcha-refresh:hover { background: #f1f3f4; color: #3c4043; }
+.captcha-refresh:active { transform: scale(.92); }
+.captcha-refresh:focus-visible { outline: 2px solid var(--cap-blue); outline-offset: 2px; }
+.captcha-refresh.is-spinning svg { animation: cap-spin .6s ease; }
+
+/* 可展开面板：grid-template-rows 0fr -> 1fr 平滑放大 */
+.captcha-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: grid-template-rows .44s cubic-bezier(.2, .8, .2, 1), opacity .28s ease, visibility 0s linear .44s;
+}
+.captcha-panel-inner { overflow: hidden; min-height: 0; }
+.captcha-box[data-state="challenge"] .captcha-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: grid-template-rows .44s cubic-bezier(.2, .8, .2, 1), opacity .28s ease, visibility 0s linear 0s;
+}
+.captcha-body { padding: 0 14px 14px; }
+
+/* 图片舞台：圆角图片，缺口与拼图块共享同一空间坐标 */
 .captcha-stage {
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 1;
   overflow: hidden;
+  border-radius: 10px;
   background: #eef1f5;
+  box-shadow: 0 1px 2px rgba(32, 33, 36, .06);
+  touch-action: none;
 }
 .captcha-stage::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 6;
-  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .55) 50%, transparent 75%);
+  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .5) 50%, transparent 75%);
   background-size: 220% 100%;
   opacity: 0;
   pointer-events: none;
@@ -82,20 +193,21 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
-  transform: scale(1.02);
+  transform: scale(1.015);
   transition: opacity .35s ease, transform .6s cubic-bezier(.2, .8, .2, 1), filter .35s ease;
 }
-.captcha-box.is-loading .captcha-image { opacity: .35; filter: blur(2px); transform: scale(1.05); }
+.captcha-box.is-loading .captcha-image { opacity: .35; filter: blur(2px); transform: scale(1.04); }
 .captcha-box.is-success .captcha-image { transform: scale(1); }
 
-/* 缺口遮罩与高亮 */
+/* 缺口遮罩：自然暗色镂空 + 细描边 */
 .captcha-mask { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: filter .3s ease; }
 .captcha-mask svg { display: block; width: 100%; height: 100%; }
-.captcha-hole { animation: cap-hole-breathe 2.6s ease-in-out infinite; transition: opacity .25s ease; }
-.captcha-box.is-near .captcha-mask svg { filter: drop-shadow(0 0 6px rgba(126, 226, 168, .95)); }
-.captcha-box.is-success .captcha-hole { animation: none; opacity: 0; }
+.captcha-hole { transition: opacity .25s ease, stroke .2s ease; }
+.captcha-box.is-near .captcha-mask svg { filter: drop-shadow(0 0 5px rgba(52, 168, 83, .9)); }
+.captcha-box.is-near .captcha-hole { stroke: rgba(126, 226, 168, .95); }
+.captcha-box.is-success .captcha-hole { opacity: 0; }
 
-/* 拼图块（外层负责定位与缩放，bob 负责悬浮动画，inner 负责裁剪与贴图） */
+/* 拼图块：亮度略提 + 柔和投影，像从原图自然分离出来 */
 .captcha-piece {
   position: absolute;
   top: 0;
@@ -110,24 +222,21 @@
 .captcha-piece-bob {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 0 1.4px rgba(255, 255, 255, .95)) drop-shadow(0 0 0.6px rgba(255, 255, 255, .9)) drop-shadow(0 4px 8px rgba(0, 0, 0, .45));
-  transition: transform .18s ease;
+  filter: brightness(1.06) drop-shadow(0 0 0.8px rgba(255, 255, 255, .75)) drop-shadow(0 4px 7px rgba(0, 0, 0, .38));
+  transition: transform .18s ease, filter .2s ease;
 }
-.captcha-box:not(.is-dragging):not(.is-success):not(.is-loading) .captcha-piece-bob {
-  animation: cap-piece-float 2.8s ease-in-out infinite;
-}
+.captcha-box.is-new .captcha-piece-bob { animation: cap-piece-in .32s cubic-bezier(.2, .8, .2, 1) both; }
 .captcha-box.is-dragging .captcha-piece-bob {
-  animation: none;
-  transform: translateY(-5px) scale(1.06) rotate(-2deg);
+  transform: translateY(-4px) scale(1.03);
+  filter: brightness(1.08) drop-shadow(0 8px 12px rgba(0, 0, 0, .4));
 }
 .captcha-box.is-near .captcha-piece-bob {
-  animation: none;
-  transform: translateY(-3px) scale(1.04);
-  filter: drop-shadow(0 0 8px rgba(126, 226, 168, .95));
+  transform: translateY(-2px);
+  filter: brightness(1.06) drop-shadow(0 0 5px rgba(52, 168, 83, .95)) drop-shadow(0 4px 7px rgba(0, 0, 0, .38));
 }
 .captcha-box.is-success .captcha-piece-bob {
   animation: cap-piece-snap .32s cubic-bezier(.2, .9, .3, 1.2) both;
-  filter: none;
+  filter: brightness(1.02) drop-shadow(0 2px 4px rgba(0, 0, 0, .25));
 }
 .captcha-piece-inner {
   width: 100%;
@@ -139,42 +248,17 @@
 }
 .captcha-box.is-loading .captcha-piece { opacity: 0; }
 
-/* 刷新按钮 */
-.captcha-refresh {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 5;
-  width: 30px;
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .9);
-  color: #3c4043;
-  cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .18);
-  transition: transform .2s ease, background .2s ease, color .2s ease;
-}
-.captcha-refresh:hover { background: #fff; color: var(--cap-blue); transform: scale(1.08); }
-.captcha-refresh:active { transform: scale(.94); }
-.captcha-refresh:focus-visible { outline: 2px solid var(--cap-blue); outline-offset: 2px; }
-.captcha-refresh.is-spinning svg { animation: cap-spin .6s ease; }
-
-/* 成功/失败/验证中 提示条（从图片底部滑入） */
+/* 提示条（成功 / 失败 / 验证中，从图片底部滑入） */
 .captcha-tip {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 4;
-  height: 34px;
-  line-height: 34px;
+  height: 32px;
+  line-height: 32px;
   text-align: center;
-  font-size: 13px;
+  font-size: 12.5px;
   letter-spacing: .3px;
   color: #fff;
   background: rgba(30, 142, 62, .9);
@@ -185,10 +269,7 @@
 }
 .captcha-box.is-success .captcha-tip,
 .captcha-box.is-error .captcha-tip,
-.captcha-box.is-verifying .captcha-tip {
-  transform: translateY(0);
-  opacity: 1;
-}
+.captcha-box.is-verifying .captcha-tip { transform: translateY(0); opacity: 1; }
 .captcha-box.is-error .captcha-tip { background: rgba(217, 48, 37, .92); }
 .captcha-box.is-verifying .captcha-tip { background: rgba(26, 115, 232, .9); }
 
@@ -199,10 +280,10 @@
   left: 50%;
   top: 50%;
   z-index: 3;
-  width: 55%;
+  width: 52%;
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 3px solid rgba(30, 142, 62, .55);
+  border: 2.5px solid rgba(30, 142, 62, .5);
   transform: translate(-50%, -50%) scale(.4);
   opacity: 0;
   pointer-events: none;
@@ -215,112 +296,85 @@
   left: 50%;
   top: 50%;
   z-index: 7;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 2px;
   opacity: 0;
   pointer-events: none;
   animation: cap-confetti .9s cubic-bezier(.15, .6, .3, 1) forwards;
 }
-.captcha-confetti:nth-child(2n) { background: #1a73e8; }
-.captcha-confetti:nth-child(3n) { background: #fbbc04; }
-.captcha-confetti:nth-child(4n) { background: #1e8e3e; }
-.captcha-confetti:nth-child(5n) { background: #d93025; border-radius: 50%; }
-.captcha-confetti:nth-child(7n) { background: #9334e6; border-radius: 50%; }
 
-/* 滑块轨道 */
+/* 滑块：细轨道（8px）+ 蓝色胶囊手柄（56×36） */
 .captcha-track {
   position: relative;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f7f9fc;
-  border-top: 1px solid #eef1f5;
-  overflow: hidden;
+  height: 44px;
+  margin-top: 12px;
+  touch-action: none;
 }
-.captcha-track-text {
-  position: relative;
-  z-index: 2;
-  padding: 0 12px;
-  font-size: 13px;
-  color: #5f6368;
-  letter-spacing: .3px;
-  pointer-events: none;
-  transition: color .3s ease, opacity .3s ease;
+.captcha-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 4px;
+  background: #e5e7eb;
 }
-.captcha-box.is-dragging .captcha-track-text { opacity: 0; }
-.captcha-box.is-success .captcha-track-text,
-.captcha-box.is-error .captcha-track-text,
-.captcha-box.is-verifying .captcha-track-text { opacity: 0; }
 .captcha-fill {
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
+  top: 50%;
+  height: 8px;
+  margin-top: -4px;
   width: 0;
   z-index: 1;
-  background: linear-gradient(90deg, rgba(26, 115, 232, .10), rgba(26, 115, 232, .24));
-  border-right: 2px solid rgba(26, 115, 232, .65);
+  border-radius: 4px;
+  background: linear-gradient(90deg, #a8c7fa, var(--cap-blue));
   pointer-events: none;
-  transition: width .06s linear, background .3s ease, border-color .3s ease;
+  transition: width .06s linear, background .25s ease;
 }
-.captcha-box.is-success .captcha-fill {
-  background: linear-gradient(90deg, rgba(30, 142, 62, .12), rgba(30, 142, 62, .28));
-  border-right-color: rgba(30, 142, 62, .7);
-}
-.captcha-box.is-error .captcha-fill {
-  background: linear-gradient(90deg, rgba(217, 48, 37, .10), rgba(217, 48, 37, .24));
-  border-right-color: rgba(217, 48, 37, .65);
-}
+.captcha-box.is-near .captcha-fill,
+.captcha-box.is-success .captcha-fill { background: linear-gradient(90deg, #a8dab5, var(--cap-green)); }
+.captcha-box.is-error .captcha-fill { background: linear-gradient(90deg, #f6aea9, var(--cap-red)); }
 .captcha-slider {
   position: absolute;
   left: 0;
-  top: 0;
+  top: 50%;
   z-index: 3;
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
-  border-right: 1px solid #e3e7ee;
-  box-shadow: 2px 0 6px rgba(32, 33, 36, .12);
-  color: var(--cap-blue);
-  font-size: 20px;
-  font-weight: 600;
-  cursor: grab;
-  touch-action: none;
-  transition: background .2s ease, color .2s ease, box-shadow .2s ease;
-}
-.captcha-slider:hover { background: #f1f6ff; }
-.captcha-slider:active { cursor: grabbing; }
-.captcha-slider:focus-visible { outline: 2px solid var(--cap-blue); outline-offset: -3px; }
-.captcha-box.is-dragging .captcha-slider {
   background: var(--cap-blue);
   color: #fff;
-  box-shadow: 0 2px 10px rgba(26, 115, 232, .45);
+  cursor: grab;
+  touch-action: none;
+  box-shadow: 0 4px 10px rgba(26, 115, 232, .32), 0 1px 2px rgba(16, 24, 40, .18);
+  transition: background .2s ease, box-shadow .2s ease, transform .15s ease;
 }
-.captcha-box.is-near .captcha-slider { box-shadow: 0 2px 10px rgba(30, 142, 62, .45); }
-.captcha-box.is-success .captcha-slider {
-  background: var(--cap-green);
-  color: #fff;
-  box-shadow: 0 2px 10px rgba(30, 142, 62, .4);
-}
-.captcha-box.is-error .captcha-slider {
-  background: var(--cap-red);
-  color: #fff;
-  box-shadow: 0 2px 10px rgba(217, 48, 37, .4);
-}
-.captcha-arrow { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.captcha-slider:hover { box-shadow: 0 6px 14px rgba(26, 115, 232, .4), 0 1px 2px rgba(16, 24, 40, .18); }
+.captcha-slider:active { cursor: grabbing; }
+.captcha-slider:focus-visible { outline: 2px solid var(--cap-blue); outline-offset: 3px; }
+.captcha-box.is-dragging .captcha-slider { transform: scale(1.04); box-shadow: 0 8px 18px rgba(26, 115, 232, .45); }
+.captcha-box.is-near .captcha-slider { background: var(--cap-green); box-shadow: 0 6px 16px rgba(30, 142, 62, .4); }
+.captcha-box.is-verifying .captcha-slider { background: var(--cap-blue-dark); }
+.captcha-box.is-success .captcha-slider { background: var(--cap-green); box-shadow: 0 4px 12px rgba(30, 142, 62, .35); }
+.captcha-box.is-error .captcha-slider { background: var(--cap-red); box-shadow: 0 4px 12px rgba(217, 48, 37, .35); }
+.captcha-arrow { display: inline-flex; align-items: center; justify-content: center; line-height: 1; transition: transform .2s ease; }
 .captcha-arrow svg { display: block; }
+.captcha-slider:hover .captcha-arrow { transform: translateX(2px); }
+.captcha-box.is-dragging .captcha-arrow,
+.captcha-box.is-success .captcha-arrow,
+.captcha-box.is-error .captcha-arrow { transform: none; }
 .captcha-arrow path[data-draw] {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
   animation: cap-draw .38s ease-out forwards;
-}
-.captcha-box:not(.is-dragging):not(.is-success):not(.is-error) .captcha-slider:not(:hover) .captcha-arrow {
-  animation: cap-arrow-nudge 1.7s ease-in-out infinite;
 }
 .captcha-box.is-success .captcha-arrow { animation: cap-pop .36s cubic-bezier(.2, .9, .3, 1.3) both; }
 .captcha-box.is-error .captcha-arrow { animation: cap-pop .3s ease both; }
@@ -328,7 +382,19 @@
 /* 错误抖动 */
 .captcha-box.is-error .captcha-stage { animation: cap-shake .45s cubic-bezier(.36, .07, .19, .97) both; }
 
-/* 焦点与减弱动效 */
+/* 读屏状态文字（视觉隐藏） */
+.captcha-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .captcha-box, .captcha-box *, .captcha-box *::before, .captcha-box *::after {
     animation-duration: .01ms !important;
@@ -337,30 +403,22 @@
   }
 }
 
-@keyframes cap-enter {
-  from { opacity: 0; transform: translateY(6px) scale(.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes cap-expand {
+  from { transform: scale(.97); opacity: .9; }
+  to { transform: scale(1); opacity: 1; }
 }
 @keyframes cap-shimmer {
   from { background-position: 220% 0; }
   to { background-position: -120% 0; }
 }
-@keyframes cap-hole-breathe {
-  0%, 100% { stroke-opacity: .55; stroke-width: 1.6; }
-  50% { stroke-opacity: .95; stroke-width: 2.4; }
-}
-@keyframes cap-piece-float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-3px) rotate(.8deg); }
+@keyframes cap-piece-in {
+  from { opacity: .6; transform: translateY(-6px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes cap-piece-snap {
-  0% { transform: scale(1.08); }
-  55% { transform: scale(.92); }
+  0% { transform: scale(1.06); }
+  55% { transform: scale(.94); }
   100% { transform: scale(1); }
-}
-@keyframes cap-arrow-nudge {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(5px); }
 }
 @keyframes cap-pop {
   0% { transform: scale(.3); opacity: 0; }
@@ -378,8 +436,8 @@
   40%, 60% { transform: translateX(5px); }
 }
 @keyframes cap-ring {
-  0% { opacity: .85; transform: translate(-50%, -50%) scale(.35); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+  0% { opacity: .8; transform: translate(-50%, -50%) scale(.35); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
 }
 @keyframes cap-confetti {
   0% { opacity: 1; transform: translate(-50%, -50%) scale(.4) rotate(0deg); }

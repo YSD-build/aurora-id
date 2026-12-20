@@ -6,6 +6,8 @@ import {
   rotateKeySecret, findVerifierByKeyId,
   MAX_VERIFIERS_PER_USER, normalizeSettings,
 } from '../captcha/verifiers.js';
+import { usageSummary, mergeSummaries, recentUsages, buildChartModel, USAGE_TYPE_LABELS } from '../captcha/usage.js';
+import { formatDateTime } from '../util/format.js';
 
 function loginRedirect(ctx) {
   return ctx.redirect('/login?continue=' + encodeURIComponent(ctx.path), 302);
@@ -34,24 +36,33 @@ export function registerCaptchaAdminRoutes(app, deps) {
       enabled: v.settings?.enabled !== false,
       createdAtText: v.createdAt,
       editUrl: '/captcha/verifiers/' + v.id,
+      usageUrl: '/captcha/verifiers/' + v.id + '/usage',
       rotateAction: '/captcha/verifiers/' + v.id + '/rotate',
       deleteAction: '/captcha/verifiers/' + v.id + '/delete',
+      usage: usageSummary(store, v.id),
     };
+  };
+
+  const renderVerifiers = (ctx, secret = null) => {
+    const user = ctx.state.user;
+    const items = listVerifiers(store, user.id).map(viewModel);
+    const summary = mergeSummaries(items.map((item) => item.usage));
+    return ctx.renderPage('verifiers', {
+      title: '验证码验证器',
+      items,
+      summary,
+      verifierCount: items.length,
+      canCreate: checkVerifierQuota(store, user.id),
+      maxVerifiers: MAX_VERIFIERS_PER_USER,
+      clients: store.find('clients', (c) => c.ownerUserId === user.id).map((c) => ({ id: c.id, clientId: c.clientId, name: c.name })),
+      secret,
+    });
   };
 
   app.get('/captcha/verifiers', async (ctx) => {
     const user = ctx.state.user;
     if (!user) return loginRedirect(ctx);
-    const items = listVerifiers(store, user.id).map(viewModel);
-    const clients = store.find('clients', (c) => c.ownerUserId === user.id);
-    ctx.renderPage('verifiers', {
-      title: '验证码验证器',
-      items,
-      canCreate: checkVerifierQuota(store, user.id),
-      maxVerifiers: MAX_VERIFIERS_PER_USER,
-      clients: clients.map((c) => ({ id: c.id, clientId: c.clientId, name: c.name })),
-      secret: null,
-    });
+    return renderVerifiers(ctx);
   });
 
   app.get('/captcha/verifiers/new', async (ctx) => {
@@ -91,15 +102,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
         settings,
       });
       recordAudit(store, { type: 'captcha.verifier_created', userId: user.id, clientId: client.clientId, ip: ctx.ip });
-      ctx.renderPage('verifiers', {
-        title: '验证码验证器',
-        items: listVerifiers(store, user.id).map(viewModel),
-        canCreate: checkVerifierQuota(store, user.id),
-        maxVerifiers: MAX_VERIFIERS_PER_USER,
-        clients: store.find('clients', (c) => c.ownerUserId === user.id).map((c) => ({ id: c.id, clientId: c.clientId, name: c.name })),
-        secret: { keyId: verifier.keyId, keySecret },
-      });
-      return ctx;
+      return renderVerifiers(ctx, { keyId: verifier.keyId, keySecret });
     } catch (error) {
       const clients = store.find('clients', (c) => c.ownerUserId === user.id).map((c) => ({ clientId: c.clientId, name: c.name }));
       return ctx.renderPage('verifier-form', {
@@ -108,6 +111,43 @@ export function registerCaptchaAdminRoutes(app, deps) {
         clients, error: error.message,
       }, { status: 400 });
     }
+  });
+
+  app.get('/captcha/verifiers/:id/usage', async (ctx) => {
+    const user = ctx.state.user;
+    if (!user) return loginRedirect(ctx);
+    const v = store.get('captchaVerifiers', ctx.params.id);
+    if (!v || v.ownerUserId !== user.id) throw new HttpError(404, '验证器不存在', { code: 'not_found' });
+    const client = store.get('clients', v.clientId) ?? store.findOne('clients', (c) => c.clientId === v.clientId);
+    const summary = usageSummary(store, v.id);
+    const chart = buildChartModel(summary);
+    const usages = recentUsages(store, v.id, 50).map((item) => ({
+      atText: formatDateTime(item.at),
+      typeLabel: USAGE_TYPE_LABELS[item.type] ?? item.type,
+      badgeClass: item.type === 'pass' ? 'badge-success' : item.type === 'fail' ? 'badge-danger' : item.type === 'bypass' ? 'badge-muted' : 'badge-info',
+      ip: item.ip || '—',
+      challengeId: item.challengeId ? item.challengeId.slice(0, 12) + '…' : '—',
+    }));
+    ctx.renderPage('verifier-usage', {
+      title: v.name + ' · 用量',
+      verifier: {
+        id: v.id,
+        name: v.name,
+        keyId: v.keyId,
+        clientName: client?.name ?? v.clientId,
+        clientId: v.clientId,
+        enabled: v.settings?.enabled !== false,
+        editUrl: '/captcha/verifiers/' + v.id,
+      },
+      summary,
+      chartWidth: chart.width,
+      chartHeight: chart.height,
+      chartBaseY: chart.baseY,
+      chartDays: chart.days,
+      hasChart: summary.totalIssues + summary.totalPass + summary.totalFail + summary.totalBypass > 0,
+      usages,
+      hasUsages: usages.length > 0,
+    });
   });
 
   app.get('/captcha/verifiers/:id', async (ctx) => {
@@ -159,14 +199,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
     if (!v || v.ownerUserId !== user.id) throw new HttpError(404, '验证器不存在', { code: 'not_found' });
     const keySecret = rotateKeySecret(store, v);
     recordAudit(store, { type: 'captcha.key_rotated', userId: user.id, clientId: v.clientId, ip: ctx.ip });
-    ctx.renderPage('verifiers', {
-      title: '验证码验证器',
-      items: listVerifiers(store, user.id).map(viewModel),
-      canCreate: checkVerifierQuota(store, user.id),
-      maxVerifiers: MAX_VERIFIERS_PER_USER,
-      clients: store.find('clients', (c) => c.ownerUserId === user.id).map((c) => ({ id: c.id, clientId: c.clientId, name: c.name })),
-      secret: { keyId: v.keyId, keySecret, rotate: true },
-    });
+    return renderVerifiers(ctx, { keyId: v.keyId, keySecret, rotate: true });
   });
 
   app.post('/captcha/verifiers/:id/delete', async (ctx) => {

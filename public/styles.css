@@ -3217,3 +3217,38 @@ button {
 .verifier-actions form { margin: 0; }
 .secret-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin: 8px 0; background: var(--bg-subtle); border: 1px dashed var(--border); border-radius: 8px; }
 
+
+/* ==========================================================================
+   验证码验证器 · 用量统计
+   ========================================================================== */
+.verifier-usage-line { font-size: 13px; color: var(--text-secondary); margin: 3px 0; }
+.verifier-usage-line strong { color: var(--text); font-weight: 600; }
+.usage-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.usage-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.usage-danger { color: var(--error); }
+.badge-danger { background: var(--error-bg); color: var(--error-ink); }
+.badge-info { background: var(--blue-soft); color: var(--blue-ink); }
+.usage-chart-wrap { padding: 6px 0 2px; }
+.usage-chart { display: block; width: 100%; height: auto; max-height: 280px; }
+.usage-chart-baseline { stroke: var(--border); stroke-width: 1; }
+.usage-chart-axis { font-size: 12px; fill: var(--text-secondary); }
+.usage-chart-val { font-size: 11px; fill: var(--text-secondary); font-weight: 600; }
+.usage-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 12.5px; color: var(--text-secondary); }
+.usage-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.usage-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.usage-dot-issue { background: #c7d9fb; }
+.usage-dot-pass { background: var(--blue); }
+.usage-table-wrap { overflow-x: auto; }
+.usage-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.usage-table th, .usage-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+.usage-table th { font-size: 12px; font-weight: 700; color: var(--text-secondary); background: var(--bg-subtle); }
+.usage-table tr:last-child td { border-bottom: 0; }
+.usage-table code { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.usage-footnote { margin: 12px 0 0; font-size: 12.5px; }
+@media (max-width: 900px) {
+  .usage-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .usage-stats { grid-template-columns: minmax(0, 1fr); }
+  .usage-head-actions { width: 100%; }
+}
