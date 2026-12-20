@@ -2,8 +2,8 @@
 
 Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 + 自研 Web 框架**（Aurora Web Kit）实现的 OAuth 2.0 授权服务器与 OpenID Connect 1.0 身份提供方（IdP）。它提供类似 Google 账户的登录、授权同意、账户中心与开发者控制台体验：用户登录一次，即可安全访问所有接入应用（单点登录，SSO）。
 
-> **开源许可**：本项目以 [Aurora ID 非商业许可协议 1.0](LICENSE) 发布，原始仓库：<https://github.com/YSD-build/aurora-id>。
-> 欢迎学习、参考、修改与分享（非商业用途）；**禁止任何商业使用与收费**；二次修改与分发时**必须保留原作者署名与原始仓库链接**（详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)）。
+> **许可**：本项目采用国际公认的 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)（知识共享 署名—非商业性使用—相同方式共享 4.0 国际）协议发布，原始仓库：<https://github.com/YSD-build/aurora-id>。
+> 欢迎学习、参考、修改与分享（非商业用途）；**必须署名、禁止商用、相同方式共享**（详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)）。
 
 ```
         ┌───────────────────────────────┐
@@ -183,7 +183,7 @@ npm test
 .
 ├── package.json               # 零依赖；start / seed / demo:rp / test 脚本
 ├── README.md                  # 项目总览与使用文档
-├── LICENSE                    # Aurora ID 非商业许可协议 1.0（Aurora-NC-1.0）
+├── LICENSE                    # CC BY-NC-SA 4.0 官方法律文本（中英双语）
 ├── NOTICE                     # 署名、二改与分发要求摘要
 ├── .github/workflows/ci.yml   # GitHub Actions：Node 22 / 24 运行全部测试
 ├── scripts/set-attribution.sh # 发布前替换署名占位符 YSD-build 与仓库地址
@@ -394,19 +394,26 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 
 ## 开源许可与署名要求
 
-本项目以 **Aurora ID 非商业许可协议 1.0（Aurora-NC-1.0）** 发布，原始仓库：<https://github.com/YSD-build/aurora-id>。完整条款见 [LICENSE](LICENSE)，署名与二改要求摘要见 [NOTICE](NOTICE)。
+本项目采用国际公认的 **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)**（Creative Commons 署名—非商业性使用—相同方式共享 4.0 国际）协议发布，原始仓库：<https://github.com/YSD-build/aurora-id>。
+
+- 官方许可页面（中文）：<https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans>
+- 官方许可页面（英文）：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+- SPDX 标识符：`CC BY-NC-SA-4.0`
+- 官方法律文本（中英双语）见 [LICENSE](LICENSE)，署名与二改要求摘要见 [NOTICE](NOTICE)
+
+### CC BY-NC-SA 4.0 的三个条件
+
+| 条件 | 含义 | 本项目中的要求 |
+| --- | --- | --- |
+| **BY 署名** | 必须给出适当署名、链接许可证、标明修改 | 保留 `LICENSE`、`NOTICE` 与版权声明；在 README 与页面页脚标明原作者 **YSD-build** 与原始仓库 <https://github.com/YSD-build/aurora-id>；修改后须说明修改内容；不得暗示原作者为你的衍生作品背书 |
+| **NC 非商业** | 不得用于商业目的或金钱报酬 | 不得出售、订阅、付费墙、广告变现，不得作为收费产品/服务（含收费部署、定制、培训、咨询）的组成部分；企业/组织在经营活动中使用须事先取得权利人书面授权 |
+| **SA 相同方式共享** | 衍生作品须使用相同协议 | 分发修改后的版本时必须继续适用 CC BY-NC-SA 4.0，并附带 `LICENSE` 与 `NOTICE` |
 
 ### 你可以
 
 - 下载、阅读、运行本项目，用于个人学习、研究、教学、技术交流与评估
 - 复制、修改、二次开发，或作为非商业项目的基础（如作品集、课程作业、技术分享）
-- 在非商业前提下分发原版或修改后的版本（需遵守下述条件）
-
-### 你必须
-
-1. **保留署名与来源**：保留 `LICENSE`、`NOTICE` 与原始版权声明；在 README/项目说明以及页面页脚等用户可见位置标明原作者 **YSD-build** 与原始仓库 <https://github.com/YSD-build/aurora-id>；若修改了代码或文档，请说明修改内容；不得暗示原作者为你的衍生作品背书。
-2. **不得商用或收费**：不得出售、出租、许可本作品或衍生作品，不得通过付费墙、会员、订阅、广告等方式变现，不得将其作为收费产品/收费服务（含收费部署、定制、培训、咨询）的组成部分；企业或组织在经营活动中使用须事先取得原作者书面授权。
-3. **相同方式共享**：分发衍生作品时须继续适用同一许可（或对署名与禁止商用有同等严格约束的条款），并附带 `LICENSE` 与 `NOTICE`。
+- 在非商业前提下分发原版或修改后的版本（需遵守上述 BY / NC / SA 条件）
 
 ### 你不可以
 
@@ -414,37 +421,37 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - 删除、隐藏或篡改原作者署名、版权声明与仓库链接
 - 以原作者名义宣传、背书你的衍生作品或服务
 
-> 需要商业授权或其它合作，请先联系原作者。
+> 需要商业授权或其它合作，请先联系权利人。
 >
-> **关于“开源”的说明**：由于禁止商业使用，本许可不属于 OSI（Open Source Initiative）定义的开源许可，更准确的称呼是“源码公开、非商业使用许可（source-available）”。代码全部公开在 GitHub 上，欢迎学习参考；GitHub 上该许可会被识别为“Other / 自定义许可”。
+> **关于“开源”的说明**：CC BY-NC-SA 4.0 是 Creative Commons 发布的国际公共许可协议，被 GitHub、SPDX 等广泛识别；由于包含“非商业（NC）”限制，它**不属于 OSI 定义的开源许可**，GitHub 会将其标注为“Other license”。代码全部公开，欢迎学习参考。
 
 ### 署名位置
 
 - 仓库根目录的 `LICENSE`、`NOTICE`、`README.md`
-- 页面页脚（Aurora ID 主站、示例应用、测试应用）都会渲染“原作者 / 原始仓库 / 非商业许可”信息，由 `src/config.js` 的 `author` 与 `repoUrl` 控制（可用环境变量 `AUTHOR_NAME` / `REPO_URL` 覆盖）
-- 发布前请先把占位符替换成你的信息：
+- 页面页脚（Aurora ID 主站、示例应用、测试应用）都会渲染“原作者 / 原始仓库 / CC BY-NC-SA 4.0”信息，由 `src/config.js` 的 `author` 与 `repoUrl` 控制（可用环境变量 `AUTHOR_NAME` / `REPO_URL` 覆盖）
+- 如需改成你自己的署名，可运行脚本替换（当前仓库已署名为 YSD-build）：
 
 ```bash
 ./scripts/set-attribution.sh <你的GitHub用户名> [仓库名，默认 aurora-id]
 ```
 
-脚本会把 `LICENSE`、`NOTICE`、`README.md`、`package.json`、`src/config.js`、示例应用中的占位符 `YSD-build` 与仓库地址替换为你的 GitHub 用户名与仓库名。
+脚本会把 `LICENSE`、`NOTICE`、`README.md`、`package.json`、`src/config.js`、示例应用中的作者名与仓库地址替换为你的 GitHub 用户名与仓库名。
 
 ### 发布到 GitHub
 
+仓库已发布在 <https://github.com/YSD-build/aurora-id>；如需发布到你自己的账号：
+
 ```bash
-# 1. 替换署名占位符
+# 1. 替换署名（可选）
 ./scripts/set-attribution.sh <你的GitHub用户名>
 
-# 2. 初始化仓库并提交（data/ 已在 .gitignore 中，不会提交密钥、数据库与演示凭据）
-git init -b main
+# 2. 配置提交身份并提交
 git config user.name "<你的名字>"
 git config user.email "<你的邮箱>"
-git add -A
-git commit -m "feat: Aurora ID initial public release"
+git add -A && git commit -m "chore: update attribution"
 
-# 3. 在 GitHub 创建空仓库（不要勾选 README/LICENSE），然后推送
-git remote add origin git@github.com:<你的GitHub用户名>/aurora-id.git
+# 3. 推送到你自己的空仓库
+git remote set-url origin git@github.com:<你的GitHub用户名>/aurora-id.git
 git push -u origin main
 ```
 
