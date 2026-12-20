@@ -1,4 +1,4 @@
-import { issueCaptcha, verifyCaptcha } from '../captcha/captcha.js';
+import { issueCaptcha, verifyCaptcha, verifyCaptchaForLogin } from '../captcha/captcha.js';
 
 /**
  * 滑块验证码公共服务：
@@ -30,7 +30,8 @@ export function registerCaptchaRoutes(app, deps) {
     } else {
       body = await ctx.body();
     }
-    const ok = verifyCaptcha(store, {
+    const verifyFn = body.purpose === 'login' ? verifyCaptchaForLogin : verifyCaptcha;
+    const ok = verifyFn(store, {
       keyId: String(body.keyId ?? ''),
       keySecret: String(body.keySecret ?? ''),
       id: String(body.id ?? ''),

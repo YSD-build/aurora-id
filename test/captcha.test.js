@@ -13,7 +13,7 @@ import {
   createVerifier, listVerifiers, updateVerifier, rotateKeySecret,
   verifyKeySecret, ipStatus, normalizeSettings, MAX_VERIFIERS_PER_USER,
 } from '../src/captcha/verifiers.js';
-import { issueCaptcha, verifyCaptcha, captchaAnswer } from '../src/captcha/captcha.js';
+import { issueCaptcha, verifyCaptcha, verifyCaptchaForLogin, captchaAnswer } from '../src/captcha/captcha.js';
 
 const state = { dir: null, aurora: null, server: null, base: null, store: null, user: null, sessionId: null };
 
@@ -106,8 +106,20 @@ describe('滑块验证码服务（多租户验证器）', () => {
     const challenge = issueCaptcha(state.store, { keyId: verifier.keyId, keySecret, ip: '8.8.8.8' });
     assert.equal(challenge.bypass, false);
     assert.equal(challenge.imageUrl, 'https://example.com/captcha.png');
+    assert.equal(typeof challenge.tolerance, 'number', '挑战应返回容差供前端高亮使用');
     const answer = captchaAnswer(state.store, challenge.id);
     assert.ok(answer && typeof answer.x === 'number');
+  });
+
+  test('前端组件静态资源可访问（AJ-Captcha 风格外观 + 动画）', async () => {
+    const css = await fetch(state.base + '/assets/captcha.css');
+    assert.equal(css.status, 200);
+    const cssText = await css.text();
+    assert.ok(cssText.includes('.captcha-piece') && cssText.includes('cap-confetti') && cssText.includes('cap-shake'), '样式应包含拼图与动画定义');
+    const js = await fetch(state.base + '/assets/captcha.js');
+    assert.equal(js.status, 200);
+    const jsText = await js.text();
+    assert.ok(jsText.includes('captcha-piece') && jsText.includes('验证成功') && jsText.includes('is-success'), '脚本应包含成功反馈逻辑');
   });
 
   test('校验挑战：容差内通过、一次性、错误答案拒绝', async () => {
@@ -115,10 +127,13 @@ describe('滑块验证码服务（多租户验证器）', () => {
     const { verifier, keySecret } = createVerifier(state.store, { ownerUserId: cu, clientId: c.clientId, name: 'Verify', settings: { tolerance: 8 } });
     const challenge = issueCaptcha(state.store, { keyId: verifier.keyId, keySecret, ip: '8.8.8.8' });
     const answer = captchaAnswer(state.store, challenge.id);
+    // 前端实时预校验：容差内通过，但暂不消费（允许随后登录提交）
     assert.equal(verifyCaptcha(state.store, { keyId: verifier.keyId, keySecret, id: challenge.id, answer: answer.x + 2 }), true);
-    assert.equal(verifyCaptcha(state.store, { keyId: verifier.keyId, keySecret, id: challenge.id, answer: answer.x }), false, '挑战应一次性');
+    // 登录提交一次性消费：成功后同一挑战不可再用
+    assert.equal(verifyCaptchaForLogin(state.store, { keyId: verifier.keyId, keySecret, id: challenge.id, answer: answer.x + 2 }), true);
+    assert.equal(verifyCaptchaForLogin(state.store, { keyId: verifier.keyId, keySecret, id: challenge.id, answer: answer.x }), false, '挑战应一次性');
     const c2 = issueCaptcha(state.store, { keyId: verifier.keyId, keySecret, ip: '8.8.8.8' });
-    assert.equal(verifyCaptcha(state.store, { keyId: verifier.keyId, keySecret, id: c2.id, answer: 0 }), false);
+    assert.equal(verifyCaptchaForLogin(state.store, { keyId: verifier.keyId, keySecret, id: c2.id, answer: 0 }), false);
   });
 
   test('keySecret 轮换后旧密钥失效', async () => {

@@ -75,6 +75,7 @@ export function issueCaptcha(store, input = {}, options = {}) {
     sliderWidth: SLIDER_WIDTH,
     puzzleX: x,
     puzzleY: y,
+    tolerance: settings.tolerance ?? 8,
   };
 }
 
@@ -89,8 +90,24 @@ export function verifyCaptcha(store, input = {}) {
   const value = Number(answer);
   if (!Number.isFinite(value)) return false;
   const ok = Math.abs(value - record.x) <= (record.tolerance ?? 8);
-  if (ok) store.update('captchaChallenges', record.id, { usedAt: new Date().toISOString() });
+  if (ok) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
   return ok;
+}
+
+/** 登录提交时的一次性消费：接受前端已预校验的挑战，标记 usedAt。 */
+export function verifyCaptchaForLogin(store, input = {}) {
+  const { id, answer, keyId, keySecret } = input;
+  const verifier = findVerifierByKeyId(store, keyId);
+  if (!verifier || !verifyKeySecret(verifier, keySecret)) return false;
+  const record = store.get('captchaChallenges', id);
+  if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) return false;
+  if (record.verifierId !== verifier.id) return false;
+  if (!record.preVerifiedAt) {
+    const value = Number(answer);
+    if (!Number.isFinite(value) || Math.abs(value - record.x) > (record.tolerance ?? 8)) return false;
+  }
+  store.update('captchaChallenges', record.id, { usedAt: new Date().toISOString() });
+  return true;
 }
 
 /** 服务端取缺口坐标（仅内部使用）。 */

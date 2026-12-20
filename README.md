@@ -45,6 +45,16 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 | --- |
 | ![测试应用主页](docs/screenshots/test-app-home.png) |
 
+**滑块验证码（外观参考 AJ-Captcha，原生 JS/CSS 重写 + 动效）**：
+
+| 默认状态（拖动拼图到缺口） | 验证失败（抖动 → 自动换图） |
+| --- | --- |
+| ![验证码默认](docs/screenshots/test-app-captcha-default.png) | ![验证码失败](docs/screenshots/test-app-captcha-error.png) |
+
+| 验证通过（彩带 + 脉冲环） | 移动端 |
+| --- | --- |
+| ![验证码成功](docs/screenshots/test-app-captcha.png) | ![验证码移动端](docs/screenshots/test-app-captcha-mobile.png) |
+
 **控制台侧边栏与扩展页面**（<https://sso.tokenr.xyz/console>）：
 
 | 控制台概览（侧边栏 + 统计 + 最近活动） | 安全活动 |
@@ -106,7 +116,8 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **账户体系**：邮箱验证、找回密码（可插拔邮件器，默认日志）、会话撤销与"退出所有其他设备"、客户端密钥轮换宽限期（旧密钥 10 分钟内仍可用）、RFC 7591 动态客户端注册
 - **OAuth 协议**：RFC 7662 令牌自省、`client_credentials` 机器授权、JWKS 多密钥平滑轮换（旧公钥保留 24 小时验签）、`prompt=select_account` 账户选择页
 - **工程化**：通用滑动窗口限流中间件、审计 CSV 导出（`/account/audit/export`）、SQLite 存储后端示例、CORS 白名单中间件
-- **滑块验证码服务**：多租户验证器（每用户最多 5 个、一个验证器绑定一个客户端）、自定义图片 URL、IP 白/黑名单、容差/难度/有效期设置、Key Secret 轮换；公共 API `GET /captcha/challenge` 与 `POST /captcha/verify`；控制台 `/captcha/verifiers` 管理；图片放入 `public/captcha/` 即可替换（等待你的 GPT 生图）
+- **滑块验证码服务**：多租户验证器（每用户最多 5 个、一个验证器绑定一个客户端）、自定义图片 URL、IP 白/黑名单、容差/难度/有效期设置、Key Secret 轮换；公共 API `GET /captcha/challenge` 与 `POST /captcha/verify`；控制台 `/captcha/verifiers` 管理；图片放入 `public/captcha/` 即可替换
+- **验证码外观与动效**：参考 AJ-Captcha（Apache-2.0）的卡片式滑块拼图设计，原生 JS/CSS 重写并贴合 Aurora ID 风格；含卡片入场、拼图悬浮/吸附、缺口呼吸、箭头引导、接近缺口高亮、成功彩带与脉冲环、失败抖动、刷新旋转等动画（支持 `prefers-reduced-motion`）
 - **测试站点已接入验证码**：<https://test.tokenr.xyz/login> 的本地账号登录已启用滑块验证码；内置 10 张 320×160 风景图随机选用、缺口框可视化对齐；密钥由服务端从 `data/seed.json` 读取并通过 `/captcha/*` 代理，前端不接触 keySecret；测试环境可用 `CAPTCHA_DISABLED=1` 关闭
 - **文档与示例**：英文 README、贡献指南、安全策略、CHANGELOG、SPA（纯前端 PKCE）与 CLI 示例
 
@@ -206,6 +217,8 @@ npm test
 ├── README.md                  # 项目总览与使用文档
 ├── LICENSE                    # CC BY-NC-SA 4.0 官方法律文本（中英双语）
 ├── NOTICE                     # 署名、二改与分发要求摘要
+├── THIRD_PARTY_NOTICES.md     # 第三方组件与许可声明（AJ-Captcha Apache-2.0）
+├── third_party/AJ-Captcha/    # AJ-Captcha 许可全文与改编说明（验证码外观参考来源）
 ├── .github/workflows/ci.yml   # GitHub Actions：Node 22 / 24 运行全部测试
 ├── scripts/set-attribution.sh # 发布前替换署名占位符 YSD-build 与仓库地址
 ├── src/
@@ -393,7 +406,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**141 项用例全部通过**（约 6 秒），覆盖八层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**142 项用例全部通过**（约 6 秒），覆盖八层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -402,7 +415,7 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/test-app.test.js`（3 项）：启动认证服务器 + 真实测试应用子进程（动态端口），验证主页登录入口、登录页双入口（本地账号密码 + Aurora ID）、本地登录成功/失败与控制台登录时间/退出、Aurora ID 同意→回调验签→控制台、SSO 免登录与单点登出
 - `test/console.test.js`（7 项）：控制台侧边栏在五个页面显示、导航高亮正确、概览统计与协议端点、安全活动时间线与会话、开发者文档、未登录跳转、首页/登录页不显示侧边栏
 - `test/tiers.test.js`（11 项）：四梯队新增能力（一次性令牌、密钥宽限期、DCR、防枚举、client_credentials、令牌自省、JWKS 轮换、限流、CORS、审计导出、SQLite 后端）
-- `test/captcha.test.js`（9 项）：滑块验证码服务（配额、单客户端绑定、图片 URL 校验、IP 黑白名单、挑战签发与一次性校验、密钥轮换、管理页、公共 API）
+- `test/captcha.test.js`（10 项）：滑块验证码服务（配额、单客户端绑定、图片 URL 校验、IP 黑白名单、挑战签发与一次性校验、密钥轮换、管理页、公共 API、前端静态资源）
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 
@@ -448,6 +461,16 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 > 需要商业授权或其它合作，请先联系权利人。
 >
 > **关于“开源”的说明**：CC BY-NC-SA 4.0 是 Creative Commons 发布的国际公共许可协议，被 GitHub、SPDX 等广泛识别；由于包含“非商业（NC）”限制，它**不属于 OSI 定义的开源许可**，GitHub 会将其标注为“Other license”。代码全部公开，欢迎学习参考。
+
+### 第三方组件
+
+滑块验证码组件的外形布局与交互设计参考并改编自 **[AJ-Captcha](https://github.com/anji-plus/captcha)**（Apache License 2.0，Copyright © 2018 anji-plus），已用原生 JS/CSS 重写并适配 Aurora ID 品牌风格、增加动画。原项目版权与许可声明予以保留：
+
+- 许可全文：[third_party/AJ-Captcha/LICENSE](third_party/AJ-Captcha/LICENSE)
+- 改编与修改说明：[third_party/AJ-Captcha/NOTICE.md](third_party/AJ-Captcha/NOTICE.md)
+- 汇总清单：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+> 改编后的验证码前端文件（`public/captcha.js`、`public/captcha.css` 及 `examples/test-app/public/` 副本）同时受 Apache-2.0 约束；项目其余原创部分仍按 CC BY-NC-SA 4.0 发布。
 
 ### 署名位置
 

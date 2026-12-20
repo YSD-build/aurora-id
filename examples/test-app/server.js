@@ -284,6 +284,7 @@ app.post('/captcha/verify', async (ctx) => {
         keySecret: CAPTCHA_KEY_SECRET,
         id: String(body.id ?? ''),
         answer: body.answer,
+        purpose: body.purpose ?? '',
       }),
       signal: AbortSignal.timeout(5000),
     });
@@ -324,7 +325,7 @@ app.post('/login', async (ctx) => {
         const res = await fetch(ISSUER + '/captcha/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ keyId: CAPTCHA_KEY_ID, keySecret: CAPTCHA_KEY_SECRET, id: captchaId, answer: captchaAnswer }),
+          body: JSON.stringify({ keyId: CAPTCHA_KEY_ID, keySecret: CAPTCHA_KEY_SECRET, id: captchaId, answer: captchaAnswer, purpose: 'login' }),
           signal: AbortSignal.timeout(5000),
         });
         passed = (await res.json()).ok === true;

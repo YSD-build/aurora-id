@@ -58,3 +58,5 @@ See [deploy/README.md](deploy/README.md) for the Caddy + systemd + DNS setup and
 ## License
 
 This project is licensed under **CC BY-NC-SA 4.0** — free for non-commercial learning and sharing, with attribution and share-alike. Commercial use requires the author's written permission. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+The slider captcha UI is inspired by and adapted from [AJ-Captcha](https://github.com/anji-plus/captcha) (Apache-2.0, Copyright © 2018 anji-plus), rewritten in vanilla JS/CSS for Aurora ID; see [third_party/AJ-Captcha/NOTICE.md](third_party/AJ-Captcha/NOTICE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

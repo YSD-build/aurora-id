@@ -20,15 +20,32 @@
       </label>
       {{#if captchaEnabled}}
       <div class="field">
-        <span class="field-label">安全验证</span>
-        <div class="captcha-box captcha-narrow" data-captcha="1" data-endpoint="/captcha">
-          <img class="captcha-image" data-captcha-image src="/assets/captcha-placeholder.svg" alt="滑块验证码图片">
-          <div class="captcha-puzzle" data-captcha-puzzle aria-hidden="true"></div>
-          <div class="captcha-track">
-            <div class="captcha-slider" data-captcha-slider role="slider" tabindex="0" aria-label="拖动滑块完成验证" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">→</div>
-            <span class="captcha-track-text" data-captcha-status>向右拖动滑块完成验证</span>
+        <div class="captcha-box" data-captcha="1" data-endpoint="/captcha">
+          <div class="captcha-head">
+            <span class="captcha-head-title">
+              <svg class="captcha-lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 018 0v2.7"/></svg>
+              请完成安全验证
+            </span>
+            <span class="captcha-head-hint">拖动滑块完成拼图</span>
           </div>
-          <button type="button" class="captcha-refresh" data-captcha-refresh title="换一张">↻</button>
+          <div class="captcha-stage" data-captcha-stage>
+            <img class="captcha-image" data-captcha-image src="/assets/captcha/1.jpg" alt="滑块验证码图片" draggable="false">
+            <div class="captcha-mask" data-captcha-mask aria-hidden="true"></div>
+            <div class="captcha-piece" data-captcha-piece aria-hidden="true">
+              <div class="captcha-piece-bob"><div class="captcha-piece-inner" data-captcha-piece-inner></div></div>
+            </div>
+            <button type="button" class="captcha-refresh" data-captcha-refresh title="换一张" aria-label="换一张验证码">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+            </button>
+            <div class="captcha-tip" data-captcha-tip aria-live="polite"></div>
+          </div>
+          <div class="captcha-track" data-captcha-track>
+            <div class="captcha-fill" data-captcha-fill></div>
+            <div class="captcha-slider" data-captcha-slider role="slider" tabindex="0" aria-label="向右拖动滑块完成拼图" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span class="captcha-arrow" data-captcha-arrow aria-hidden="true"></span>
+            </div>
+            <span class="captcha-track-text" data-captcha-status>向右拖动滑块完成拼图</span>
+          </div>
         </div>
         <input type="hidden" name="captcha_id" id="captcha-id" value="">
         <input type="hidden" name="captcha_answer" id="captcha-answer" value="">
