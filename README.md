@@ -107,7 +107,7 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **OAuth 协议**：RFC 7662 令牌自省、`client_credentials` 机器授权、JWKS 多密钥平滑轮换（旧公钥保留 24 小时验签）、`prompt=select_account` 账户选择页
 - **工程化**：通用滑动窗口限流中间件、审计 CSV 导出（`/account/audit/export`）、SQLite 存储后端示例、CORS 白名单中间件
 - **滑块验证码服务**：多租户验证器（每用户最多 5 个、一个验证器绑定一个客户端）、自定义图片 URL、IP 白/黑名单、容差/难度/有效期设置、Key Secret 轮换；公共 API `GET /captcha/challenge` 与 `POST /captcha/verify`；控制台 `/captcha/verifiers` 管理；图片放入 `public/captcha/` 即可替换（等待你的 GPT 生图）
-- **测试站点已接入验证码**：<https://test.tokenr.xyz/login> 的本地账号登录已启用滑块验证码；密钥由服务端从 `data/seed.json` 读取并通过 `/captcha/*` 代理，前端不接触 keySecret；测试环境可用 `CAPTCHA_DISABLED=1` 关闭
+- **测试站点已接入验证码**：<https://test.tokenr.xyz/login> 的本地账号登录已启用滑块验证码；内置 10 张 320×160 风景图随机选用、缺口框可视化对齐；密钥由服务端从 `data/seed.json` 读取并通过 `/captcha/*` 代理，前端不接触 keySecret；测试环境可用 `CAPTCHA_DISABLED=1` 关闭
 - **文档与示例**：英文 README、贡献指南、安全策略、CHANGELOG、SPA（纯前端 PKCE）与 CLI 示例
 
 ## 快速开始

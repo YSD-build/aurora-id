@@ -73,6 +73,8 @@ export function issueCaptcha(store, input = {}, options = {}) {
     width: CAPTCHA_WIDTH,
     height: CAPTCHA_HEIGHT,
     sliderWidth: SLIDER_WIDTH,
+    puzzleX: x,
+    puzzleY: y,
   };
 }
 

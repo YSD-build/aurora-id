@@ -34,7 +34,9 @@
         image.src = data.imageUrl;
         if (puzzle) {
           puzzle.style.width = data.sliderWidth + 'px';
-          puzzle.style.height = data.height + 'px';
+          puzzle.style.height = '100%';
+          puzzle.style.top = '0';
+          puzzle.style.left = (data.puzzleX || 0) + 'px';
         }
         if (idInput) idInput.value = data.id;
         if (answerInput) answerInput.value = '';
@@ -59,7 +61,6 @@
       if (!challenge) return;
       currentX = Math.max(0, Math.min(maxX(), currentX + dx));
       slider.style.left = currentX + 'px';
-      if (puzzle) puzzle.style.left = currentX + 'px';
       slider.setAttribute('aria-valuenow', String(Math.round((currentX / maxX()) * 100)));
     }
 
