@@ -13,6 +13,10 @@ All notable changes to this project will be documented in this file. Format base
 
 ## [Unreleased]
 
+### Added
+- 滑块验证码服务：多租户验证器（每用户 5 个、单客户端绑定）、自定义图片 URL、IP 白黑名单、容差/难度/TTL、Key Secret 轮换、公共 challenge/verify API、控制台管理页
+- 测试：141 项（新增 9 项验证码测试）
+
 ## [1.0.0] - 2026-12-20
 
 ### Added

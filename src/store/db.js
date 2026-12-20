@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-export const COLLECTIONS = ['users', 'clients', 'authCodes', 'authRequests', 'refreshTokens', 'sessions', 'consents', 'auditLogs', 'revokedJtis', 'emailTokens', 'resetTokens'];
+export const COLLECTIONS = ['users', 'clients', 'authCodes', 'authRequests', 'refreshTokens', 'sessions', 'consents', 'auditLogs', 'revokedJtis', 'emailTokens', 'resetTokens', 'captchaChallenges', 'captchaVerifiers'];
 
 function nowIso() {
   return new Date().toISOString();

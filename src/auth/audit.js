@@ -24,6 +24,10 @@ export const AUDIT_LABELS = {
   'oauth.introspect': '令牌自省',
   'oauth.client_credentials': '客户端凭证授权',
   'oauth.key_rotated': '签名密钥轮换',
+  'captcha.verifier_created': '创建验证码验证器',
+  'captcha.verifier_updated': '更新验证码验证器',
+  'captcha.key_rotated': '轮换验证码密钥',
+  'captcha.verifier_deleted': '删除验证码验证器',
 };
 
 export function recordAudit(store, entry) {

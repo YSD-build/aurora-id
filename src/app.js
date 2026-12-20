@@ -3,7 +3,7 @@ import { createApp, createLogger, CSP_FORM_ACTION_REDIRECTS } from './framework/
 /** 这些页面的表单提交成功后会被 303/302 重定向到客户端已注册的外部回调地址，CSP 的 form-action 需要放行 http(s)。 */
 const FORM_REDIRECT_VIEWS = new Set(['login', 'register', 'consent']);
 /** 使用控制台侧边栏布局的页面。 */
-const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'account', 'activity', 'docs']);
+const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'account', 'activity', 'docs', 'verifiers', 'verifier-form']);
 
 /** 根据当前路径计算控制台侧边栏的导航高亮状态。 */
 function sidebarNav(path) {
@@ -13,6 +13,7 @@ function sidebarNav(path) {
     navAccount: path === '/account',
     navActivity: path === '/activity',
     navDocs: path === '/docs',
+    navCaptcha: path.startsWith('/captcha'),
   };
 }
 import { loadConfig, VIEWS_DIR, PUBLIC_DIR } from './config.js';
@@ -29,6 +30,8 @@ import { registerDocsRoute } from './routes/docs.js';
 import { registerAuthExtraRoutes } from './routes/auth-extra.js';
 import { registerOAuthExtraRoutes } from './routes/oauth-extra.js';
 import { registerAuditRoutes } from './routes/audit.js';
+import { registerCaptchaRoutes } from './routes/captcha.js';
+import { registerCaptchaAdminRoutes } from './routes/captcha-admin.js';
 import { createConsoleMailer } from './auth/mailer.js';
 import { createRateLimiter, byIp, byClientId } from './middleware/rate-limit.js';
 import { createCors } from './middleware/cors.js';
@@ -166,6 +169,8 @@ export function createAuroraApp(options = {}) {
   registerAuthExtraRoutes(app, deps);
   registerOAuthExtraRoutes(app, deps);
   registerAuditRoutes(app, deps);
+  registerCaptchaRoutes(app, deps);
+  registerCaptchaAdminRoutes(app, deps);
 
   // 定期清理过期数据
   const cleanupTimer = setInterval(() => {

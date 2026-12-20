@@ -1,0 +1,24 @@
+<div class="container container-narrow">
+  <div class="page-head"><div class="page-head-main"><span class="eyebrow">控制台</span><h1 class="page-title">{{title}}</h1></div></div>
+  {{#if error}}<div class="alert alert-error" role="alert">{{error}}</div>{{/if}}
+  <div class="card"><div class="card-body">
+    {{#if keyId}}<p class="muted">Key ID：<code>{{keyId}}</code></p>{{/if}}
+    <form method="post" action="{{formAction}}" class="stack">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <label class="field"><span class="field-label">名称</span><input class="input" name="name" value="{{verifier.name}}" required maxlength="100"></label>
+      <label class="field"><span class="field-label">绑定客户端</span>
+        <select class="input" name="clientId" required {{#if isEdit}}disabled{{/if}}>
+          {{#each clients}}<option value="{{clientId}}" {{#if @first}}selected{{/if}}>{{name}}（{{clientId}}）</option>{{/each}}
+        </select>
+      </label>
+      {{#if isEdit}}<input type="hidden" name="clientId" value="{{verifier.clientId}}">{{/if}}
+      <label class="field"><span class="field-label">自定义图片 URL（可选，http(s)）</span><input class="input" name="imageUrl" value="{{verifier.imageUrl}}" placeholder="https://example.com/captcha.jpg"></label>
+      <label class="field"><span class="field-label">高级设置（JSON，可选）</span>
+        <textarea class="input textarea-mono" name="settingsText" rows="10" placeholder='{"tolerance":8,"ttlSeconds":300,"difficulty":3,"whitelistIPs":["127.0.0.1"],"blacklistIPs":[],"requireHttpsImage":true,"enabled":true}'>{{verifier.settingsText}}</textarea>
+        <span class="field-hint">可配置：tolerance(2-40 像素)、ttlSeconds(60-3600)、difficulty(1-5)、whitelistIPs/blacklistIPs(IP 数组，支持 192.168.*)、requireHttpsImage、enabled。</span>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">保存</button>
+    </form>
+  </div></div>
+  <p class="back-link"><a href="/captcha/verifiers">← 返回验证器列表</a></p>
+</div>

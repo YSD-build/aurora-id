@@ -1,0 +1,44 @@
+<div class="container">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">控制台</span>
+      <h1 class="page-title">验证码验证器</h1>
+      <p class="page-desc">管理滑块验证码验证器（每账户最多 {{maxVerifiers}} 个，一个验证器绑定一个客户端）。</p>
+    </div>
+    {{#if canCreate}}<a class="btn btn-primary" href="/captcha/verifiers/new">创建验证器</a>{{else}}<span class="badge badge-muted">已达上限 {{maxVerifiers}}</span>{{/if}}
+  </div>
+
+  {{#if secret}}
+  <div class="alert alert-success" role="status">
+    <strong>{{#if secret.rotate}}新密钥已生成{{else}}验证器已创建{{/if}}，请立即保存（仅显示一次）：</strong>
+    <div class="secret-box"><code id="captcha-secret">{{secret.keySecret}}</code><button type="button" class="btn btn-ghost btn-sm" data-copy="{{secret.keySecret}}">复制</button></div>
+    <p class="muted">Key ID：<code>{{secret.keyId}}</code> · 调用验证码 API 时需要同时提供 keyId 与 keySecret。</p>
+  </div>
+  {{/if}}
+
+  {{#if items.length}}
+  <div class="card">
+    <div class="card-body">
+      <ul class="verifier-list">
+        {{#each items}}
+        <li class="verifier-item">
+          <div class="verifier-main">
+            <h3>{{name}}</h3>
+            <p class="muted">Key ID：<code>{{keyId}}</code> · 客户端：{{clientName}} <span class="badge badge-muted">{{clientId}}</span></p>
+            <p class="muted">图片：{{#if imageUrl}}<a href="{{imageUrl}}" rel="noopener noreferrer">{{imageUrl}}</a>{{else}}默认占位图{{/if}} · 容差 {{tolerance}}px · 有效期 {{ttlSeconds}}s · 难度 {{difficulty}}</p>
+            <p class="muted">{{#if enabled}}<span class="badge badge-success">已启用</span>{{else}}<span class="badge badge-muted">已停用</span>{{/if}}</p>
+          </div>
+          <div class="verifier-actions">
+            <a class="btn btn-ghost btn-sm" href="{{editUrl}}">编辑</a>
+            <form method="post" action="{{rotateAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button type="submit" class="btn btn-ghost btn-sm" data-confirm="确定要轮换密钥吗？旧密钥将立即失效。">轮换密钥</button></form>
+            <form method="post" action="{{deleteAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button type="submit" class="btn btn-danger btn-sm" data-confirm="确定要删除该验证器吗？">删除</button></form>
+          </div>
+        </li>
+        {{/each}}
+      </ul>
+    </div>
+  </div>
+  {{else}}
+  <div class="card"><div class="card-body"><div class="empty-state"><p class="empty-title">还没有验证器</p><p class="empty-text">点击"创建验证器"开始吧。</p></div></div></div>
+  {{/if}}
+</div>
