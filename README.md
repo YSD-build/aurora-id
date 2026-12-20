@@ -98,6 +98,8 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - `client_id` 自动生成（`aurora-…`）；`client_secret` 仅创建或重置时显示一次，数据库中只保存 SHA-256 哈希
 - 越权访问他人应用返回 404；删除应用会撤销其授权同意、刷新令牌、授权码与未决授权请求
 - 详情页给出示例授权 URL 与发现文档地址
+- 侧边栏导航：概览（统计 / 最近活动 / 协议端点）、我的应用、账户设置、安全活动（活动时间线与会话列表）、开发者文档
+- **开发者文档**（`/docs`）是一份可直接对接的集成指南：6 步接入流程、7 组端点的完整参数表、8 段可复制的 Node.js 原生代码示例（PKCE、授权、回调校验、令牌交换、JWKS 验签、userinfo、刷新、单点登出）、令牌/声明/scope/prompt 速查、12 类错误码与 8 条常见坑
 
 ## 快速开始
 
@@ -232,7 +234,7 @@ npm test
 │   │   ├── discovery.js       # 发现文档与 JWKS
 │   │   ├── logout.js          # 站内退出与 RP 发起登出
 │   │   └── constants.js / errors.js / params.js
-│   ├── routes/                # 页面路由：pages / account / apps / console（概览 / 安全活动 / 开发者文档）
+│   ├── routes/                # 页面路由：pages / account / apps / console（概览 / 安全活动）/ docs（完整集成指南）
 │   ├── views/                 # 服务端渲染模板（Google 风格 UI）
 │   └── util/                  # 时间与格式化
 ├── public/                    # 静态资源：styles.css / app.js / favicon.svg

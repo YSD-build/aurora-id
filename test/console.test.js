@@ -84,11 +84,28 @@ describe('控制台侧边栏与扩展页面', () => {
     assert.ok(r.text.includes('当前会话'), '应标记当前会话');
   });
 
-  test('开发者文档页展示 Issuer、端点与 scope', async () => {
+  test('开发者文档页是完整集成指南：流程/端点参数/代码示例/令牌/错误码/常见坑', async () => {
     const r = await get('/docs');
+    assert.equal(r.status, 200);
     assert.ok(r.text.includes('开发者文档') && r.text.includes('Issuer'));
-    assert.ok(r.text.includes('/oauth2/auth') && r.text.includes('/oauth2/token'));
-    assert.ok(r.text.includes('openid') && r.text.includes('offline_access'));
+    // 目录与六大章节
+    for (const id of ['flow', 'endpoints', 'examples', 'tokens', 'errors', 'pitfalls']) {
+      assert.ok(r.text.includes('id="' + id + '"'), '应包含章节 ' + id);
+    }
+    // 流程步骤
+    assert.ok(r.text.includes('接入流程') && r.text.includes('注册应用') && r.text.includes('换取令牌'));
+    // 端点参数表（必填列 + 参数名）
+    assert.ok(r.text.includes('response_type') && r.text.includes('code_challenge_method'));
+    assert.ok(r.text.includes('code_verifier') && r.text.includes('refresh_token'));
+    assert.ok(r.text.includes('文档目录') || r.text.includes('docs-toc'));
+    // 代码示例
+    assert.ok(r.text.includes('crypto.randomBytes') && r.text.includes('createPublicKey'));
+    assert.ok(r.text.includes('grant_type') && r.text.includes('id_token_hint'));
+    // 令牌与声明
+    assert.ok(r.text.includes('ID Token 声明') && r.text.includes('auth_time') && r.text.includes('email_verified'));
+    // 错误码与常见坑
+    assert.ok(r.text.includes('invalid_grant') && r.text.includes('access_denied'));
+    assert.ok(r.text.includes('常见坑与最佳实践') && r.text.includes('redirect_uri 必须完全一致'));
   });
 
   test('未登录访问新页面会跳转登录页', async () => {

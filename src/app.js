@@ -25,6 +25,7 @@ import { registerPageRoutes } from './routes/pages.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerAppsRoutes } from './routes/apps.js';
 import { registerConsoleRoutes } from './routes/console.js';
+import { registerDocsRoute } from './routes/docs.js';
 import { createAuthorizeHandler, createConsentHandler } from './oauth/authorize.js';
 import { createTokenHandler } from './oauth/token.js';
 import { createUserinfoHandler } from './oauth/userinfo.js';
@@ -137,6 +138,7 @@ export function createAuroraApp(options = {}) {
   registerAccountRoutes(app, deps);
   registerAppsRoutes(app, deps);
   registerConsoleRoutes(app, deps);
+  registerDocsRoute(app, deps);
 
   // 定期清理过期数据
   const cleanupTimer = setInterval(() => {

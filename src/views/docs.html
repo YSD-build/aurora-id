@@ -1,49 +1,117 @@
-<div class="container">
+<div class="container docs-page">
   <div class="page-head">
     <div class="page-head-main">
       <span class="eyebrow">控制台</span>
       <h1 class="page-title">开发者文档</h1>
-      <p class="page-desc">使用 OAuth 2.0 授权码 + PKCE 接入 Aurora ID 的快速参考。</p>
+      <p class="page-desc">使用 OAuth 2.0 授权码 + PKCE 接入 Aurora ID 的完整指南。所有端点均遵循 RFC 6749 / OpenID Connect 1.0。</p>
     </div>
+    <div class="docs-badges"><span class="badge badge-success">OAuth 2.0</span><span class="badge badge-success">OIDC 1.0</span><span class="badge badge-muted">PKCE S256</span></div>
   </div>
 
-  <section class="card" aria-labelledby="issuer-title">
-    <div class="card-head">
-      <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z"/></svg></span>
-      <h2 class="card-title" id="issuer-title">Issuer 与发现文档</h2>
+  <nav class="docs-toc" aria-label="文档目录">
+    <span class="docs-toc-title">目录</span>
+    {{#each toc}}<a href="#{{id}}">{{label}}</a>{{/each}}
+  </nav>
+
+  <!-- 接入流程 -->
+  <section class="card docs-section" id="flow">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><h2 class="card-title">接入流程</h2></div>
+    <div class="card-body">
+      <ol class="flow-steps">
+        {{#each flowSteps}}<li class="flow-step"><span class="flow-num">{{n}}</span><div><h3>{{title}}</h3><p>{{desc}}</p></div></li>{{/each}}
+      </ol>
+      <div class="docs-flow-note">
+        <strong>流程一览：</strong>注册应用 → 生成 PKCE → 跳转授权 → 回调校验 → 换取令牌 → 验签并建立会话。
+        典型场景：用户点击"使用 Aurora ID 登录"，浏览器完成 302 跳转，最终回到你的 <code>/callback</code>。
+      </div>
     </div>
+  </section>
+
+  <!-- Issuer -->
+  <section class="card docs-section" id="issuer">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z"/></svg></span><h2 class="card-title">Issuer 与发现文档</h2></div>
     <div class="card-body">
       <dl class="kv-list">
         <div class="kv"><dt class="kv-label">Issuer</dt><dd class="kv-value"><code>{{issuer}}</code></dd></div>
         <div class="kv"><dt class="kv-label">发现文档</dt><dd class="kv-value"><code>{{issuer}}/.well-known/openid-configuration</code></dd></div>
       </dl>
+      <p class="docs-tip">生产应用建议在启动时拉取发现文档并缓存端点，而不是硬编码地址；这样域名或密钥轮换时无需改代码。</p>
     </div>
   </section>
 
-  <section class="card" aria-labelledby="ep-title">
-    <div class="card-head">
-      <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span>
-      <h2 class="card-title" id="ep-title">协议端点</h2>
-    </div>
+  <!-- 端点详解 -->
+  <section class="card docs-section" id="endpoints">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span><h2 class="card-title">端点详解</h2></div>
     <div class="card-body">
-      <div class="endpoint-table">
-        {{#each endpoints}}
-        <div class="endpoint-row"><span class="endpoint-method">{{method}}</span><code class="endpoint-path">{{path}}</code><span class="endpoint-desc">{{desc}}</span></div>
-        {{/each}}
+      {{#each endpointGroups}}
+      <div class="docs-endpoint">
+        <div class="docs-endpoint-head"><span class="endpoint-method">{{method}}</span><code class="endpoint-path">{{path}}</code><span class="docs-endpoint-title">{{title}}</span></div>
+        <p class="docs-endpoint-desc">{{desc}}</p>
+        {{#if params.length}}
+        <table class="docs-table"><thead><tr><th>参数</th><th>必填</th><th>说明</th></tr></thead><tbody>
+          {{#each params}}<tr><td><code>{{name}}</code></td><td>{{#if required}}<span class="badge badge-muted">{{required}}</span>{{else}}<span class="muted">否</span>{{/if}}</td><td>{{desc}}</td></tr>{{/each}}
+        </tbody></table>
+        {{/if}}
       </div>
+      {{/each}}
     </div>
   </section>
 
-  <section class="card" aria-labelledby="scope-title">
-    <div class="card-head">
-      <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l2.1 6.1 6.1 2.1-6.1 2.1L12 19l-2.1-6.1L3.8 10.8l6.1-2.1L12 3z"/></svg></span>
-      <h2 class="card-title" id="scope-title">Scope 说明</h2>
-    </div>
+  <!-- 代码示例 -->
+  <section class="card docs-section" id="examples">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span><h2 class="card-title">代码示例（Node.js 原生实现）</h2></div>
     <div class="card-body">
-      <ul class="scope-list">
-        {{#each scopes}}
-        <li><code>{{key}}</code><span>{{desc}}</span></li>
-        {{/each}}
+      <p class="docs-tip">以下示例只用 Node.js 内置模块，可直接复制修改。请把 <code>https://sso.example.com</code>、client_id 等换成你自己的值。</p>
+      {{#each samples}}
+      <details class="docs-sample" {{#if @first}}open{{/if}}>
+        <summary>{{title}}</summary>
+        <p class="docs-sample-desc">{{desc}}</p>
+        <pre class="code-block"><code>{{code}}</code></pre>
+      </details>
+      {{/each}}
+    </div>
+  </section>
+
+  <!-- 令牌与声明 -->
+  <section class="card docs-section" id="tokens">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span><h2 class="card-title">令牌与声明</h2></div>
+    <div class="card-body">
+      <h3 class="docs-h3">令牌端点响应字段</h3>
+      <table class="docs-table"><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody>
+        {{#each tokenFields}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+      <h3 class="docs-h3">ID Token 声明</h3>
+      <table class="docs-table"><thead><tr><th>声明</th><th>说明</th></tr></thead><tbody>
+        {{#each claims}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+      <h3 class="docs-h3">Scope</h3>
+      <table class="docs-table"><thead><tr><th>Scope</th><th>说明</th></tr></thead><tbody>
+        {{#each scopes}}<tr><td><code>{{key}}</code></td><td>{{title}} — {{description}}</td></tr>{{/each}}
+      </tbody></table>
+      <h3 class="docs-h3">prompt 参数</h3>
+      <table class="docs-table"><thead><tr><th>值</th><th>说明</th></tr></thead><tbody>
+        {{#each prompts}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+    </div>
+  </section>
+
+  <!-- 错误码 -->
+  <section class="card docs-section" id="errors">
+    <div class="card-head"><span class="card-icon card-icon-warn" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v4M12 17h.01"/></svg></span><h2 class="card-title">错误码</h2></div>
+    <div class="card-body">
+      <p class="docs-tip">端点错误以 JSON 返回 <code>{ "error": "...", "error_description": "..." }</code>；授权阶段错误通过 query 回传。</p>
+      <table class="docs-table"><thead><tr><th>error</th><th>说明</th><th>出现位置</th></tr></thead><tbody>
+        {{#each errorCodes}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td><td>{{where}}</td></tr>{{/each}}
+      </tbody></table>
+    </div>
+  </section>
+
+  <!-- 常见坑 -->
+  <section class="card docs-section" id="pitfalls">
+    <div class="card-head"><span class="card-icon card-icon-neutral" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span><h2 class="card-title">常见坑与最佳实践</h2></div>
+    <div class="card-body">
+      <ul class="pitfall-list">
+        {{#each pitfalls}}<li><strong>{{title}}</strong><span>{{desc}}</span></li>{{/each}}
       </ul>
     </div>
   </section>

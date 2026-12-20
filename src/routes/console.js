@@ -79,29 +79,4 @@ export function registerConsoleRoutes(app, deps) {
     ctx.renderPage('activity', { title: '安全活动', activities, sessions });
   });
 
-  // ---------- 开发者文档 ----------
-  app.get('/docs', async (ctx) => {
-    const user = ctx.state.user;
-    if (!user) return loginRedirect(ctx, '/docs');
-    ctx.renderPage('docs', {
-      title: '开发者文档',
-      issuer: config.issuer,
-      repoUrl: config.repoUrl,
-      endpoints: [
-        { method: 'GET', path: '/.well-known/openid-configuration', desc: 'OpenID Provider 发现文档' },
-        { method: 'GET', path: '/oauth2/auth', desc: '授权端点（授权码 + PKCE）' },
-        { method: 'POST', path: '/oauth2/token', desc: '令牌端点（授权码 / 刷新令牌）' },
-        { method: 'GET / POST', path: '/oauth2/userinfo', desc: '用户信息端点' },
-        { method: 'GET', path: '/oauth2/jwks', desc: 'JWKS 公钥集合' },
-        { method: 'POST', path: '/oauth2/revoke', desc: '令牌撤销端点' },
-        { method: 'GET', path: '/logout', desc: '单点登出端点' },
-      ],
-      scopes: [
-        { key: 'openid', desc: '验证用户身份（必需）' },
-        { key: 'email', desc: '获取邮箱地址与验证状态' },
-        { key: 'profile', desc: '获取姓名与头像' },
-        { key: 'offline_access', desc: '获取刷新令牌' },
-      ],
-    });
-  });
 }
