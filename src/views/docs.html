@@ -1,0 +1,52 @@
+<div class="container">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">控制台</span>
+      <h1 class="page-title">开发者文档</h1>
+      <p class="page-desc">使用 OAuth 2.0 授权码 + PKCE 接入 Aurora ID 的快速参考。</p>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="issuer-title">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z"/></svg></span>
+      <h2 class="card-title" id="issuer-title">Issuer 与发现文档</h2>
+    </div>
+    <div class="card-body">
+      <dl class="kv-list">
+        <div class="kv"><dt class="kv-label">Issuer</dt><dd class="kv-value"><code>{{issuer}}</code></dd></div>
+        <div class="kv"><dt class="kv-label">发现文档</dt><dd class="kv-value"><code>{{issuer}}/.well-known/openid-configuration</code></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="ep-title">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span>
+      <h2 class="card-title" id="ep-title">协议端点</h2>
+    </div>
+    <div class="card-body">
+      <div class="endpoint-table">
+        {{#each endpoints}}
+        <div class="endpoint-row"><span class="endpoint-method">{{method}}</span><code class="endpoint-path">{{path}}</code><span class="endpoint-desc">{{desc}}</span></div>
+        {{/each}}
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="scope-title">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l2.1 6.1 6.1 2.1-6.1 2.1L12 19l-2.1-6.1L3.8 10.8l6.1-2.1L12 3z"/></svg></span>
+      <h2 class="card-title" id="scope-title">Scope 说明</h2>
+    </div>
+    <div class="card-body">
+      <ul class="scope-list">
+        {{#each scopes}}
+        <li><code>{{key}}</code><span>{{desc}}</span></li>
+        {{/each}}
+      </ul>
+    </div>
+  </section>
+
+  <p class="muted">完整源码与说明：<a href="{{repoUrl}}" rel="noopener noreferrer">{{repoUrl}}</a></p>
+</div>

@@ -45,6 +45,16 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 | --- |
 | ![测试应用主页](docs/screenshots/test-app-home.png) |
 
+**控制台侧边栏与扩展页面**（<https://sso.tokenr.xyz/console>）：
+
+| 控制台概览（侧边栏 + 统计 + 最近活动） | 安全活动 |
+| --- | --- |
+| ![控制台概览](docs/screenshots/console-overview.png) | ![安全活动](docs/screenshots/console-activity.png) |
+
+| 开发者文档 |
+| --- |
+| ![开发者文档](docs/screenshots/console-docs.png) |
+
 > 截图由真实运行的认证中心与示例应用（线上 `*.tokenr.xyz`）生成。
 
 ## 功能特性
@@ -222,7 +232,7 @@ npm test
 │   │   ├── discovery.js       # 发现文档与 JWKS
 │   │   ├── logout.js          # 站内退出与 RP 发起登出
 │   │   └── constants.js / errors.js / params.js
-│   ├── routes/                # 页面路由：pages / account / apps
+│   ├── routes/                # 页面路由：pages / account / apps / console（概览 / 安全活动 / 开发者文档）
 │   ├── views/                 # 服务端渲染模板（Google 风格 UI）
 │   └── util/                  # 时间与格式化
 ├── public/                    # 静态资源：styles.css / app.js / favicon.svg
@@ -372,13 +382,14 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**114 项用例全部通过**（约 6 秒），覆盖五层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**121 项用例全部通过**（约 6 秒），覆盖六层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
 - `test/pages.test.js`（23 项）：注册/登录/CSRF/会话固定防护/开放重定向防护、账户中心撤销授权、开发者控制台（创建、secret 一次性展示、编辑、重置密钥、删除、越权 404）、审计记录
 - `test/e2e.test.js`（4 项）：启动认证服务器 + 真实示例 RP 子进程（动态端口），用 Cookie Jar 走完整 SSO 流程（免登录/免同意）、单点登出与登出后 `login_required`
 - `test/test-app.test.js`（3 项）：启动认证服务器 + 真实测试应用子进程（动态端口），验证主页登录入口、登录页双入口（本地账号密码 + Aurora ID）、本地登录成功/失败与控制台登录时间/退出、Aurora ID 同意→回调验签→控制台、SSO 免登录与单点登出
+- `test/console.test.js`（7 项）：控制台侧边栏在五个页面显示、导航高亮正确、概览统计与协议端点、安全活动时间线与会话、开发者文档、未登录跳转、首页/登录页不显示侧边栏
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

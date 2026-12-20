@@ -1,0 +1,51 @@
+<div class="container">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">控制台</span>
+      <h1 class="page-title">安全活动</h1>
+      <p class="page-desc">查看你的账户活动记录与当前登录会话。</p>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="audit-title">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15 10.4"/></svg></span>
+      <h2 class="card-title" id="audit-title">活动记录</h2>
+    </div>
+    <div class="card-body">
+      {{#if activities.length}}
+      <ul class="timeline">
+        {{#each activities}}
+        <li class="timeline-item">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-content">
+            <p class="timeline-title">{{typeLabel}}</p>
+            {{#if detail}}<p class="timeline-detail">{{detail}}</p>{{/if}}
+            <p class="timeline-meta">{{atText}}{{#if ip}} · {{ip}}{{/if}}{{#if clientId}} · {{clientId}}{{/if}}</p>
+          </div>
+        </li>
+        {{/each}}
+      </ul>
+      {{else}}
+      <div class="empty-state"><p class="empty-title">暂无活动记录</p><p class="empty-text">登录、授权和账户变更等操作会记录在这里。</p></div>
+      {{/if}}
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="sessions-title">
+    <div class="card-head">
+      <span class="card-icon card-icon-neutral" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg></span>
+      <h2 class="card-title" id="sessions-title">登录会话</h2>
+    </div>
+    <div class="card-body">
+      <ul class="session-list">
+        {{#each sessions}}
+        <li class="session-item">
+          <div><strong>{{id}}</strong>{{#if current}} <span class="badge badge-success">当前会话</span>{{/if}}</div>
+          <p class="muted">登录 {{createdAtText}} · 有效期至 {{expiresAtText}}{{#if ip}} · {{ip}}{{/if}}</p>
+        </li>
+        {{/each}}
+      </ul>
+    </div>
+  </section>
+</div>

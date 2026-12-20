@@ -2,6 +2,19 @@ import { createApp, createLogger, CSP_FORM_ACTION_REDIRECTS } from './framework/
 
 /** 这些页面的表单提交成功后会被 303/302 重定向到客户端已注册的外部回调地址，CSP 的 form-action 需要放行 http(s)。 */
 const FORM_REDIRECT_VIEWS = new Set(['login', 'register', 'consent']);
+/** 使用控制台侧边栏布局的页面。 */
+const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'account', 'activity', 'docs']);
+
+/** 根据当前路径计算控制台侧边栏的导航高亮状态。 */
+function sidebarNav(path) {
+  return {
+    navOverview: path === '/console' || path === '/',
+    navApps: path.startsWith('/apps'),
+    navAccount: path === '/account',
+    navActivity: path === '/activity',
+    navDocs: path === '/docs',
+  };
+}
 import { loadConfig, VIEWS_DIR, PUBLIC_DIR } from './config.js';
 import { openStore } from './store/db.js';
 import { loadOrCreateKeys } from './crypto/keys.js';
@@ -11,6 +24,7 @@ import { cleanupExpired } from './maintenance.js';
 import { registerPageRoutes } from './routes/pages.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerAppsRoutes } from './routes/apps.js';
+import { registerConsoleRoutes } from './routes/console.js';
 import { createAuthorizeHandler, createConsentHandler } from './oauth/authorize.js';
 import { createTokenHandler } from './oauth/token.js';
 import { createUserinfoHandler } from './oauth/userinfo.js';
@@ -75,7 +89,13 @@ export function createAuroraApp(options = {}) {
     /** 渲染页面：自动合并公共变量。 */
     ctx.renderPage = (view, data = {}, renderOptions = {}) => {
       if (FORM_REDIRECT_VIEWS.has(view)) ctx.set('Content-Security-Policy', CSP_FORM_ACTION_REDIRECTS);
-      ctx.render(view, { ...ctx.locals, ...data }, { status: renderOptions.status ?? 200, layout: renderOptions.layout });
+      const dashboard = DASHBOARD_VIEWS.has(view);
+      const nav = dashboard ? sidebarNav(ctx.path) : {};
+      ctx.render(
+        view,
+        { ...ctx.locals, dashboard, ...nav, ...data },
+        { status: renderOptions.status ?? 200, layout: renderOptions.layout },
+      );
       return ctx;
     };
     await next();
@@ -116,6 +136,7 @@ export function createAuroraApp(options = {}) {
   registerPageRoutes(app, deps);
   registerAccountRoutes(app, deps);
   registerAppsRoutes(app, deps);
+  registerConsoleRoutes(app, deps);
 
   // 定期清理过期数据
   const cleanupTimer = setInterval(() => {

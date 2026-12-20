@@ -1,0 +1,78 @@
+<div class="container">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">控制台</span>
+      <h1 class="page-title">概览</h1>
+      <p class="page-desc">欢迎回来，{{userName}}。这里是你的账户与应用概况。</p>
+    </div>
+  </div>
+
+  <div class="dash-welcome">
+    <div class="dash-welcome-main">
+      <span class="avatar avatar-lg" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.6 7.5-5.6s6.7 2 7.5 5.6"/></svg>
+      </span>
+      <div>
+        <h2>{{userName}}</h2>
+        <p>{{userEmail}}</p>
+        <p class="muted">本次登录于 {{loginAtText}} · 账户注册于 {{createdAtText}}</p>
+      </div>
+    </div>
+    <a class="btn btn-primary" href="/apps/new">创建应用</a>
+  </div>
+
+  <div class="dash-stats">
+    {{#each stats}}
+    <a class="dash-stat-card" href="{{href}}">
+      <span class="dash-stat-label">{{label}}</span>
+      <strong class="dash-stat-value tone-{{tone}}">{{value}}</strong>
+      <span class="dash-stat-more">查看详情 →</span>
+    </a>
+    {{/each}}
+  </div>
+
+  <div class="dash-two-col">
+    <section class="card" aria-labelledby="recent-activity-title">
+      <div class="card-head">
+        <span class="card-icon card-icon-neutral" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>
+        </span>
+        <h2 class="card-title" id="recent-activity-title">最近活动</h2>
+      </div>
+      <div class="card-body">
+        {{#if activities.length}}
+        <ul class="activity-list">
+          {{#each activities}}
+          <li class="activity-item">
+            <span class="activity-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg></span>
+            <div class="activity-body">
+              <p class="activity-title">{{typeLabel}}</p>
+              {{#if detail}}<p class="activity-detail">{{detail}}</p>{{/if}}
+              <p class="activity-time">{{atText}}</p>
+            </div>
+          </li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <div class="empty-state"><p class="empty-title">暂无活动记录</p></div>
+        {{/if}}
+        <a class="dash-more-link" href="/activity">查看全部活动 →</a>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="endpoints-title">
+      <div class="card-head">
+        <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span>
+        <h2 class="card-title" id="endpoints-title">协议端点</h2>
+      </div>
+      <div class="card-body">
+        <ul class="dash-endpoint-list">
+          {{#each endpoints}}
+          <li><span>{{label}}</span><code>{{url}}</code></li>
+          {{/each}}
+        </ul>
+        <a class="dash-more-link" href="/docs">查看开发者文档 →</a>
+      </div>
+    </section>
+  </div>
+</div>
