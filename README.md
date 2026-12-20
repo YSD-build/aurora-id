@@ -101,6 +101,13 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - 侧边栏导航：概览（统计 / 最近活动 / 协议端点）、我的应用、账户设置、安全活动（活动时间线与会话列表）、开发者文档
 - **开发者文档**（`/docs`）是一份可直接对接的集成指南：6 步接入流程、7 组端点的完整参数表、8 段可复制的 Node.js 原生代码示例（PKCE、授权、回调校验、令牌交换、JWKS 验签、userinfo、刷新、单点登出）、令牌/声明/scope/prompt 速查、12 类错误码与 8 条常见坑
 
+### 完整协议与账户能力（四梯队）
+
+- **账户体系**：邮箱验证、找回密码（可插拔邮件器，默认日志）、会话撤销与"退出所有其他设备"、客户端密钥轮换宽限期（旧密钥 10 分钟内仍可用）、RFC 7591 动态客户端注册
+- **OAuth 协议**：RFC 7662 令牌自省、`client_credentials` 机器授权、JWKS 多密钥平滑轮换（旧公钥保留 24 小时验签）、`prompt=select_account` 账户选择页
+- **工程化**：通用滑动窗口限流中间件、审计 CSV 导出（`/account/audit/export`）、SQLite 存储后端示例、CORS 白名单中间件
+- **文档与示例**：英文 README、贡献指南、安全策略、CHANGELOG、SPA（纯前端 PKCE）与 CLI 示例
+
 ## 快速开始
 
 要求：Node.js ≥ 22（开发验证使用 v24），**无需 npm install**。
@@ -384,7 +391,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**121 项用例全部通过**（约 6 秒），覆盖六层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**132 项用例全部通过**（约 6 秒），覆盖七层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -392,6 +399,7 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/e2e.test.js`（4 项）：启动认证服务器 + 真实示例 RP 子进程（动态端口），用 Cookie Jar 走完整 SSO 流程（免登录/免同意）、单点登出与登出后 `login_required`
 - `test/test-app.test.js`（3 项）：启动认证服务器 + 真实测试应用子进程（动态端口），验证主页登录入口、登录页双入口（本地账号密码 + Aurora ID）、本地登录成功/失败与控制台登录时间/退出、Aurora ID 同意→回调验签→控制台、SSO 免登录与单点登出
 - `test/console.test.js`（7 项）：控制台侧边栏在五个页面显示、导航高亮正确、概览统计与协议端点、安全活动时间线与会话、开发者文档、未登录跳转、首页/登录页不显示侧边栏
+- `test/tiers.test.js`（11 项）：四梯队新增能力（一次性令牌、密钥宽限期、DCR、防枚举、client_credentials、令牌自省、JWKS 轮换、限流、CORS、审计导出、SQLite 后端）
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

@@ -70,10 +70,12 @@ export function registerConsoleRoutes(app, deps) {
       .find('sessions', (session) => session.userId === user.id)
       .map((session) => ({
         id: session.id.slice(0, 8) + '…',
+        fullId: session.id,
         createdAtText: formatDateTime(session.createdAt),
         expiresAtText: formatDateTime(session.expiresAt),
         ip: session.ip ?? '',
         current: session.id === ctx.state.sessionId,
+        revokeAction: '/account/sessions/' + encodeURIComponent(session.id) + '/revoke',
       }));
 
     ctx.renderPage('activity', { title: '安全活动', activities, sessions });

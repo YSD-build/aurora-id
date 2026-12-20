@@ -14,6 +14,16 @@ export const AUDIT_LABELS = {
   'client.secret_reset': '重置应用密钥',
   'client.deleted': '删除应用',
   'account.consent_revoked': '撤销应用授权',
+  'account.email_verify_sent': '发送邮箱验证邮件',
+  'account.email_verified': '邮箱验证成功',
+  'account.password_reset_sent': '发送重置密码邮件',
+  'account.password_reset': '重置密码',
+  'account.session_revoked': '撤销会话',
+  'account.sessions_revoked_all': '退出所有其他设备',
+  'client.registered_dynamically': '动态注册应用',
+  'oauth.introspect': '令牌自省',
+  'oauth.client_credentials': '客户端凭证授权',
+  'oauth.key_rotated': '签名密钥轮换',
 };
 
 export function recordAudit(store, entry) {

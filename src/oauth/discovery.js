@@ -15,13 +15,14 @@ export function createDiscoveryHandler(deps) {
         issuer,
         authorization_endpoint: issuer + '/oauth2/auth',
         token_endpoint: issuer + '/oauth2/token',
+        introspection_endpoint: issuer + '/oauth2/introspect',
         userinfo_endpoint: issuer + '/oauth2/userinfo',
         jwks_uri: issuer + '/oauth2/jwks',
         revocation_endpoint: issuer + '/oauth2/revoke',
         end_session_endpoint: issuer + '/logout',
         response_types_supported: ['code'],
         response_modes_supported: ['query'],
-        grant_types_supported: ['authorization_code', 'refresh_token'],
+        grant_types_supported: ['authorization_code', 'refresh_token', 'client_credentials'],
         subject_types_supported: ['public'],
         id_token_signing_alg_values_supported: [keys.alg ?? 'RS256'],
         scopes_supported: SCOPE_DEFINITIONS.map((item) => item.key),
@@ -29,6 +30,7 @@ export function createDiscoveryHandler(deps) {
         revocation_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post', 'none'],
         code_challenge_methods_supported: ['S256'],
         prompt_values_supported: ['none', 'login', 'consent', 'select_account'],
+        introspection_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post'],
         claims_supported: ['sub', 'iss', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'azp', 'email', 'email_verified', 'name', 'picture', 'updated_at'],
         service_documentation: issuer + '/',
       },
@@ -41,9 +43,10 @@ export function createDiscoveryHandler(deps) {
  * GET /oauth2/jwks —— 公钥集合（供 RP 验证 ID Token 签名）。
  */
 export function createJwksHandler(deps) {
-  const { keys } = deps;
+  const { keys, keyring } = deps;
   return async function handleJwks(ctx) {
     ctx.set('Cache-Control', 'public, max-age=300');
-    return ctx.json(jwksDocument(keys), 200);
+    // 优先使用 keyring（支持轮换后的多 key）；未注入时回退到单 key
+    return ctx.json(keyring ? keyring.jwksDocument() : jwksDocument(keys), 200);
   };
 }

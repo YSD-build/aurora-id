@@ -102,12 +102,39 @@ export function createAuthorizeHandler(deps) {
     const loopFreePath = '/oauth2/auth' + (loopFreeQuery ? '?' + loopFreeQuery : '');
     const user = ctx.state.user;
     const session = ctx.state.session;
-    const wantsFreshLogin = prompts.includes('login') || prompts.includes('select_account');
+    const wantsFreshLogin = prompts.includes('login');
+    const wantsSelectAccount = prompts.includes('select_account');
+
+    if (wantsSelectAccount && user) {
+      // 已登录：展示账户选择页；"以当前账户继续"由 POST /oauth2/select-account 处理
+      if (prompts.includes('none')) return fail('account_selection_required', '需要选择账户');
+      const authRequest = store.insert('authRequests', {
+        id: 'req_' + randomToken(16),
+        clientId: client.clientId,
+        redirectUri,
+        scopes,
+        state,
+        nonce: params.nonce ?? null,
+        codeChallenge: params.code_challenge ?? null,
+        codeChallengeMethod: params.code_challenge_method ?? null,
+        prompt: prompts,
+        loginHint: params.login_hint ?? null,
+        originalQuery: loopFreeQuery,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + config.authRequestTtlSeconds * 1000).toISOString(),
+      });
+      return ctx.renderPage('select-account', {
+        title: '选择账户',
+        client: { name: client.name },
+        requestId: authRequest.id,
+        switchUrl: '/login?reauth=1&continue=' + encodeURIComponent(loopFreePath),
+      });
+    }
 
     if (!user || wantsFreshLogin) {
       if (prompts.includes('none')) return fail('login_required', '用户尚未登录');
       let loginUrl = '/login?continue=' + encodeURIComponent(loopFreePath);
-      if (wantsFreshLogin) loginUrl += '&reauth=1';
+      if (wantsFreshLogin || wantsSelectAccount) loginUrl += '&reauth=1';
       if (params.login_hint) loginUrl += '&login_hint=' + encodeURIComponent(params.login_hint);
       return ctx.redirect(loginUrl, 302);
     }

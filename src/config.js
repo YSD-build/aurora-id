@@ -36,6 +36,10 @@ export function loadConfig(env = process.env, overrides = {}) {
   const publicTestAppUrl = String(overrides.publicTestAppUrl ?? env.PUBLIC_TEST_APP_URL ?? 'http://localhost:4200').replace(/\/+$/, '');
   const loginMaxFailures = toInt(overrides.loginMaxFailures ?? env.LOGIN_MAX_FAILURES, 15);
   const loginWindowSeconds = toInt(overrides.loginWindowSeconds ?? env.LOGIN_WINDOW_SECONDS, 600);
+  // CORS 白名单（逗号分隔 Origin）；为空则不启用 CORS 中间件
+  const corsOrigins = overrides.corsOrigins ?? String(env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  // 客户端密钥轮换宽限期（秒）
+  const secretGraceSeconds = toInt(overrides.secretGraceSeconds ?? env.SECRET_GRACE_SECONDS, 600);
   // 开源署名：用于页面页脚的"原作者 / 原始仓库"信息（二改与分发须保留，见 LICENSE / NOTICE）。
   // 发布前运行 scripts/set-attribution.sh <你的GitHub用户名> 把占位符 YSD-build 替换为真实信息。
   const author = String(overrides.author ?? env.AUTHOR_NAME ?? 'YSD-build');
@@ -58,6 +62,8 @@ export function loadConfig(env = process.env, overrides = {}) {
     publicTestAppUrl,
     loginMaxFailures,
     loginWindowSeconds,
+    corsOrigins,
+    secretGraceSeconds,
     author,
     repoUrl,
     logLevel,

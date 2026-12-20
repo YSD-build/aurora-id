@@ -26,6 +26,14 @@ import { registerAccountRoutes } from './routes/account.js';
 import { registerAppsRoutes } from './routes/apps.js';
 import { registerConsoleRoutes } from './routes/console.js';
 import { registerDocsRoute } from './routes/docs.js';
+import { registerAuthExtraRoutes } from './routes/auth-extra.js';
+import { registerOAuthExtraRoutes } from './routes/oauth-extra.js';
+import { registerAuditRoutes } from './routes/audit.js';
+import { createConsoleMailer } from './auth/mailer.js';
+import { createRateLimiter, byIp, byClientId } from './middleware/rate-limit.js';
+import { createCors } from './middleware/cors.js';
+import { createKeyRing } from './crypto/keyring.js';
+import { cleanupExpiredOneTimeTokens } from './auth/one-time-tokens.js';
 import { createAuthorizeHandler, createConsentHandler } from './oauth/authorize.js';
 import { createTokenHandler } from './oauth/token.js';
 import { createUserinfoHandler } from './oauth/userinfo.js';
@@ -42,6 +50,7 @@ export function createAuroraApp(options = {}) {
   const keys = options.keys ?? loadOrCreateKeys(config.dataDir);
   const logger = options.logger ?? createLogger({ service: 'aurora-id' }, { level: config.logLevel });
 
+  const tokenRateLimit = createRateLimiter({ max: 120, windowMs: 60_000, keyFn: byIp, message: '请求过于频繁，请稍后再试' });
   const app = createApp({
     viewsDir: VIEWS_DIR,
     name: 'aurora-id',
@@ -54,6 +63,19 @@ export function createAuroraApp(options = {}) {
 
   // 静态资源（/assets/*）
   app.static('/assets', PUBLIC_DIR, { cacheControl: 'public, max-age=0, must-revalidate' });
+
+  // 可选 CORS（仅白名单 Origin；默认无白名单时不生效）
+  if (config.corsOrigins?.length) {
+    app.use(createCors({ origins: config.corsOrigins }));
+  }
+
+  // 令牌端点与动态注册的基础限流（按 IP）
+  app.use(async (ctx, next) => {
+    if (ctx.path === '/oauth2/token' || ctx.path === '/oauth2/introspect' || ctx.path === '/oauth2/register') {
+      return tokenRateLimit(ctx, next);
+    }
+    await next();
+  });
 
   // 请求上下文中间件：解析会话、准备 CSRF token、公共模板变量、页面渲染辅助
   app.use(async (ctx, next) => {
@@ -102,7 +124,9 @@ export function createAuroraApp(options = {}) {
     await next();
   });
 
-  const deps = { config, store, keys, logger };
+  const keyring = options.keyring ?? createKeyRing(config.dataDir);
+  const mailer = options.mailer ?? createConsoleMailer({ logger });
+  const deps = { config, store, keys, keyring, logger, mailer };
 
   // ---------- OIDC 发现 / JWKS ----------
   const discovery = createDiscoveryHandler(deps);
@@ -139,11 +163,15 @@ export function createAuroraApp(options = {}) {
   registerAppsRoutes(app, deps);
   registerConsoleRoutes(app, deps);
   registerDocsRoute(app, deps);
+  registerAuthExtraRoutes(app, deps);
+  registerOAuthExtraRoutes(app, deps);
+  registerAuditRoutes(app, deps);
 
   // 定期清理过期数据
   const cleanupTimer = setInterval(() => {
     try {
       cleanupExpired(store);
+      cleanupExpiredOneTimeTokens(store);
     } catch (error) {
       logger.warn('cleanup_failed', { error: error.message });
     }

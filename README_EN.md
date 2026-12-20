@@ -1,0 +1,60 @@
+# Aurora ID — OAuth 2.0 / OpenID Connect SSO System
+
+Aurora ID is a **zero-dependency**, **self-built Web framework** (Aurora Web Kit) implementation of an OAuth 2.0 authorization server and OpenID Connect 1.0 identity provider using only Node.js built-in modules. It provides a Google-style login, consent, account center and developer console experience — sign in once and securely access all connected applications (SSO).
+
+> **License**: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (Attribution–NonCommercial–ShareAlike). Source repository: <https://github.com/YSD-build/aurora-id>.
+
+## Features
+
+### Authentication & accounts
+- Email + password registration/login with scrypt password hashing
+- Server-side sessions (HttpOnly + SameSite=Lax cookies), session fixation protection
+- Double-submit CSRF protection, open-redirect protection
+- Account center: profile, authorized apps, recent activity, revoke access
+- Email verification and password reset (pluggable mailer, console logger by default)
+
+### OAuth 2.0 / OpenID Connect (Google-style endpoints)
+- Discovery document, authorization endpoint (code + PKCE S256), consent
+- Token endpoint: authorization_code, refresh_token (rotation + reuse detection), **client_credentials**
+- RS256 ID Token / Access Token, JWKS with key rotation
+- UserInfo (scope-filtered), RFC 7009 revocation, RFC 7662 introspection
+- RP-initiated logout, prompt values (none/login/consent/select_account)
+- RFC 7591 dynamic client registration
+
+### Developer console
+- Sidebar navigation: Overview, My Apps, Account, Security Activity, Developer Docs
+- Create/edit/delete OAuth clients, one-time client secret display, secret rotation grace period
+- Full developer documentation with copy-paste Node.js examples
+
+## Quick start
+
+Requirements: Node.js >= 22 (verified with v24), **no npm install needed**.
+
+```bash
+npm run seed          # prepare demo data (idempotent)
+npm start             # authorization server at http://localhost:4000
+# in another terminal:
+npm run demo:rp       # example RP at http://localhost:4100
+npm run demo:test-app # test app at http://localhost:4200
+```
+
+- Authorization server: <http://localhost:4000>
+- Console: <http://localhost:4000/console>
+- Developer docs: <http://localhost:4000/docs>
+
+Demo account: `alice@aurora.dev` / `Aurora#2026`. Test app local accounts: `tester@test.local` / `Test#2026`.
+
+## Tests
+
+```bash
+npm test        # 121+ tests (node:test, zero dependencies)
+npm run test:rp # example RP tests
+```
+
+## Production deployment
+
+See [deploy/README.md](deploy/README.md) for the Caddy + systemd + DNS setup and the `bind-domain.sh` script. Current public demo: <https://sso.tokenr.xyz>.
+
+## License
+
+This project is licensed under **CC BY-NC-SA 4.0** — free for non-commercial learning and sharing, with attribution and share-alike. Commercial use requires the author's written permission. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurora ID · SPA 示例</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="card">
+  <h1>SPA 登录示例（纯前端 PKCE）</h1>
+  <p class="muted">配置：<input id="issuer" value="https://sso.tokenr.xyz" size="34"> <input id="clientId" value="test-app" size="16"></p>
+  <button id="login">使用 Aurora ID 登录</button>
+  <button id="logout" hidden>退出</button>
+  <pre id="out">尚未登录</pre>
+  <p class="warn">⚠️ 教学示例：前端不可信，生产环境必须由后端完成令牌交换与 ID Token 验签。</p>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

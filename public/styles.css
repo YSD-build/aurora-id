@@ -3199,3 +3199,9 @@ button {
 .docs-table { table-layout: fixed; }
 .docs-table th, .docs-table td { overflow-wrap: anywhere; }
 .code-block { max-width: 100%; }
+
+
+/* 会话撤销按钮 */
+.session-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.session-revoke-form { margin: 0; flex: none; }
+.revoke-all-form { margin-top: 16px; }

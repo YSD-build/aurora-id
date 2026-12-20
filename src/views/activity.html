@@ -41,11 +41,27 @@
       <ul class="session-list">
         {{#each sessions}}
         <li class="session-item">
-          <div><strong>{{id}}</strong>{{#if current}} <span class="badge badge-success">当前会话</span>{{/if}}</div>
-          <p class="muted">登录 {{createdAtText}} · 有效期至 {{expiresAtText}}{{#if ip}} · {{ip}}{{/if}}</p>
+          <div class="session-row">
+            <div>
+              <strong>{{id}}</strong>{{#if current}} <span class="badge badge-success">当前会话</span>{{/if}}
+              <p class="muted">登录 {{createdAtText}} · 有效期至 {{expiresAtText}}{{#if ip}} · {{ip}}{{/if}}</p>
+            </div>
+            {{#unless current}}
+            <form method="post" action="{{revokeAction}}" class="session-revoke-form">
+              <input type="hidden" name="_csrf" value="{{csrfToken}}">
+              <button type="submit" class="btn btn-ghost btn-sm" data-confirm="确定要撤销该会话吗？该设备需要重新登录。">撤销</button>
+            </form>
+            {{/unless}}
+          </div>
         </li>
         {{/each}}
       </ul>
+      {{#if sessions.length}}
+      <form method="post" action="/account/sessions/revoke-all" class="revoke-all-form">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <button type="submit" class="btn btn-danger btn-sm" data-confirm="确定要退出所有其他设备吗？">退出所有其他设备</button>
+      </form>
+      {{/if}}
     </div>
   </section>
 </div>

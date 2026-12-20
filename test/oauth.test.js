@@ -1182,8 +1182,12 @@ describe('OAuth 2.0 / OIDC · 授权码 + PKCE 与协议安全', () => {
     assertTokenError(unknownGrant, 'unsupported_grant_type');
     assert.match(unknownGrant.json.error_description, /password/);
 
+    // client_credentials 已支持（梯队2）：返回 access_token，不返回 id_token / refresh_token
     const clientCreds = await tokenRequest(base, { form: { grant_type: 'client_credentials' }, clientId: mainClient.clientId, clientSecret: mainSecret });
-    assertTokenError(clientCreds, 'unsupported_grant_type');
+    assert.equal(clientCreds.status, 200, clientCreds.text);
+    assert.ok(clientCreds.json.access_token && clientCreds.json.token_type === 'Bearer');
+    assert.equal(clientCreds.json.id_token, undefined, 'client_credentials 不应签发 id_token');
+    assert.equal(clientCreds.json.refresh_token, undefined, 'client_credentials 不应签发 refresh_token');
 
     // 缺少 grant_type
     const noGrant = await tokenRequest(base, { form: {}, clientId: mainClient.clientId, clientSecret: mainSecret });

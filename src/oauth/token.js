@@ -41,6 +41,9 @@ export function createTokenHandler(deps) {
       if (params.grant_type === 'refresh_token') {
         return await handleRefreshTokenGrant(ctx, { config, store, keys }, params);
       }
+      if (params.grant_type === 'client_credentials') {
+        return await handleClientCredentialsGrant(ctx, { config, store, keys }, params);
+      }
       throw new OAuthError('unsupported_grant_type', '不支持的 grant_type: ' + params.grant_type);
     } catch (error) {
       if (error instanceof OAuthError) {
@@ -50,6 +53,39 @@ export function createTokenHandler(deps) {
       return sendTokenError(ctx, 'server_error', '服务器内部错误', 500);
     }
   };
+}
+
+/**
+ * client_credentials：机器对机器授权。签发 access_token，不签发 id_token / refresh_token。
+ */
+async function handleClientCredentialsGrant(ctx, deps, params) {
+  const { config, store, keys } = deps;
+  const { authenticateClient } = await import('./clients.js');
+  const { issueAccessToken } = await import('./tokens.js');
+  const { parseScopes, isValidScopeToken } = await import('./constants.js');
+  const { recordAudit } = await import('../auth/audit.js');
+  const client = authenticateClient(ctx, store, params);
+  if (client.isPublic) throw new OAuthError('invalid_client', '公共客户端不能使用 client_credentials', 401);
+
+  let scopes = client.scopes ?? [];
+  if (params.scope !== undefined) {
+    const requested = parseScopes(params.scope);
+    if (requested.length === 0 || requested.some((scope) => !isValidScopeToken(scope))) {
+      throw new OAuthError('invalid_scope', '请求的 scope 无效');
+    }
+    const notAllowed = requested.filter((scope) => !(client.scopes ?? []).includes(scope));
+    if (notAllowed.length > 0) throw new OAuthError('invalid_scope', '不能扩大客户端的授权范围: ' + notAllowed.join(', '));
+    scopes = requested;
+  }
+  const access = issueAccessToken({ config, keys, clientId: client.clientId, userId: client.clientId, scopes });
+  recordAudit(store, { type: 'oauth.client_credentials', clientId: client.clientId, ip: ctx.ip, detail: scopes.join(' ') });
+  ctx.set('Pragma', 'no-cache');
+  return ctx.json({
+    access_token: access.token,
+    token_type: 'Bearer',
+    expires_in: config.accessTokenTtlSeconds,
+    scope: scopes.join(' '),
+  }, 200);
 }
 
 async function handleAuthorizationCodeGrant(ctx, deps, params) {
