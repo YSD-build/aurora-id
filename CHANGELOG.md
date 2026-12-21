@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.6.1] - 2026-12-22
+
+### Changed
+- **管理后台图标改为拟物化风格**：品牌 Logo、左侧「功能导航」六个菜单图标（显示器 / 用户 / 客户端 / 审计文档 / 房子 / 文档）全部重做为带渐变、高光、投影的拟物 SVG；状态栏小图标改为带高光的彩色圆角方块；面板标题绿点改为径向渐变高光圆点；选中菜单项、当前页签与主按钮加入顶部高光渐变
+- 补齐用户详情页截图 `docs/screenshots/admin-user-detail.png`
+
 ## [1.6.0] - 2026-12-22
 
 ### Changed

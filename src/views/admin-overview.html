@@ -13,21 +13,21 @@
 
 <div class="adm-statusbar">
   <span class="adm-sb-item">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="#3b82f6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>
+    <span class="adm-sb-ico is-blue" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg></span>
     用户总数 <b>{{statUsers}}</b>
     <span class="adm-sub">（启用 {{statUsersEnabled}} · 禁用 {{statUsersDisabled}}）</span>
   </span>
   <span class="adm-sb-item">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="#8b5cf6" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+    <span class="adm-sb-ico is-purple" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span>
     客户端 <b>{{statClients}}</b>
     <a class="adm-sb-btn" href="/admin/clients">查看</a>
   </span>
   <span class="adm-sb-item">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="#22a05a" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="9" width="12" height="6" fill="#b7e4c7"/></svg>
+    <span class="adm-sb-ico is-green" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="9" width="12" height="6" fill="#c9f0d4"/></svg></span>
     活跃会话 <b>{{statSessions}}</b>
   </span>
   <span class="adm-sb-item is-warn">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true"><path d="M4 20V10h3v10zM10.5 20V4h3v16zM17 20v-7h3v7z"/></svg>
+    <span class="adm-sb-ico is-orange" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M4 20V10h3v10zM10.5 20V4h3v16zM17 20v-7h3v7z"/></svg></span>
     近 7 天登录 <b>{{statLogins7d}}</b>
     <span class="adm-sub">失败 {{statFailed7d}} 次</span>
   </span>

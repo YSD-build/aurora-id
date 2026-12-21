@@ -415,3 +415,53 @@
   .adm-grid-col:nth-child(3) { grid-column: auto; }
   .adm-welcome { display: none; }
 }
+
+/* ---------- 拟物化图标质感 ---------- */
+.adm-logo svg { filter: drop-shadow(0 2px 3px rgba(0, 20, 50, .45)); }
+.adm-mi { filter: drop-shadow(0 1.5px 1.5px rgba(0, 20, 50, .3)); transition: filter .15s ease, transform .15s ease; }
+.adm-menu-item:hover .adm-mi { filter: drop-shadow(0 2px 2px rgba(0, 20, 50, .35)); transform: translateY(-1px); }
+.adm-menu-item.is-active .adm-mi { filter: drop-shadow(0 1.5px 1.5px rgba(0, 40, 0, .4)) saturate(1.1); }
+
+/* 面板标题圆点：带高光的绿色小圆点 */
+.adm-panel-head .adm-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b6f0a0 0%, #63c163 45%, #3a913a 100%);
+  box-shadow: 0 1px 2px rgba(0, 40, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+/* 选中菜单项：绿色渐变 + 顶部高光，更接近拟物按钮 */
+.adm-menu-item.is-active {
+  background: linear-gradient(180deg, #8ad377 0%, #5bb356 48%, #3f9440 100%);
+  box-shadow: 0 1px 2px rgba(0, 40, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+/* 主菜单当前页签：同样加高光 */
+.adm-mtab.is-active {
+  background: linear-gradient(180deg, #93d980 0%, #5cb857 50%, #3f9440 100%);
+  box-shadow: 0 1px 3px rgba(0, 30, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+/* 主按钮：高光 + 投影 */
+.adm-btn.is-primary {
+  background: linear-gradient(180deg, #93d980 0%, #5cb857 50%, #3f9440 100%);
+  box-shadow: 0 1px 2px rgba(0, 40, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+/* 状态栏小图标：略带高光的彩色圆角方块底 */
+.adm-statusbar .adm-sb-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(0, 20, 50, .25), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.adm-statusbar .adm-sb-ico.is-blue { background: linear-gradient(180deg, #a8dcff, #2f86e0 60%, #14539f); }
+.adm-statusbar .adm-sb-ico.is-purple { background: linear-gradient(180deg, #d9beff, #8b5cf6 60%, #4e23b0); }
+.adm-statusbar .adm-sb-ico.is-green { background: linear-gradient(180deg, #b9f08f, #4cb14f 60%, #21702b); }
+.adm-statusbar .adm-sb-ico.is-orange { background: linear-gradient(180deg, #ffe9a3, #f5b13d 60%, #c8750c); }
+.adm-statusbar .adm-sb-ico svg { filter: drop-shadow(0 0.5px 0.5px rgba(0,0,0,.25)); }
+
