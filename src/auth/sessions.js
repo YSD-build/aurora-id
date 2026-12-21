@@ -1,5 +1,13 @@
+import crypto from 'node:crypto';
 import { randomToken } from '../crypto/tokens.js';
 import { normalizeAmr } from '../oauth/acr.js';
+
+/** 会话绑定的 User-Agent 指纹（只存哈希，不存原始 UA 之外的新信息）。 */
+export function sessionUaHash(userAgent) {
+  const text = String(userAgent ?? '').slice(0, 300);
+  if (!text) return null;
+  return crypto.createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 32);
+}
 
 export const SESSION_COOKIE = 'aurora_session';
 export const CSRF_COOKIE = 'aurora_csrf';
@@ -47,6 +55,8 @@ export function createSession(store, userId, options = {}) {
     // 认证方法（amr）与认证上下文（acr）：密码登录为 ['pwd']，两步验证为 ['pwd','otp'] 或含 'recovery-code'
     amr: normalizeAmr(options.amr && options.amr.length ? options.amr : ['pwd']),
     userAgent: String(options.userAgent ?? '').slice(0, 300),
+    // 会话绑定：记录 UA 指纹，防止 Cookie 被复制到其他客户端后长期复用
+    uaHash: sessionUaHash(options.userAgent),
     ip: options.ip ?? null,
     flash: null,
   });

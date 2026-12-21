@@ -85,7 +85,8 @@ describe('两步验证（TOTP）', () => {
     assert.equal(codes.length, 8, '应一次性展示 8 个恢复码');
     const stored = app.store.get('users', user.id);
     assert.equal(stored.mfa.enabled, true);
-    assert.equal(stored.mfa.secret, secret);
+    assert.ok(stored.mfa.secret.startsWith('enc:v1:'), 'MFA 密钥应加密存储');
+    assert.equal(app.aurora.deps.secretBox.decrypt(stored.mfa.secret), secret, '解密后应与原始密钥一致');
     assert.equal(stored.mfa.recoveryCodes.length, 8);
     assert.ok(!JSON.stringify(stored.mfa).includes(codes[0]), '恢复码只存哈希');
     assert.equal(app.store.findOne('mfaSetups', (item) => item.userId === user.id), null, '设置会话应已清理');

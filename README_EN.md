@@ -25,6 +25,13 @@ Aurora ID is a **zero-dependency**, **self-built Web framework** (Aurora Web Kit
 - TOTP two-factor authentication (RFC 6238, 30s/SHA1/6 digits) with 8 one-time recovery codes (hashed), enable/disable wizard at `/account/mfa`, two-step login at `/login/mfa`
 - Adaptive slider captcha on the main login after 3 failed attempts per IP; rate limits on captcha endpoints and registration / password-reset / email-verification forms
 
+### Security hardening
+- TOTP secrets encrypted at rest with AES-256-GCM (master key from `MFA_ENCRYPTION_KEY` or auto-generated `data/.mfa-key`, mode 600); legacy plaintext secrets migrated on boot
+- Rate-limit and login-failure counters persisted in the store (`rateLimits`), surviving restarts and shared across instances
+- Sessions bound to a User-Agent fingerprint and invalidated when it changes
+- Recovery-code count shown with low/exhausted warnings
+- Login captcha triggered per IP + account so colleagues behind one NAT are not affected
+
 ### Admin console, OIDC context & logout federation
 - Admin console (`/admin`, role-gated): overview, user management (search/disable/enable/force-logout/grant-admin), client management, searchable audit log. Admins from `ADMIN_EMAILS`
 - ID Token now carries `amr` / `acr`; `acr_values=urn:aurora-id:acr:mfa` is honored with `unmet_authentication_requirements`

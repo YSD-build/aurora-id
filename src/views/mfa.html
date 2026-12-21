@@ -20,6 +20,16 @@
       {{#if enabled}}
       <p><span class="badge badge-success">已开启</span> <span class="muted">开启于 {{enabledAtText}} · 剩余恢复码 {{recoveryLeft}} 个</span></p>
       <p class="muted">登录时除密码外还需输入验证器应用生成的 6 位动态码；丢失验证器时可用一次性恢复码登录。</p>
+      {{#if recoveryEmpty}}
+      <div class="alert alert-error" role="alert">
+        <strong>恢复码已用尽</strong>
+        <div class="alert-body">一旦丢失验证器应用，你将无法登录。请立即在下方重新生成恢复码并妥善保存。</div>
+      </div>
+      {{else if recoveryLow}}
+      <div class="alert alert-info" role="status">
+        <div class="alert-body">剩余恢复码仅 <strong>{{recoveryLeft}}</strong> 个，建议在下方重新生成一批（旧恢复码会全部失效）。</div>
+      </div>
+      {{/if}}
       <div class="mfa-actions">
         <form method="post" action="/account/mfa/recovery-codes" class="mfa-form">
           <input type="hidden" name="_csrf" value="{{csrfToken}}">

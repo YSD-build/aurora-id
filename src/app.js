@@ -21,7 +21,7 @@ import { loadConfig, VIEWS_DIR, PUBLIC_DIR } from './config.js';
 import { openStore } from './store/db.js';
 import { loadOrCreateKeys } from './crypto/keys.js';
 import { ensureCsrfToken } from './auth/csrf.js';
-import { SESSION_COOKIE, findSession, destroySession, clearSessionCookie } from './auth/sessions.js';
+import { SESSION_COOKIE, findSession, destroySession, clearSessionCookie, sessionUaHash } from './auth/sessions.js';
 import { cleanupExpired } from './maintenance.js';
 import { registerPageRoutes } from './routes/pages.js';
 import { registerAccountRoutes } from './routes/account.js';
@@ -36,9 +36,10 @@ import { registerAuditRoutes } from './routes/audit.js';
 import { registerCaptchaRoutes } from './routes/captcha.js';
 import { registerCaptchaAdminRoutes } from './routes/captcha-admin.js';
 import { createConsoleMailer } from './auth/mailer.js';
-import { createRateLimiter, byIp, byClientId } from './middleware/rate-limit.js';
+import { createRateLimiter, createStoreRateStore, byIp, byClientId } from './middleware/rate-limit.js';
 import { createCors } from './middleware/cors.js';
 import { createKeyRing } from './crypto/keyring.js';
+import { loadOrCreateMfaKey, createSecretBox, migrateMfaSecrets } from './crypto/secret-box.js';
 import { cleanupExpiredOneTimeTokens } from './auth/one-time-tokens.js';
 import { createAuthorizeHandler, createConsentHandler } from './oauth/authorize.js';
 import { createTokenHandler } from './oauth/token.js';
@@ -56,9 +57,11 @@ export function createAuroraApp(options = {}) {
   const keys = options.keys ?? loadOrCreateKeys(config.dataDir);
   const logger = options.logger ?? createLogger({ service: 'aurora-id' }, { level: config.logLevel });
 
-  const tokenRateLimit = createRateLimiter({ max: 120, windowMs: 60_000, keyFn: byIp, message: '请求过于频繁，请稍后再试' });
-  const captchaRateLimit = createRateLimiter({ max: 120, windowMs: 60_000, keyFn: byIp, message: '验证码请求过于频繁，请稍后再试' });
-  const authActionRateLimit = createRateLimiter({ max: 40, windowMs: 60_000, keyFn: byIp, message: '请求过于频繁，请稍后再试' });
+  // 限流计数持久化到 Store（data/rate-limits 随数据文件落盘），重启不清零、多实例可共享
+  const rateStore = options.rateStore ?? createStoreRateStore(store);
+  const tokenRateLimit = createRateLimiter({ max: 120, windowMs: 60_000, keyFn: byIp, message: '请求过于频繁，请稍后再试', store: rateStore });
+  const captchaRateLimit = createRateLimiter({ max: 120, windowMs: 60_000, keyFn: byIp, message: '验证码请求过于频繁，请稍后再试', store: rateStore });
+  const authActionRateLimit = createRateLimiter({ max: 40, windowMs: 60_000, keyFn: byIp, message: '请求过于频繁，请稍后再试', store: rateStore });
   const authActionPaths = new Set(['/register', '/forgot-password', '/reset-password', '/verify-email', '/account/email/verify-send']);
   const app = createApp({
     viewsDir: VIEWS_DIR,
@@ -94,7 +97,15 @@ export function createAuroraApp(options = {}) {
   app.use(async (ctx, next) => {
     const sid = ctx.cookies.get(SESSION_COOKIE);
     if (sid) {
-      const session = findSession(store, sid);
+      let session = findSession(store, sid);
+      // 会话绑定校验：UA 指纹不一致说明 Cookie 可能被窃取 / 复制，直接作废该会话
+      if (session && session.uaHash && config.sessionBindUserAgent !== false) {
+        if (sessionUaHash(ctx.header('user-agent')) !== session.uaHash) {
+          destroySession(store, sid);
+          ctx.state.sessionUaMismatch = true;
+          session = null;
+        }
+      }
       if (session) {
         const user = store.get('users', session.userId);
         if (user && !user.disabled) {
@@ -141,7 +152,15 @@ export function createAuroraApp(options = {}) {
 
   const keyring = options.keyring ?? createKeyRing(config.dataDir);
   const mailer = options.mailer ?? createConsoleMailer({ logger });
-  const deps = { config, store, keys, keyring, logger, mailer };
+  const secretBox = options.secretBox ?? createSecretBox(loadOrCreateMfaKey(config.dataDir, config.mfaEncryptionKey));
+  const deps = { config, store, keys, keyring, logger, mailer, secretBox };
+  // 启动时把历史明文的 MFA 密钥加密（幂等），避免密钥继续以明文落盘
+  try {
+    const migration = migrateMfaSecrets(store, secretBox);
+    if (migration.migrated > 0) logger.info?.('mfa_secrets_migrated', migration);
+  } catch (error) {
+    logger.warn?.('mfa_secret_migration_failed', { error: error.message });
+  }
 
   // ---------- OIDC 发现 / JWKS ----------
   const discovery = createDiscoveryHandler(deps);

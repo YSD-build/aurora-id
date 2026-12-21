@@ -11,43 +11,50 @@ import { issueSystemCaptcha, verifySystemCaptcha, verifySystemCaptchaForLogin } 
  * 公共页面路由：首页、登录、注册、已退出页、健康检查。
  */
 export function registerPageRoutes(app, deps) {
-  const { config, store } = deps;
+  const { config, store, secretBox } = deps;
 
-  // 登录失败限流（内存滑动窗口）：同一 IP 在时间窗内失败次数达到阈值后暂时拒绝尝试
-  const loginFailures = new Map();
+  // 登录失败限流：计数持久化到 Store（重启保留，多实例共享），同时按 IP 与 IP+账号两个维度分别计数
   const loginWindowMs = config.loginWindowSeconds * 1000;
   const loginMaxFailures = config.loginMaxFailures;
-  const activeFailure = (ip) => {
-    const entry = loginFailures.get(ip);
-    if (!entry) return null;
-    if (Date.now() - entry.firstAt > loginWindowMs) {
-      loginFailures.delete(ip);
+  const loginCaptchaAfter = Number.isFinite(config.loginCaptchaAfter) ? config.loginCaptchaAfter : 3;
+  const failureId = (scope) => 'lf_' + encodeURIComponent(scope);
+  const readFailure = (scope) => {
+    const record = store.get('rateLimits', failureId(scope));
+    if (!record) return null;
+    if (Date.now() - record.start > loginWindowMs) {
+      store.remove('rateLimits', failureId(scope));
       return null;
     }
-    return entry;
+    return record;
   };
+  const bumpFailure = (scope) => {
+    const now = Date.now();
+    const record = readFailure(scope) ?? { id: failureId(scope), start: now, count: 0 };
+    record.count += 1;
+    record.start = record.start ?? now;
+    record.updatedAt = now;
+    if (store.get('rateLimits', record.id)) store.update('rateLimits', record.id, { start: record.start, count: record.count, updatedAt: now });
+    else store.insert('rateLimits', record);
+    return record;
+  };
+  const accountScope = (ip, email) => String(ip ?? '') + '|' + String(email ?? '').trim().toLowerCase();
   const isLoginLimited = (ip) => {
-    const entry = activeFailure(ip);
+    const entry = readFailure('ip|' + ip);
     return entry !== null && entry.count >= loginMaxFailures;
   };
-  const noteLoginFailure = (ip) => {
-    const now = Date.now();
-    const entry = activeFailure(ip) ?? { count: 0, firstAt: now };
-    entry.count += 1;
-    loginFailures.set(ip, entry);
-    if (loginFailures.size > 5000) {
-      for (const [key, value] of loginFailures) {
-        if (now - value.firstAt > loginWindowMs) loginFailures.delete(key);
-      }
-    }
+  const noteLoginFailure = (ip, email = '') => {
+    bumpFailure('ip|' + ip);
+    if (email) bumpFailure(accountScope(ip, email));
   };
-  const clearLoginFailures = (ip) => {
-    loginFailures.delete(ip);
+  const clearLoginFailures = (ip, email = '') => {
+    store.remove('rateLimits', failureId('ip|' + ip));
+    if (email) store.remove('rateLimits', failureId(accountScope(ip, email)));
   };
-  const loginCaptchaAfter = Number.isFinite(config.loginCaptchaAfter) ? config.loginCaptchaAfter : 3;
-  const captchaRequiredFor = (ip) => {
+  // 验证码触发按 IP+账号 判定：同一 NAT 下不同账号互不连累；无账号时退回按 IP
+  const captchaRequiredFor = (ip, email = '') => {
     if (!(loginCaptchaAfter > 0)) return false;
-    const entry = activeFailure(ip);
+    const scope = email ? accountScope(ip, email) : 'ip|' + ip;
+    const entry = readFailure(scope);
     return entry !== null && entry.count >= loginCaptchaAfter;
   };
 
@@ -97,7 +104,7 @@ export function registerPageRoutes(app, deps) {
       appName: client?.name ?? null,
       registerUrl: '/register?continue=' + encodeURIComponent(continuePath),
       hideHeader: true,
-      captchaRequired: captchaRequiredFor(ctx.ip),
+      captchaRequired: captchaRequiredFor(ctx.ip, hint),
     });
   });
 
@@ -121,7 +128,7 @@ export function registerPageRoutes(app, deps) {
           appName: client?.name ?? null,
           registerUrl: '/register?continue=' + encodeURIComponent(continuePath),
           hideHeader: true,
-          captchaRequired: captchaRequiredFor(ctx.ip),
+          captchaRequired: captchaRequiredFor(ctx.ip, email),
         },
         { status },
       );
@@ -132,7 +139,7 @@ export function registerPageRoutes(app, deps) {
       return renderLogin('尝试次数过多，请稍后再试（' + Math.ceil(loginWindowMs / 60000) + ' 分钟内最多失败 ' + loginMaxFailures + ' 次）', 429);
     }
     // 连续失败达到阈值：要求先完成滑块安全验证（服务端内部验证器，不暴露密钥）
-    if (captchaRequiredFor(ctx.ip)) {
+    if (captchaRequiredFor(ctx.ip, email)) {
       const captchaOk = verifySystemCaptchaForLogin(store, {
         id: String(body.captcha_id ?? ''),
         answer: body.captcha_answer,
@@ -147,11 +154,11 @@ export function registerPageRoutes(app, deps) {
     if (!email || !password) return renderLogin('请输入邮箱和密码');
     const user = await verifyUserCredentials(store, email, password);
     if (!user) {
-      noteLoginFailure(ctx.ip);
+      noteLoginFailure(ctx.ip, email);
       recordAudit(store, { type: 'user.login_failed', ip: ctx.ip, detail: email.slice(0, 120) });
       return renderLogin('邮箱或密码不正确，请重试');
     }
-    clearLoginFailures(ctx.ip);
+    clearLoginFailures(ctx.ip, email);
     // 已开启二次验证：先创建短期待验证记录，密码通过不等于登录完成
     if (user.mfa?.enabled) {
       store.removeWhere('mfaLogins', (item) => item.userId === user.id);
@@ -259,7 +266,7 @@ export function registerPageRoutes(app, deps) {
     let verified = false;
     let usedRecovery = false;
     if (/^\d{6}$/.test(code.replace(/\s+/g, ''))) {
-      verified = verifyTotp(user.mfa.secret, code);
+      verified = verifyTotp(secretBox.decrypt(user.mfa.secret), code);
     } else if (code) {
       const updated = consumeRecoveryCode(user.mfa, code);
       if (updated) {
@@ -270,7 +277,7 @@ export function registerPageRoutes(app, deps) {
     }
 
     if (!verified) {
-      noteLoginFailure(ctx.ip);
+      noteLoginFailure(ctx.ip, user.email);
       const attempts = (pending.attempts ?? 0) + 1;
       store.update('mfaLogins', pending.id, { attempts });
       recordAudit(store, { type: 'user.mfa_failed', userId: user.id, ip: ctx.ip });
@@ -284,7 +291,7 @@ export function registerPageRoutes(app, deps) {
 
     store.remove('mfaLogins', pending.id);
     clearMfaCookie(ctx, config);
-    clearLoginFailures(ctx.ip);
+    clearLoginFailures(ctx.ip, user.email);
     if (ctx.state.sessionId) destroySession(store, ctx.state.sessionId);
     const { sessionId } = createSession(store, user.id, {
       ttlSeconds: config.sessionTtlSeconds,

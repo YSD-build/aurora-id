@@ -159,6 +159,11 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **二次验证（TOTP）**：账户中心可开启 / 关闭 / 重新生成恢复码；支持任意 TOTP 验证器（30 秒、SHA1、6 位、±1 时间窗），8 个一次性恢复码只存哈希；登录分两步：密码通过后进入 `/login/mfa`，输入动态码（或恢复码）才建立会话；连续失败 5 次要求重新登录
 - **主站登录保护**：同一 IP 连续登录失败 3 次后（`LOGIN_CAPTCHA_AFTER` 可调），后续登录必须先完成内置滑块验证码（服务端内部系统验证器，不暴露密钥）；登录验证码同样使用服务端裁剪图片
 - **限流**：除原有登录失败限流与令牌端点限流外，验证码接口（`/captcha/*`、`/login/captcha/*`，120 次/分钟/IP）与注册、找回密码、重置密码、邮箱验证、重发验证邮件（40 次/分钟/IP）均按 IP 限流
+- **限流持久化与共享**：限流计数与登录失败计数写入 Store（`rateLimits` 集合，随数据文件落盘），进程重启不清零，多实例共享同一数据目录时计数一致（`createStoreRateStore`）
+- **MFA 密钥加密**：TOTP 密钥以 AES-256-GCM 加密存储（`enc:v1:…`，随机 IV + 认证标签），主密钥由 `MFA_ENCRYPTION_KEY` 注入或自动生成到 `data/.mfa-key`（权限 600）；启动时把历史明文密钥幂等迁移为密文，解密失败的回退行为不影响正常流程
+- **恢复码提醒**：账户中心实时显示剩余恢复码数量，剩余 ≤2 个给出提醒、用尽时给出红色警告并引导重新生成
+- **会话绑定**：会话记录 UA 指纹（哈希），每次请求校验，UA 不一致（Cookie 被复制/窃取）即作废该会话；可用 `SESSION_BIND_UA=0` 关闭
+- **登录验证码按 IP + 账号触发**：同一 NAT / 企业出口下，某个账号失败次数达到阈值不会连累其他账号（失败计数同时按 IP 与 IP+账号两个维度维护，同一账号的验证码挑战只能使用一次）
 - **OIDC 认证上下文**：ID Token 写入 `amr`（`["pwd"]` / `["pwd","otp"]` / 含 `recovery-code`）与 `acr`（`urn:aurora-id:acr:password` / `urn:aurora-id:acr:mfa`）；发现文档声明 `acr_values_supported`；授权端点支持 `acr_values=urn:aurora-id:acr:mfa`（未满足时返回 `unmet_authentication_requirements` 或强制重新认证），刷新令牌后 amr/acr 保持不变
 - **管理后台（`/admin`，需管理员角色）**：系统概览（用户 / 客户端 / 活跃会话 / 近 7 天登录与失败）、用户管理（搜索、禁用/启用、强制下线、授予/撤销管理员）、客户端管理（含动态注册未认领、禁用/启用）、审计日志检索（按用户 / 客户端 / 事件类型筛选 + 分页）；管理员由 `ADMIN_EMAILS` 环境变量指定，默认演示账户 `alice@aurora.dev`
 - **动态注册客户端可认领（`/apps/claim`）**：RFC 7591 注册的客户端初始无归属，注册方凭 `client_id` + `client_secret` 认领后即可在控制台管理；认领结果写入审计，错误提示统一避免信息泄露
@@ -223,6 +228,10 @@ npm test
 | `TRUST_PROXY` | 关闭 | 置 `1` 时位于受信反向代理之后，从 `X-Real-IP` / `X-Forwarded-For` 取客户端 IP（审计与限流用） |
 | `LOGIN_MAX_FAILURES` | `15` | 同一 IP 在时间窗内允许的登录失败次数，超过后返回 429 |
 | `LOGIN_WINDOW_SECONDS` | `600` | 登录失败计数窗口（秒） |
+| `LOGIN_CAPTCHA_AFTER` | `3` | 同一 IP + 账号连续失败达到该次数后要求滑块验证码（≤0 关闭） |
+| `ADMIN_EMAILS` | 演示账户 | 逗号分隔的管理员邮箱，可访问 `/admin` 管理后台 |
+| `MFA_ENCRYPTION_KEY` | 自动生成 `data/.mfa-key` | MFA 密钥加密主密钥；生产环境建议用环境变量/KMS 注入 |
+| `SESSION_BIND_UA` | `1` | 是否将会话绑定到 User-Agent 指纹（置 `0` 关闭） |
 
 示例应用（RP）支持：`RP_PORT`（默认 4100）、`RP_HOST`、`RP_BASE_URL`（默认 `http://localhost:4100`）、`AURORA_ISSUER`、`RP_CLIENT_ID`、`RP_CLIENT_SECRET`。
 
@@ -453,7 +462,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**173 项用例全部通过**（约 9 秒），覆盖十四层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**181 项用例全部通过**（约 10 秒），覆盖十五层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -469,6 +478,7 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/admin.test.js`（5 项）：非管理员 403、概览/用户/客户端/审计页、禁用/启用/强制下线/角色切换（不可操作自己）、客户端禁用、审计类型筛选
 - `test/dcr-claim.test.js`（3 项）：动态注册返回认领地址与来源标记、认领流程（未登录跳转 / 错误密钥 / 成功绑定 / 不可重复认领）、控制台创建来源为 console
 - `test/logout-notify.test.js`（5 项）：logout_token 规范结构、GET/POST 登出触发 Back-Channel 通知与 Front-Channel iframe、通知失败不影响登出并记审计、客户端登记登出地址
+- `test/hardening.test.js`（8 项）：AES-256-GCM 密钥加密（随机 IV / 错误密钥失败 / 明文直通）、主密钥文件权限、历史明文 MFA 密钥幂等迁移、恢复码偏低/耗尽提示、限流持久化重启后生效、内存限流、登录验证码按 IP+账号隔离、会话 UA 绑定
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

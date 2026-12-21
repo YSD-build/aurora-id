@@ -11,6 +11,16 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.4.0] - 2026-12-22
+
+### Security（第二优先级安全加固）
+- **MFA 密钥加密**：TOTP 密钥改用 AES-256-GCM 加密存储（`enc:v1:` 前缀，随机 IV + auth tag）；主密钥来自 `MFA_ENCRYPTION_KEY` 或自动生成 `data/.mfa-key`（600）；启动时幂等迁移历史明文密钥
+- **限流持久化**：新增 `createStoreRateStore`，限流与登录失败计数落入 `rateLimits` 集合，重启不清零、多实例可共享；`createRateLimiter` 支持注入计数存储
+- **会话绑定**：会话记录 UA 指纹并在每次请求校验，UA 不符即作废会话（`SESSION_BIND_UA=0` 可关）
+- **恢复码提醒**：剩余 ≤2 个提示偏低，用尽时红色警告
+- **登录验证码按 IP + 账号触发**：失败计数同时按 IP 与 IP+账号维护，避免同一 NAT 下互相连累
+- 测试：181 项（新增 hardening 8 项）
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

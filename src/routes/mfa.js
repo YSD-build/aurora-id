@@ -28,7 +28,9 @@ function loginRedirect(ctx, target = '/account/mfa') {
  *  - /account/mfa/recovery-codes  密码确认后重新生成恢复码
  */
 export function registerMfaRoutes(app, deps) {
-  const { store } = deps;
+  const { store, secretBox } = deps;
+  /** 解密用户 MFA 密钥（兼容历史明文）。 */
+  const plainSecret = (value) => secretBox.decrypt(value);
 
   function renderMfa(ctx, data = {}, status = 200) {
     const user = ctx.state.user;
@@ -38,6 +40,8 @@ export function registerMfaRoutes(app, deps) {
       enabled: Boolean(mfa),
       enabledAtText: mfa?.enabledAt ? formatDateTime(mfa.enabledAt) : null,
       recoveryLeft: mfa ? unusedRecoveryCodeCount(mfa) : 0,
+      recoveryEmpty: Boolean(mfa) && unusedRecoveryCodeCount(mfa) === 0,
+      recoveryLow: Boolean(mfa) && unusedRecoveryCodeCount(mfa) > 0 && unusedRecoveryCodeCount(mfa) <= 2,
       error: data.error ?? null,
       notice: data.notice ?? null,
     }, { status });
@@ -45,11 +49,12 @@ export function registerMfaRoutes(app, deps) {
 
   function renderSetup(ctx, setup, error = null, status = 200) {
     const user = ctx.state.user;
+    const secret = plainSecret(setup.secret);
     return ctx.renderPage('mfa-setup', {
       title: '设置二次验证',
-      secret: setup.secret,
-      secretFormatted: formatTotpSecret(setup.secret),
-      otpauthUri: otpauthUri({ secret: setup.secret, account: user.email }),
+      secret,
+      secretFormatted: formatTotpSecret(secret),
+      otpauthUri: otpauthUri({ secret, account: user.email }),
       setupId: setup.id,
       email: user.email,
       error,
@@ -77,7 +82,8 @@ export function registerMfaRoutes(app, deps) {
     const setup = store.insert('mfaSetups', {
       id: 'mfas_' + randomToken(16),
       userId: user.id,
-      secret: generateTotpSecret(),
+      // 设置期间的临时密钥同样加密存储
+      secret: secretBox.encrypt(generateTotpSecret()),
       expiresAt: new Date(Date.now() + MFA_SETUP_TTL_MS).toISOString(),
     });
     recordAudit(store, { type: 'account.mfa_setup_started', userId: user.id, ip: ctx.ip });
@@ -103,13 +109,14 @@ export function registerMfaRoutes(app, deps) {
     if (!setup || setup.userId !== user.id || Date.parse(setup.expiresAt) <= Date.now()) {
       return renderMfa(ctx, { error: '设置会话已过期，请重新开始设置。' }, 400);
     }
-    if (!verifyTotp(setup.secret, String(body.code ?? ''))) {
+    if (!verifyTotp(plainSecret(setup.secret), String(body.code ?? ''))) {
       return renderSetup(ctx, setup, '验证码不正确，请检查验证器应用的时间与密钥后重试。', 400);
     }
     const recoveryCodes = generateRecoveryCodes(8);
     store.update('users', user.id, {
       mfa: {
         enabled: true,
+        // TOTP 密钥用 AES-256-GCM 加密存储（enc:v1:...）
         secret: setup.secret,
         recoveryCodes: buildRecoveryCodes(recoveryCodes),
         enabledAt: new Date().toISOString(),
