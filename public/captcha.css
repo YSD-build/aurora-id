@@ -446,3 +446,10 @@
 @keyframes cap-draw {
   to { stroke-dashoffset: 0; }
 }
+
+/* 服务端裁剪模式：缺口图层为服务端生成的 PNG（不依赖坐标） */
+.captcha-hole-layer { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; display: block; pointer-events: none; transition: opacity .25s ease; }
+.captcha-hole-layer[hidden] { display: none; }
+.captcha-box.is-success .captcha-hole-layer { opacity: 0; }
+.captcha-box.is-image-mode .captcha-mask { display: none; }
+.captcha-box.is-image-mode .captcha-piece-inner { clip-path: none; -webkit-clip-path: none; }

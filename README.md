@@ -65,6 +65,20 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 | --- | --- |
 | ![验证码验证器列表](docs/screenshots/captcha-verifiers.png) | ![验证器用量详情](docs/screenshots/captcha-verifier-usage.png) |
 
+**主站登录安全验证与两步验证**：
+
+| 连续失败后触发滑块验证 | 两步验证登录（TOTP / 恢复码） |
+| --- | --- |
+| ![主站登录验证码](docs/screenshots/login-captcha.png) | ![两步验证登录](docs/screenshots/mfa-login.png) |
+
+| 二次验证设置（已开启） | 恢复码（仅显示一次） |
+| --- | --- |
+| ![二次验证设置](docs/screenshots/mfa-settings.png) | ![恢复码](docs/screenshots/mfa-recovery.png) |
+
+| 开发者文档 · 验证码服务接入 |
+| --- |
+| ![文档验证码服务](docs/screenshots/docs-captcha.png) |
+
 **控制台侧边栏与扩展页面**（<https://sso.tokenr.xyz/console>）：
 
 | 控制台概览（侧边栏 + 统计 + 最近活动） | 安全活动 |
@@ -119,7 +133,7 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - 越权访问他人应用返回 404；删除应用会撤销其授权同意、刷新令牌、授权码与未决授权请求
 - 详情页给出示例授权 URL 与发现文档地址
 - 侧边栏导航：概览（统计 / 最近活动 / 协议端点）、我的应用、账户设置、安全活动（活动时间线与会话列表）、开发者文档
-- **开发者文档**（`/docs`）是一份可直接对接的集成指南：6 步接入流程、7 组端点的完整参数表、8 段可复制的 Node.js 原生代码示例（PKCE、授权、回调校验、令牌交换、JWKS 验签、userinfo、刷新、单点登出）、令牌/声明/scope/prompt 速查、12 类错误码与 8 条常见坑
+- **开发者文档**（`/docs`）是一份可直接对接的集成指南：6 步接入流程、7 组端点的完整参数表、8 段可复制的 Node.js 原生代码示例（PKCE、授权、回调校验、令牌交换、JWKS 验签、userinfo、刷新、单点登出）、令牌/声明/scope/prompt 速查、12 类错误码与 8 条常见坑；另含 **验证码服务接入章节**（创建验证器、challenge/verify、代理挑战、登录时二次校验、响应模式与限流）
 
 ### 完整协议与账户能力（四梯队）
 
@@ -127,9 +141,13 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **OAuth 协议**：RFC 7662 令牌自省、`client_credentials` 机器授权、JWKS 多密钥平滑轮换（旧公钥保留 24 小时验签）、`prompt=select_account` 账户选择页
 - **工程化**：通用滑动窗口限流中间件、审计 CSV 导出（`/account/audit/export`）、SQLite 存储后端示例、CORS 白名单中间件
 - **滑块验证码服务**：多租户验证器（每用户最多 5 个、一个验证器绑定一个客户端）、自定义图片 URL、IP 白/黑名单、容差/难度/有效期设置、Key Secret 轮换；公共 API `GET /captcha/challenge` 与 `POST /captcha/verify`；控制台 `/captcha/verifiers` 管理；图片放入 `public/captcha/` 即可替换
+- **服务端裁剪图片**：内置底图由服务端按随机缺口生成缺口遮罩与拼图块两张 PNG，响应只有图片与 `pieceY`，**不再下发缺口 X 坐标**；验证通过后才返回 `targetX` 供吸附动画（自定义图片 URL 自动回退兼容模式）。换图后运行 `python3 scripts/build-captcha-raw.py` 即可启用服务端裁剪
+- **二次验证（TOTP）**：账户中心可开启 / 关闭 / 重新生成恢复码；支持任意 TOTP 验证器（30 秒、SHA1、6 位、±1 时间窗），8 个一次性恢复码只存哈希；登录分两步：密码通过后进入 `/login/mfa`，输入动态码（或恢复码）才建立会话；连续失败 5 次要求重新登录
+- **主站登录保护**：同一 IP 连续登录失败 3 次后（`LOGIN_CAPTCHA_AFTER` 可调），后续登录必须先完成内置滑块验证码（服务端内部系统验证器，不暴露密钥）；登录验证码同样使用服务端裁剪图片
+- **限流**：除原有登录失败限流与令牌端点限流外，验证码接口（`/captcha/*`、`/login/captcha/*`，120 次/分钟/IP）与注册、找回密码、重置密码、邮箱验证、重发验证邮件（40 次/分钟/IP）均按 IP 限流
 - **验证器用量统计**：每次签发挑战、验证通过、验证失败与白名单免验证都会记录（保留 30 天）；列表页展示总览（验证器数量、累计签发、通过/失败、成功率），每个验证器有独立用量页（累计签发/通过/失败/通过率、今日次数、最近 7 天签发与通过趋势 SVG 图、最近 50 条明细）
 - **验证码交互与动效**：Cloudflare 风格触发卡片（30px 紧凑态，点击后转圈并轮换"检测浏览器环境 → 检查网络连接 → 准备安全验证"步骤），随后卡片放大展开为滑块拼图；验证通过后收起为绿色"验证通过"卡片；含展开动画、拼图拖起/吸附、接近缺口高亮、成功彩带与脉冲环、失败抖动、刷新旋转等（支持 `prefers-reduced-motion`）
-- **测试站点已接入验证码**：<https://test.tokenr.xyz/login> 的本地账号登录已启用滑块验证码；内置 10 张 320×160 风景图随机选用、拼图与缺口同高对齐；密钥由服务端从 `data/seed.json` 读取并通过 `/captcha/*` 代理，前端不接触 keySecret；测试环境可用 `CAPTCHA_DISABLED=1` 关闭
+- **测试站点已接入验证码**：<https://test.tokenr.xyz/login> 的本地账号登录已启用滑块验证码；内置 10 张 320×160 风景图随机选用、拼图与缺口同高对齐，缺口与拼图块由服务端裁剪生成；密钥由服务端从 `data/seed.json` 读取并通过 `/captcha/*` 代理，前端不接触 keySecret；测试环境可用 `CAPTCHA_DISABLED=1` 关闭
 - **文档与示例**：英文 README、贡献指南、安全策略、CHANGELOG、SPA（纯前端 PKCE）与 CLI 示例
 
 ## 快速开始
@@ -417,7 +435,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**143 项用例全部通过**（约 6 秒），覆盖八层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**154 项用例全部通过**（约 7 秒），覆盖十层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -426,7 +444,9 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/test-app.test.js`（3 项）：启动认证服务器 + 真实测试应用子进程（动态端口），验证主页登录入口、登录页双入口（本地账号密码 + Aurora ID）、本地登录成功/失败与控制台登录时间/退出、Aurora ID 同意→回调验签→控制台、SSO 免登录与单点登出
 - `test/console.test.js`（7 项）：控制台侧边栏在五个页面显示、导航高亮正确、概览统计与协议端点、安全活动时间线与会话、开发者文档、未登录跳转、首页/登录页不显示侧边栏
 - `test/tiers.test.js`（11 项）：四梯队新增能力（一次性令牌、密钥宽限期、DCR、防枚举、client_credentials、令牌自省、JWKS 轮换、限流、CORS、审计导出、SQLite 后端）
-- `test/captcha.test.js`（11 项）：滑块验证码服务（配额、单客户端绑定、图片 URL 校验、IP 黑白名单、挑战签发与一次性校验、密钥轮换、管理页、公共 API、前端静态资源、用量统计与用量页）
+- `test/captcha.test.js`（12 项）：滑块验证码服务（配额、单客户端绑定、图片 URL 校验、IP 黑白名单、挑战签发与一次性校验、密钥轮换、管理页、公共 API、前端静态资源、用量统计与用量页、服务端裁剪模式不返回坐标）
+- `test/mfa.test.js`（7 项）：TOTP 算法（RFC 6238 测试向量与 ±1 时间窗）、恢复码只存哈希且一次性、设置向导、两步验证登录、恢复码登录、关闭 / 重新生成恢复码需密码、连续失败 5 次锁定
+- `test/login-captcha.test.js`（3 项）：主站登录连续失败后出现验证码、验证通过才建立会话且挑战一次性、开发者文档验证码章节、敏感表单限流
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

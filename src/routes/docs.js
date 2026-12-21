@@ -179,6 +179,7 @@ export function registerDocsRoute(app, deps) {
         { id: 'endpoints', label: '端点详解' },
         { id: 'examples', label: '代码示例' },
         { id: 'tokens', label: '令牌与声明' },
+        { id: 'captcha', label: '验证码服务' },
         { id: 'errors', label: '错误码' },
         { id: 'pitfalls', label: '常见坑' },
       ],
@@ -312,6 +313,72 @@ export function registerDocsRoute(app, deps) {
         { name: 'consent', desc: '强制显示同意页' },
         { name: 'select_account', desc: '切换账户（与 login 共用重新认证路径）' },
       ],
+
+      captchaFlowSteps: [
+        { n: '1', title: '创建验证器', desc: '在控制台「验证码验证器」创建验证器并绑定一个客户端；保存 keyId 与 keySecret（secret 只显示一次）。' },
+        { n: '2', title: '获取挑战', desc: '服务端调用 GET /captcha/challenge，把返回的图片与参数交给前端滑块组件（不要暴露 keySecret）。' },
+        { n: '3', title: '用户拖动拼图', desc: '前端提交 id 与 answer 到 POST /captcha/verify 做预校验；成功后才返回 targetX（用于吸附动画）。' },
+        { n: '4', title: '登录时二次校验', desc: '表单提交时服务端再次调用 POST /captcha/verify 并带 purpose:"login" 一次性消费挑战，失败则拒绝登录。' },
+        { n: '5', title: '查看用量', desc: '签发 / 通过 / 失败 / 白名单免验证都会记录；在验证器的「用量」页查看通过率、7 天趋势与最近记录。' },
+      ],
+
+      captchaEndpoints: [
+        { method: 'GET', path: '/captcha/challenge', desc: '签发挑战：keyId、keySecret、clientId 作为查询参数；返回 id、图片与模式', auth: '验证器 keyId + keySecret' },
+        { method: 'POST', path: '/captcha/verify', desc: '校验滑块位置：JSON { keyId, keySecret, id, answer, purpose? }；返回 { ok, targetX? }', auth: '验证器 keyId + keySecret' },
+      ],
+
+      captchaErrors: [
+        { name: 'invalid_key', desc: '验证器凭证无效（keyId 不存在或 keySecret 错误，HTTP 400）' },
+        { name: 'disabled', desc: '验证器已停用' },
+        { name: 'client_mismatch', desc: '传入的 clientId 与该验证器绑定的客户端不一致' },
+        { name: 'ip_blacklisted', desc: '当前 IP 命中验证器黑名单，直接拒绝' },
+        { name: 'bypass', desc: '白名单 IP：challenge 返回 { bypass: true }，接入方可直接放行' },
+        { name: 'ok: false', desc: 'verify 返回校验失败（位置超出容差、挑战已过期/已使用或不存在）' },
+        { name: 'targetX', desc: '仅在 verify 成功时返回的缺口 X 坐标（原图 320 宽坐标系），用于前端吸附动画' },
+      ],
+
+      captchaSample: `// 服务端代理验证码：keyId / keySecret 只保存在服务端，不要下发到浏览器
+const CAPTCHA = {
+  issuer: 'https://sso.example.com',
+  keyId: 'cvk_xxxxxxxxxxxxxxxx',
+  keySecret: 'cvs_xxxxxxxxxxxxxxxx',
+  clientId: 'your-client-id',
+};
+
+// 1) 浏览器请求自家后端，由后端转发获取挑战
+app.get('/api/captcha/challenge', async (req, res) => {
+  const url = new URL('/captcha/challenge', CAPTCHA.issuer);
+  url.searchParams.set('keyId', CAPTCHA.keyId);
+  url.searchParams.set('keySecret', CAPTCHA.keySecret);
+  url.searchParams.set('clientId', CAPTCHA.clientId);
+  const upstream = await fetch(url);
+  res.status(upstream.status).json(await upstream.json());
+  // 返回：{ id, mode: 'image', imageUrl, holeImage, pieceImage, pieceY, ... }
+  // 注意：默认模式不包含缺口坐标 puzzleX/puzzleY
+});
+
+// 2) 前端使用滑块组件（引入 /assets/captcha.css 与 /assets/captcha.js）：
+//    <div class="captcha-box" data-captcha="1" data-endpoint="/api/captcha" data-state="idle">...</div>
+//    验证通过后 hidden 字段 captcha_id / captcha_answer 随表单提交。
+
+// 3) 登录提交时做一次性二次校验
+app.post('/login', async (req, res) => {
+  const { email, password, captcha_id, captcha_answer } = req.body;
+  const check = await fetch(CAPTCHA.issuer + '/captcha/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      keyId: CAPTCHA.keyId,
+      keySecret: CAPTCHA.keySecret,
+      id: captcha_id,
+      answer: captcha_answer,
+      purpose: 'login',
+    }),
+  });
+  const result = await check.json();
+  if (!result.ok) return res.status(400).send('安全验证失败，请重试');
+  // ...校验邮箱密码并建立你自己的会话
+});`,
 
       errorCodes: [
         { name: 'invalid_request', desc: '缺少或重复参数、格式错误', where: '授权 / 令牌端点' },

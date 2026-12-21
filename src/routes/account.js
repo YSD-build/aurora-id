@@ -51,6 +51,7 @@ export function registerAccountRoutes(app, deps) {
       consents,
       activities,
       notice: null,
+      mfaEnabled: Boolean(user.mfa?.enabled),
     });
   });
 

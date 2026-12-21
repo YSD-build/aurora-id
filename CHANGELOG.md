@@ -11,15 +11,25 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
-## [Unreleased]
+## [1.2.0] - 2026-12-22
 
 ### Added
 - 滑块验证码服务：多租户验证器（每用户 5 个、单客户端绑定）、自定义图片 URL、IP 白黑名单、容差/难度/TTL、Key Secret 轮换、公共 challenge/verify API、控制台管理页
 - 验证器用量统计：记录签发/通过/失败/白名单免验证事件（保留 30 天）；列表页总览 + 每个验证器用量页（累计、今日、通过率、最近 7 天 SVG 趋势图、最近 50 条明细）
 - 验证码前端：Cloudflare 风格触发卡片（点击后转圈做环境检测并轮换步骤文案），随后卡片放大展开为滑块拼图，验证通过后收起为绿色"验证通过"卡片；拼图与缺口同高对齐、细轨道 + 胶囊手柄；含展开/吸附/彩带/脉冲环/抖动等动效（支持 prefers-reduced-motion）；测试站点登录页启用
-- 验证码图片：内置 10 张 320×160 图（public/captcha/），挑战随机选用，缺口由服务端随机生成坐标、前端以拼图遮罩显示
+- 验证码图片：内置 10 张 320×160 图（public/captcha/），挑战随机选用
+- **服务端裁剪图片**：服务端按随机缺口生成缺口遮罩 PNG 与拼图块 PNG，挑战响应不再下发缺口 X 坐标；验证通过后才返回 targetX 供吸附动画；自定义图片 URL 回退兼容模式；新增 `scripts/build-captcha-raw.py` 与 `src/captcha/raw/`
+- **二次验证（TOTP）**：零依赖 TOTP（RFC 6238，30s/SHA1/6 位，±1 时间窗）与 8 个一次性恢复码（只存哈希）；`/account/mfa` 设置向导（密钥 / otpauth 链接 / 动态码确认）、关闭与重新生成恢复码需当前密码；登录新增 `/login/mfa` 两步验证页，失败 5 次锁定并要求重新登录
+- **主站登录自适应验证码**：同一 IP 连续登录失败 3 次后（`LOGIN_CAPTCHA_AFTER`）要求先完成内置系统验证器的滑块验证；新增 `/login/captcha/challenge` 与 `/login/captcha/verify`
+- **限流**：验证码接口（`/captcha/*`、`/login/captcha/*`）与注册、找回密码、重置密码、邮箱验证、重发验证邮件均按 IP 限流
+- **开发者文档**（`/docs`）新增「验证码服务（滑块拼图）」章节：接入流程、challenge/verify 端点、响应模式（image / legacy）与安全要点、前端组件用法、服务端代理 + 登录二次校验示例、错误与返回字段
 - 第三方许可：新增 THIRD_PARTY_NOTICES.md、third_party/AJ-Captcha/LICENSE 与 NOTICE.md
-- 测试：143 项（新增 11 项验证码测试）
+- 测试：154 项（验证码 12、两步验证 7、登录验证码 3 等）
+
+## [Unreleased]
+
+### Added
+- （待续）
 
 ## [1.0.0] - 2026-12-20
 

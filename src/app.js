@@ -3,7 +3,7 @@ import { createApp, createLogger, CSP_FORM_ACTION_REDIRECTS } from './framework/
 /** 这些页面的表单提交成功后会被 303/302 重定向到客户端已注册的外部回调地址，CSP 的 form-action 需要放行 http(s)。 */
 const FORM_REDIRECT_VIEWS = new Set(['login', 'register', 'consent']);
 /** 使用控制台侧边栏布局的页面。 */
-const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'account', 'activity', 'docs', 'verifiers', 'verifier-form', 'verifier-usage']);
+const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'account', 'activity', 'docs', 'verifiers', 'verifier-form', 'verifier-usage', 'mfa', 'mfa-setup', 'mfa-recovery']);
 
 /** 根据当前路径计算控制台侧边栏的导航高亮状态。 */
 function sidebarNav(path) {
@@ -24,6 +24,7 @@ import { SESSION_COOKIE, findSession, destroySession, clearSessionCookie } from 
 import { cleanupExpired } from './maintenance.js';
 import { registerPageRoutes } from './routes/pages.js';
 import { registerAccountRoutes } from './routes/account.js';
+import { registerMfaRoutes } from './routes/mfa.js';
 import { registerAppsRoutes } from './routes/apps.js';
 import { registerConsoleRoutes } from './routes/console.js';
 import { registerDocsRoute } from './routes/docs.js';
@@ -54,6 +55,9 @@ export function createAuroraApp(options = {}) {
   const logger = options.logger ?? createLogger({ service: 'aurora-id' }, { level: config.logLevel });
 
   const tokenRateLimit = createRateLimiter({ max: 120, windowMs: 60_000, keyFn: byIp, message: '请求过于频繁，请稍后再试' });
+  const captchaRateLimit = createRateLimiter({ max: 120, windowMs: 60_000, keyFn: byIp, message: '验证码请求过于频繁，请稍后再试' });
+  const authActionRateLimit = createRateLimiter({ max: 40, windowMs: 60_000, keyFn: byIp, message: '请求过于频繁，请稍后再试' });
+  const authActionPaths = new Set(['/register', '/forgot-password', '/reset-password', '/verify-email', '/account/email/verify-send']);
   const app = createApp({
     viewsDir: VIEWS_DIR,
     name: 'aurora-id',
@@ -72,11 +76,15 @@ export function createAuroraApp(options = {}) {
     app.use(createCors({ origins: config.corsOrigins }));
   }
 
-  // 令牌端点与动态注册的基础限流（按 IP）
+  // 按 IP 的基础限流：令牌端点、验证码服务、注册/找回密码等敏感表单
   app.use(async (ctx, next) => {
     if (ctx.path === '/oauth2/token' || ctx.path === '/oauth2/introspect' || ctx.path === '/oauth2/register') {
       return tokenRateLimit(ctx, next);
     }
+    if (ctx.path === '/captcha/challenge' || ctx.path === '/captcha/verify' || ctx.path === '/login/captcha/challenge' || ctx.path === '/login/captcha/verify') {
+      return captchaRateLimit(ctx, next);
+    }
+    if (authActionPaths.has(ctx.path)) return authActionRateLimit(ctx, next);
     await next();
   });
 
@@ -163,6 +171,7 @@ export function createAuroraApp(options = {}) {
   // ---------- 页面路由 ----------
   registerPageRoutes(app, deps);
   registerAccountRoutes(app, deps);
+  registerMfaRoutes(app, deps);
   registerAppsRoutes(app, deps);
   registerConsoleRoutes(app, deps);
   registerDocsRoute(app, deps);

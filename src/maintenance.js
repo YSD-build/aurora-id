@@ -15,5 +15,7 @@ export function cleanupExpired(store, now = Date.now()) {
   // 验证码用量明细保留 30 天
   removed.captchaUsages = store.removeWhere('captchaUsages', (item) => Date.parse(item.at) + 30 * 24 * 3600 * 1000 <= now);
   removed.captchaChallenges = store.removeWhere('captchaChallenges', (item) => Date.parse(item.expiresAt) <= now);
+  removed.mfaSetups = store.removeWhere('mfaSetups', (item) => Date.parse(item.expiresAt) <= now);
+  removed.mfaLogins = store.removeWhere('mfaLogins', (item) => Date.parse(item.expiresAt) <= now);
   return removed;
 }

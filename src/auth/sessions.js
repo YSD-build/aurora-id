@@ -2,6 +2,29 @@ import { randomToken } from '../crypto/tokens.js';
 
 export const SESSION_COOKIE = 'aurora_session';
 export const CSRF_COOKIE = 'aurora_csrf';
+/** 两步验证（MFA）待完成登录的短期 Cookie。 */
+export const MFA_COOKIE = 'aurora_mfa';
+export const MFA_PENDING_TTL_SECONDS = 5 * 60;
+
+export function setMfaCookie(ctx, pendingId, config) {
+  ctx.cookies.set(MFA_COOKIE, pendingId, {
+    maxAge: MFA_PENDING_TTL_SECONDS,
+    httpOnly: true,
+    sameSite: 'Lax',
+    secure: config.cookieSecure,
+    path: '/',
+  });
+}
+
+export function clearMfaCookie(ctx, config) {
+  ctx.cookies.set(MFA_COOKIE, '', {
+    maxAge: 0,
+    httpOnly: true,
+    sameSite: 'Lax',
+    secure: config.cookieSecure,
+    path: '/',
+  });
+}
 
 export class SessionError extends Error {
   constructor(code, message) {

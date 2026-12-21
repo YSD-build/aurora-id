@@ -36,6 +36,8 @@ export function loadConfig(env = process.env, overrides = {}) {
   const publicTestAppUrl = String(overrides.publicTestAppUrl ?? env.PUBLIC_TEST_APP_URL ?? 'http://localhost:4200').replace(/\/+$/, '');
   const loginMaxFailures = toInt(overrides.loginMaxFailures ?? env.LOGIN_MAX_FAILURES, 15);
   const loginWindowSeconds = toInt(overrides.loginWindowSeconds ?? env.LOGIN_WINDOW_SECONDS, 600);
+  // 同一 IP 登录失败达到该次数后，后续登录需先完成滑块安全验证（<=0 关闭）
+  const loginCaptchaAfter = toInt(overrides.loginCaptchaAfter ?? env.LOGIN_CAPTCHA_AFTER, 3);
   // CORS 白名单（逗号分隔 Origin）；为空则不启用 CORS 中间件
   const corsOrigins = overrides.corsOrigins ?? String(env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   // 客户端密钥轮换宽限期（秒）
@@ -62,6 +64,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     publicTestAppUrl,
     loginMaxFailures,
     loginWindowSeconds,
+    loginCaptchaAfter,
     corsOrigins,
     secretGraceSeconds,
     author,

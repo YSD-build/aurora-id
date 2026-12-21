@@ -95,6 +95,50 @@
     </div>
   </section>
 
+  <!-- 验证码服务 -->
+  <section class="card docs-section" id="captcha">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/><path d="M7 12h2M15 12h2"/></svg></span><h2 class="card-title">验证码服务（滑块拼图）</h2></div>
+    <div class="card-body">
+      <p class="docs-tip">Aurora ID 同时提供多租户滑块验证码服务：在控制台 <a href="/captcha/verifiers">验证码验证器</a> 创建验证器（keyId / keySecret，每个验证器绑定一个客户端），即可在自家登录、注册、评论等表单中接入。</p>
+
+      <h3 class="docs-h3">接入流程</h3>
+      <ol class="flow-steps">
+        {{#each captchaFlowSteps}}<li class="flow-step"><span class="flow-num">{{n}}</span><div><h3>{{title}}</h3><p>{{desc}}</p></div></li>{{/each}}
+      </ol>
+
+      <h3 class="docs-h3">端点</h3>
+      <table class="docs-table"><thead><tr><th>方法</th><th>路径</th><th>说明</th><th>认证</th></tr></thead><tbody>
+        {{#each captchaEndpoints}}<tr><td><span class="endpoint-method">{{method}}</span></td><td><code>{{path}}</code></td><td>{{desc}}</td><td>{{auth}}</td></tr>{{/each}}
+      </tbody></table>
+
+      <h3 class="docs-h3">响应模式与安全要点</h3>
+      <ul class="pitfall-list">
+        <li><strong>mode=image（默认，推荐）</strong><span>内置 10 张底图由服务端裁剪：响应返回 <code>holeImage</code>、<code>pieceImage</code> 两张 PNG（data URL）以及 <code>pieceY</code>，<strong>不包含</strong>缺口 X 坐标；前端只负责拖动与提交，缺口位置不会出现在接口响应里。</span></li>
+        <li><strong>mode=legacy（自定义图片 URL）</strong><span>验证器配置了外部图片 URL 时无法读取像素，会回退到兼容模式，返回 <code>puzzleX/puzzleY</code> 供前端遮罩渲染。如需服务端裁剪，请把图片（320×160）放入 <code>public/captcha/</code> 并运行 <code>python3 scripts/build-captcha-raw.py</code>，验证器图片留空即可。</span></li>
+        <li><strong>白名单 / 黑名单</strong><span>白名单 IP 调用 challenge 返回 <code>{ bypass: true }</code>，接入方可直接放行；黑名单 IP 返回 <code>ip_blacklisted</code> 直接拒绝。</span></li>
+        <li><strong>预校验与一次性消费</strong><span>前端的 <code>verify</code> 只是预校验；登录提交时带 <code>purpose: "login"</code> 才会真正消费挑战。重复提交同一个挑战会失败；<code>targetX</code> 仅在验证通过后返回，用于前端吸附动画。</span></li>
+        <li><strong>速率限制</strong><span>验证码接口按 IP 限流（60 秒内约 120 次）；生产环境建议再按客户端或业务维度加限流。</span></li>
+      </ul>
+
+      <h3 class="docs-h3">前端组件</h3>
+      <p class="docs-tip">引入 <code>/assets/captcha.css</code> 与 <code>/assets/captcha.js</code>，在表单中放入容器 <code>&lt;div class="captcha-box" data-captcha="1" data-endpoint="/captcha" data-state="idle"&gt;…&lt;/div&gt;</code>（完整结构可复制测试应用登录页）。验证通过后组件会把 <code>captcha_id</code>、<code>captcha_answer</code> 写入隐藏字段，随表单提交即可。</p>
+
+      <h3 class="docs-h3">服务端接入示例</h3>
+      <details class="docs-sample" open>
+        <summary>服务端代理挑战 + 登录时二次校验（Node.js 原生 fetch）</summary>
+        <pre class="code-block"><code>{{captchaSample}}</code></pre>
+      </details>
+
+      <h3 class="docs-h3">错误与返回字段</h3>
+      <table class="docs-table"><thead><tr><th>错误 / 字段</th><th>说明</th></tr></thead><tbody>
+        {{#each captchaErrors}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+
+      <h3 class="docs-h3">用量统计</h3>
+      <p class="docs-tip">每次签发挑战、验证通过、验证失败与白名单免验证都会记录用量（明细保留 30 天）。在控制台 <a href="/captcha/verifiers">验证器列表</a> 查看总览，进入单个验证器的「用量」页查看通过率、最近 7 天趋势图与最近 50 条记录。</p>
+    </div>
+  </section>
+
   <!-- 错误码 -->
   <section class="card docs-section" id="errors">
     <div class="card-head"><span class="card-icon card-icon-warn" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v4M12 17h.01"/></svg></span><h2 class="card-title">错误码</h2></div>

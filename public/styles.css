@@ -3252,3 +3252,45 @@ button {
   .usage-stats { grid-template-columns: minmax(0, 1fr); }
   .usage-head-actions { width: 100%; }
 }
+
+
+/* ==========================================================================
+   二次验证（TOTP）设置与登录页
+   ========================================================================== */
+.mfa-cancel-form { margin-top: 14px; }
+.mfa-form { margin: 0 0 18px; }
+.mfa-form:last-child { margin-bottom: 0; }
+.mfa-form .field-label { display: block; margin-bottom: 8px; }
+.mfa-inline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.mfa-inline .input { flex: 1; min-width: 180px; }
+.mfa-inline .btn { flex: none; }
+.mfa-actions { display: flex; flex-direction: column; gap: 18px; margin-top: 14px; }
+.mfa-secret-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+.mfa-secret-box code { font-family: var(--font-mono); font-size: 15px; letter-spacing: 1.5px; color: var(--text); word-break: break-all; }
+.mfa-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 6px 0 16px; }
+.mfa-codes code {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 1.5px;
+  text-align: center;
+  padding: 11px 8px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+@media (max-width: 640px) {
+  .mfa-codes { grid-template-columns: minmax(0, 1fr); }
+}
+
+.captcha-required-hint { margin: 0 0 8px; font-size: 13px; color: var(--text-secondary); }

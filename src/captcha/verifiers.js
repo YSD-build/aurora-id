@@ -127,3 +127,26 @@ export function ipStatus(verifier, ip) {
   if ((s.whitelistIPs ?? []).some((rule) => ipMatches(ip, rule))) return 'whitelist';
   return 'normal';
 }
+
+/** 主站登录专用系统验证器的 keyId（不占用用户配额，也不在用户控制台展示）。 */
+export const SYSTEM_VERIFIER_KEY_ID = 'cvk_aurora_login';
+
+/**
+ * 确保主站登录验证码的系统验证器存在并返回。
+ * 该验证器固定绑定到内部客户端 aurora-id-login，不暴露 keySecret（服务端内部调用）。
+ */
+export function ensureLoginVerifier(store) {
+  let verifier = store.findOne('captchaVerifiers', (item) => item.keyId === SYSTEM_VERIFIER_KEY_ID);
+  if (verifier) return verifier;
+  verifier = store.insert('captchaVerifiers', {
+    keyId: SYSTEM_VERIFIER_KEY_ID,
+    keySecretHash: null,
+    ownerUserId: 'system',
+    clientId: 'aurora-id-login',
+    name: 'Aurora ID 登录安全验证',
+    imageUrl: '',
+    system: true,
+    settings: normalizeSettings({ tolerance: 10, ttlSeconds: 300, difficulty: 2, whitelistIPs: [], blacklistIPs: [], requireHttpsImage: true, enabled: true }),
+  });
+  return verifier;
+}

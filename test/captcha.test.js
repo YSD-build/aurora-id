@@ -221,4 +221,31 @@ describe('滑块验证码服务（多租户验证器）', () => {
     const forbidden = await fetch(state.base + '/captcha/verifiers/' + verifier.id + '/usage', { headers: { cookie: 'aurora_session=' + otherSession.sessionId } });
     assert.equal(forbidden.status, 404);
   });
+
+  test('服务端裁剪模式：不返回缺口坐标，验证成功后才返回 targetX', async () => {
+    const { client: c, user: cu } = await client('IMGMODE');
+    const { verifier, keySecret } = createVerifier(state.store, { ownerUserId: cu.id, clientId: c.clientId, name: 'ImageMode' });
+    const chRes = await fetch(state.base + '/captcha/challenge?keyId=' + encodeURIComponent(verifier.keyId) + '&keySecret=' + encodeURIComponent(keySecret) + '&clientId=' + encodeURIComponent(c.clientId));
+    const ch = await chRes.json();
+    assert.equal(ch.mode, 'image');
+    assert.equal(ch.puzzleX, undefined, '响应不应包含缺口 X 坐标');
+    assert.equal(ch.puzzleY, undefined, '响应不应包含缺口 Y 坐标');
+    assert.equal(ch.tolerance, undefined);
+    assert.ok(ch.holeImage.startsWith('data:image/png;base64,'), '应返回缺口遮罩图片');
+    assert.ok(ch.pieceImage.startsWith('data:image/png;base64,'), '应返回拼图块图片');
+    assert.equal(typeof ch.pieceY, 'number');
+    const secret = captchaAnswer(state.store, ch.id);
+    const bad = await (await fetch(state.base + '/captcha/verify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keyId: verifier.keyId, keySecret, id: ch.id, answer: -999 }),
+    })).json();
+    assert.equal(bad.ok, false);
+    assert.equal(bad.targetX, undefined, '失败时不应返回坐标');
+    const good = await (await fetch(state.base + '/captcha/verify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keyId: verifier.keyId, keySecret, id: ch.id, answer: secret.x }),
+    })).json();
+    assert.equal(good.ok, true);
+    assert.equal(good.targetX, secret.x, '验证成功后可返回吸附目标坐标');
+  });
 });

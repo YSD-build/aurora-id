@@ -62,6 +62,8 @@ AURORA_ISSUER=http://localhost:4000 npm run demo:test-app   # 终端 2：http://
 3. 检测完成后卡片放大展开为滑块拼图：拖动滑块把左侧拼图块嵌入右侧缺口（拼图与缺口处于同一水平高度）
 4. 验证通过后显示成功提示与彩带，卡片收起为「✓ 验证通过」；失败会抖动、变红并自动换一张
 
+缺口遮罩与拼图块由服务端裁剪生成（响应只含图片与 `pieceY`，不含缺口坐标）；验证通过后才返回 `targetX` 用于吸附动画。
+
 组件外观参考 [AJ-Captcha](https://github.com/anji-plus/captcha)（Apache-2.0）与 CaptchaLa 演示的“空间对位”滑块设计，以原生 JS/CSS 重写并增加克制的动效（支持系统“减弱动态效果”）。样式在 `public/captcha.css`，脚本在 `public/captcha.js`，归属与修改说明见根目录 `third_party/AJ-Captcha/` 与 `THIRD_PARTY_NOTICES.md`。把图片放到主项目 `public/captcha/` 后，测试站点会自动使用。
 
 每次签发与验证都会计入验证器用量，可在认证中心控制台 `/captcha/verifiers` 查看总览，或进入 `/captcha/verifiers/<id>/usage` 查看 7 天趋势与最近记录。

@@ -2,11 +2,19 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomToken } from '../crypto/tokens.js';
-import { findVerifierByKeyId, verifyKeySecret, ipStatus } from './verifiers.js';
+import { findVerifierByKeyId, verifyKeySecret, ipStatus, ensureLoginVerifier } from './verifiers.js';
 import { recordCaptchaUsage } from './usage.js';
+import {
+  CAPTCHA_WIDTH,
+  CAPTCHA_HEIGHT,
+  PIECE_SIZE,
+  loadRawForImage,
+  randomPiecePosition,
+  renderCaptchaImages,
+  toDataUrl,
+} from './image.js';
 
-export const CAPTCHA_WIDTH = 320;
-export const CAPTCHA_HEIGHT = 160;
+export { CAPTCHA_WIDTH, CAPTCHA_HEIGHT } from './image.js';
 export const SLIDER_WIDTH = 56;
 
 function imageDir(options = {}) {
@@ -22,20 +30,11 @@ export function listImages(options = {}) {
 }
 
 /**
- * 签发挑战（公共服务）：校验 keyId/keySecret，按验证器配置生成缺口与图片。
- * 缺口坐标只存服务端；白名单 IP 直接返回 bypass；黑名单返回拒绝。
+ * 生成挑战记录与响应：
+ *  - 内置底图（有 raw 像素数据）：服务端裁剪出带缺口的遮罩图与拼图块，响应【不包含】缺口坐标（mode=image）；
+ *  - 自定义图片 URL / 缺少 raw：回退兼容模式（mode=legacy），返回 puzzleX/puzzleY 供前端遮罩渲染。
  */
-export function issueCaptcha(store, input = {}, options = {}) {
-  const { keyId, keySecret, clientId } = input;
-  const verifier = findVerifierByKeyId(store, keyId);
-  if (!verifier || !verifyKeySecret(verifier, keySecret)) {
-    throw Object.assign(new Error('验证器凭证无效'), { code: 'invalid_key' });
-  }
-  if (!verifier.settings?.enabled) throw Object.assign(new Error('验证器已停用'), { code: 'disabled' });
-  if (clientId && verifier.clientId !== clientId) {
-    throw Object.assign(new Error('验证器绑定的客户端不匹配'), { code: 'client_mismatch' });
-  }
-
+function createChallenge(store, verifier, input = {}, options = {}) {
   const ip = input.ip ?? '';
   const status = ipStatus(verifier, ip);
   if (status === 'blacklist') throw Object.assign(new Error('IP 已被禁止访问'), { code: 'ip_blacklisted' });
@@ -47,10 +46,7 @@ export function issueCaptcha(store, input = {}, options = {}) {
   const settings = verifier.settings ?? {};
   const ttl = settings.ttlSeconds ?? 300;
   const difficulty = settings.difficulty ?? 3;
-  // 难度越高，缺口可选范围越窄、位置越靠边
-  const margin = 40 + difficulty * 8;
-  const x = margin + crypto.randomInt(Math.max(20, CAPTCHA_WIDTH - SLIDER_WIDTH - margin * 2));
-  const y = 20 + crypto.randomInt(Math.max(10, CAPTCHA_HEIGHT - 80));
+  const tolerance = settings.tolerance ?? 8;
   const id = randomToken(24);
 
   const images = listImages(options);
@@ -58,56 +54,99 @@ export function issueCaptcha(store, input = {}, options = {}) {
   if (!imageUrl && images.length > 0) imageUrl = '/assets/captcha/' + images[crypto.randomInt(images.length)];
   if (!imageUrl) imageUrl = '/assets/captcha-placeholder.svg';
 
+  let mode;
+  let x;
+  let y;
+  let response;
+
+  if (!verifier.imageUrl) {
+    const raw = loadRawForImage(imageUrl);
+    if (raw) {
+      mode = 'image';
+      ({ x, y } = randomPiecePosition(difficulty));
+      const { holePng, piecePng } = renderCaptchaImages(raw, x, y);
+      response = {
+        bypass: false,
+        id,
+        imageUrl,
+        mode,
+        width: CAPTCHA_WIDTH,
+        height: CAPTCHA_HEIGHT,
+        sliderWidth: SLIDER_WIDTH,
+        pieceY: y,
+        pieceWidth: PIECE_SIZE,
+        pieceHeight: PIECE_SIZE,
+        holeImage: toDataUrl(holePng),
+        pieceImage: toDataUrl(piecePng),
+      };
+    }
+  }
+
+  if (!mode) {
+    mode = 'legacy';
+    const margin = 40 + difficulty * 8;
+    x = margin + crypto.randomInt(Math.max(20, CAPTCHA_WIDTH - SLIDER_WIDTH - margin * 2));
+    y = 20 + crypto.randomInt(Math.max(10, CAPTCHA_HEIGHT - 80));
+    response = {
+      bypass: false,
+      id,
+      imageUrl,
+      mode,
+      width: CAPTCHA_WIDTH,
+      height: CAPTCHA_HEIGHT,
+      sliderWidth: SLIDER_WIDTH,
+      puzzleX: x,
+      puzzleY: y,
+      tolerance,
+    };
+  }
+
   store.insert('captchaChallenges', {
     id,
     verifierId: verifier.id,
     imageUrl,
+    mode,
     x,
     y,
-    tolerance: settings.tolerance ?? 8,
+    tolerance,
     expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
     usedAt: null,
   });
   recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip, type: 'issue', challengeId: id });
-  return {
-    bypass: false,
-    id,
-    imageUrl,
-    width: CAPTCHA_WIDTH,
-    height: CAPTCHA_HEIGHT,
-    sliderWidth: SLIDER_WIDTH,
-    puzzleX: x,
-    puzzleY: y,
-    tolerance: settings.tolerance ?? 8,
-  };
+  return response;
 }
 
-/** 校验挑战：按验证器容差比对位置；一次性消费。 */
-export function verifyCaptcha(store, input = {}) {
-  const { id, answer, keyId, keySecret, ip } = input;
+/**
+ * 签发挑战（公共服务）：校验 keyId/keySecret，按验证器配置生成缺口与图片。
+ */
+export function issueCaptcha(store, input = {}, options = {}) {
+  const { keyId, keySecret, clientId } = input;
   const verifier = findVerifierByKeyId(store, keyId);
-  if (!verifier || !verifyKeySecret(verifier, keySecret)) return false;
-  const usage = (type) => recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip: ip ?? null, type, challengeId: id ?? null });
-  const record = store.get('captchaChallenges', id);
-  if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) { usage('fail'); return false; }
-  if (record.verifierId !== verifier.id) { usage('fail'); return false; }
-  const value = Number(answer);
-  if (!Number.isFinite(value)) { usage('fail'); return false; }
-  const ok = Math.abs(value - record.x) <= (record.tolerance ?? 8);
-  if (ok) {
-    store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
-    usage('pass');
-  } else {
-    usage('fail');
+  if (!verifier || !verifyKeySecret(verifier, keySecret)) {
+    throw Object.assign(new Error('验证器凭证无效'), { code: 'invalid_key' });
   }
-  return ok;
+  if (!verifier.settings?.enabled) throw Object.assign(new Error('验证器已停用'), { code: 'disabled' });
+  if (clientId && verifier.clientId !== clientId) {
+    throw Object.assign(new Error('验证器绑定的客户端不匹配'), { code: 'client_mismatch' });
+  }
+  return createChallenge(store, verifier, input, options);
 }
 
-/** 登录提交时的一次性消费：接受前端已预校验的挑战，标记 usedAt。 */
-export function verifyCaptchaForLogin(store, input = {}) {
-  const { id, answer, keyId, keySecret, ip } = input;
-  const verifier = findVerifierByKeyId(store, keyId);
-  if (!verifier || !verifyKeySecret(verifier, keySecret)) return false;
+/** 主站登录内置验证码：使用系统验证器，不暴露 keySecret。 */
+export function issueSystemCaptcha(store, input = {}, options = {}) {
+  const verifier = ensureLoginVerifier(store);
+  if (!verifier.settings?.enabled) throw Object.assign(new Error('登录验证码已停用'), { code: 'disabled' });
+  return createChallenge(store, verifier, input, options);
+}
+
+function findAuthVerifier(store, input) {
+  const verifier = findVerifierByKeyId(store, input.keyId);
+  if (!verifier || !verifyKeySecret(verifier, input.keySecret)) return null;
+  return verifier;
+}
+
+function verifyAgainst(store, verifier, input = {}, consume = false) {
+  const { id, answer, ip } = input;
   const usage = (type) => recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip: ip ?? null, type, challengeId: id ?? null });
   const record = store.get('captchaChallenges', id);
   if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) { usage('fail'); return false; }
@@ -116,12 +155,37 @@ export function verifyCaptchaForLogin(store, input = {}) {
     const value = Number(answer);
     if (!Number.isFinite(value) || Math.abs(value - record.x) > (record.tolerance ?? 8)) { usage('fail'); return false; }
     usage('pass');
+    if (!consume) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
   }
-  store.update('captchaChallenges', record.id, { usedAt: new Date().toISOString() });
+  if (consume) store.update('captchaChallenges', record.id, { usedAt: new Date().toISOString() });
   return true;
 }
 
-/** 服务端取缺口坐标（仅内部使用）。 */
+/** 前端预校验（不解锁挑战，供随后的登录提交一次性消费）。 */
+export function verifyCaptcha(store, input = {}) {
+  const verifier = findAuthVerifier(store, input);
+  if (!verifier) return false;
+  return verifyAgainst(store, verifier, input, false);
+}
+
+/** 登录提交时的一次性消费：接受前端已预校验的挑战，标记 usedAt。 */
+export function verifyCaptchaForLogin(store, input = {}) {
+  const verifier = findAuthVerifier(store, input);
+  if (!verifier) return false;
+  return verifyAgainst(store, verifier, input, true);
+}
+
+/** 主站登录验证码：前端预校验。 */
+export function verifySystemCaptcha(store, input = {}) {
+  return verifyAgainst(store, ensureLoginVerifier(store), input, false);
+}
+
+/** 主站登录验证码：登录提交时一次性消费。 */
+export function verifySystemCaptchaForLogin(store, input = {}) {
+  return verifyAgainst(store, ensureLoginVerifier(store), input, true);
+}
+
+/** 服务端取缺口坐标（仅内部使用，不返回前端）。 */
 export function captchaAnswer(store, id) {
   const record = store.get('captchaChallenges', id);
   return record ? { x: record.x, y: record.y, imageUrl: record.imageUrl } : null;

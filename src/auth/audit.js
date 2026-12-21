@@ -28,6 +28,13 @@ export const AUDIT_LABELS = {
   'captcha.verifier_updated': '更新验证码验证器',
   'captcha.key_rotated': '轮换验证码密钥',
   'captcha.verifier_deleted': '删除验证码验证器',
+  'account.mfa_setup_started': '开始设置二次验证',
+  'account.mfa_enabled': '启用二次验证',
+  'account.mfa_disabled': '关闭二次验证',
+  'account.mfa_recovery_regenerated': '重新生成恢复码',
+  'user.mfa_challenge': '要求两步验证',
+  'user.mfa_verified': '两步验证通过',
+  'user.mfa_failed': '两步验证失败',
 };
 
 export function recordAudit(store, entry) {

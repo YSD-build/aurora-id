@@ -40,6 +40,24 @@
     </aside>
 
     <div class="stack">
+      <section class="card" aria-labelledby="mfa-title">
+        <div class="card-head">
+          <span class="card-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/>
+              <path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/>
+              <path d="M12 14.2v2.2"/>
+            </svg>
+          </span>
+          <h2 class="card-title" id="mfa-title">二次验证（TOTP）</h2>
+          {{#if mfaEnabled}}<span class="badge badge-success">已开启</span>{{else}}<span class="badge badge-muted">未开启</span>{{/if}}
+        </div>
+        <div class="card-body">
+          <p class="muted">{{#if mfaEnabled}}登录时需要验证器应用生成的 6 位动态码（或一次性恢复码）。{{else}}开启后，登录 Aurora ID 需额外输入验证器应用生成的 6 位动态码，即使密码泄露也能保护账户。{{/if}}</p>
+          <p><a class="btn btn-ghost btn-sm" href="/account/mfa">{{#if mfaEnabled}}管理二次验证{{else}}开启二次验证{{/if}}</a></p>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="consents-title">
         <div class="card-head">
           <span class="card-icon" aria-hidden="true">

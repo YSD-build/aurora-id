@@ -31,14 +31,21 @@ export function registerCaptchaRoutes(app, deps) {
       body = await ctx.body();
     }
     const verifyFn = body.purpose === 'login' ? verifyCaptchaForLogin : verifyCaptcha;
+    const captchaId = String(body.id ?? '');
     const ok = verifyFn(store, {
       keyId: String(body.keyId ?? ''),
       keySecret: String(body.keySecret ?? ''),
-      id: String(body.id ?? ''),
+      id: captchaId,
       answer: body.answer,
       ip: ctx.ip,
     });
+    // 仅在验证通过后返回缺口坐标（供前端做吸附动画）；失败时绝不返回
+    let targetX;
+    if (ok) {
+      const record = store.get('captchaChallenges', captchaId);
+      if (record) targetX = record.x;
+    }
     ctx.set('Cache-Control', 'no-store');
-    return ctx.json({ ok }, 200);
+    return ctx.json(ok ? { ok: true, targetX } : { ok: false }, 200);
   });
 }

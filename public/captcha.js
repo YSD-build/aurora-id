@@ -14,7 +14,7 @@
 
   var PIECE_PATH = 'M 0 6 L 16 6 C 16 0 40 0 40 6 L 56 6 L 56 20 C 50 20 50 44 56 44 L 56 56 L 0 56 L 0 44 C 6 44 6 20 0 20 Z';
   var PIECE_SIZE = 56;
-  var PIECE_SCALE = 0.78;
+  var PIECE_SCALE = 1;
   var SLIDER_WIDTH = 56;
   var ARROW_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var CHECK_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-draw d="M5 12.5l4.2 4.2L19 7"/></svg>';
@@ -64,6 +64,7 @@
     var image = root.querySelector('[data-captcha-image]');
     var stage = root.querySelector('[data-captcha-stage]');
     var maskEl = root.querySelector('[data-captcha-mask]');
+    var holeImg = root.querySelector('[data-captcha-hole-image]');
     var piece = root.querySelector('[data-captcha-piece]');
     var pieceInner = root.querySelector('[data-captcha-piece-inner]');
     var slider = root.querySelector('[data-captcha-slider]');
@@ -124,12 +125,8 @@
       piece.style.width = PIECE_SIZE + 'px';
       piece.style.height = PIECE_SIZE + 'px';
       piece.style.transform = 'scale(' + (PIECE_SCALE * scale) + ')';
-      piece.style.top = ((challenge.puzzleY || 0) * scale) + 'px';
+      piece.style.top = ((challenge.mode === 'image' ? challenge.pieceY : challenge.puzzleY) || 0) * scale + 'px';
       piece.style.left = currentX + 'px';
-      if (pieceInner) {
-        pieceInner.style.backgroundImage = 'url("' + challenge.imageUrl + '")';
-        pieceInner.style.backgroundPosition = '-' + (challenge.puzzleX || 0) + 'px -' + (challenge.puzzleY || 0) + 'px';
-      }
     }
 
     /** 保持“原图坐标”不变，按当前舞台宽度重新布局（展开动画/窗口缩放后调用）。 */
@@ -163,9 +160,33 @@
     function render() {
       if (!challenge) return;
       currentX = 0;
-      applyLayout();
       if (image) image.src = challenge.imageUrl;
-      if (maskEl) maskEl.innerHTML = svgMask(challenge.puzzleX || 0, challenge.puzzleY || 0, challenge.width || 320, challenge.height || 160);
+      if (challenge.mode === 'image') {
+        // 服务端裁剪模式：缺口遮罩与拼图块均为图片，前端不持有缺口坐标
+        root.classList.add('is-image-mode');
+        if (maskEl) maskEl.innerHTML = '';
+        if (holeImg) { holeImg.src = challenge.holeImage; holeImg.hidden = false; }
+        if (pieceInner) {
+          pieceInner.style.clipPath = 'none';
+          pieceInner.style.webkitClipPath = 'none';
+          pieceInner.style.backgroundImage = 'url("' + challenge.pieceImage + '")';
+          pieceInner.style.backgroundSize = '100% 100%';
+          pieceInner.style.backgroundPosition = '0 0';
+        }
+      } else {
+        // 兼容模式（自定义图片 URL 等）：前端遮罩 + 坐标渲染
+        root.classList.remove('is-image-mode');
+        if (holeImg) { holeImg.hidden = true; holeImg.removeAttribute('src'); }
+        if (maskEl) maskEl.innerHTML = svgMask(challenge.puzzleX || 0, challenge.puzzleY || 0, challenge.width || 320, challenge.height || 160);
+        if (pieceInner) {
+          pieceInner.style.clipPath = '';
+          pieceInner.style.webkitClipPath = '';
+          pieceInner.style.backgroundImage = 'url("' + challenge.imageUrl + '")';
+          pieceInner.style.backgroundSize = (challenge.width || 320) + 'px ' + (challenge.height || 160) + 'px';
+          pieceInner.style.backgroundPosition = '-' + (challenge.puzzleX || 0) + 'px -' + (challenge.puzzleY || 0) + 'px';
+        }
+      }
+      applyLayout();
       if (idInput) idInput.value = challenge.id;
       if (answerInput) answerInput.value = '';
       setStatus('向右拖动滑块完成拼图');
@@ -278,8 +299,12 @@
       slider.style.left = currentX + 'px';
       if (fill) fill.style.width = Math.min(stageWidth(), currentX + SLIDER_WIDTH / 2) + 'px';
       slider.setAttribute('aria-valuenow', String(Math.round(currentX / Math.max(1, limit) * 100)));
-      var near = Math.abs(currentX / scale - (challenge.puzzleX || 0)) <= (challenge.tolerance || 8);
-      root.classList.toggle('is-near', near && currentX > 4);
+      if (challenge.mode === 'legacy' && challenge.puzzleX != null) {
+        var near = Math.abs(currentX / scale - challenge.puzzleX) <= (challenge.tolerance || 8);
+        root.classList.toggle('is-near', near && currentX > 4);
+      } else {
+        root.classList.remove('is-near');
+      }
     }
 
     function fail(message) {
@@ -315,11 +340,12 @@
       }
     }
 
-    function onVerified(elapsedText) {
+    function onVerified(elapsedText, targetX) {
       verified = true;
       root.classList.remove('is-verifying');
       root.classList.add('is-success');
-      var targetLeft = (challenge.puzzleX || 0) * scale;
+      var originX = targetX != null ? targetX : (challenge.puzzleX || 0);
+      var targetLeft = originX * scale;
       piece.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1)';
       piece.style.left = targetLeft + 'px';
       slider.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1)';
@@ -365,7 +391,7 @@
       }).then(function (res) {
         return res.json().catch(function () { return {}; });
       }).then(function (data) {
-        if (data && data.ok) onVerified(elapsedText);
+        if (data && data.ok) onVerified(elapsedText, data.targetX);
         else fail('验证失败，请重试');
       }).catch(function () {
         fail('验证服务不可用，请重试');

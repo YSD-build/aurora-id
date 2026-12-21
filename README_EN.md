@@ -21,6 +21,10 @@ Aurora ID is a **zero-dependency**, **self-built Web framework** (Aurora Web Kit
 - RP-initiated logout, prompt values (none/login/consent/select_account)
 - RFC 7591 dynamic client registration
 
+### Two-factor authentication & login protection
+- TOTP two-factor authentication (RFC 6238, 30s/SHA1/6 digits) with 8 one-time recovery codes (hashed), enable/disable wizard at `/account/mfa`, two-step login at `/login/mfa`
+- Adaptive slider captcha on the main login after 3 failed attempts per IP; rate limits on captcha endpoints and registration / password-reset / email-verification forms
+
 ### Developer console
 - Sidebar navigation: Overview, My Apps, Account, Security Activity, Developer Docs
 - Create/edit/delete OAuth clients, one-time client secret display, secret rotation grace period

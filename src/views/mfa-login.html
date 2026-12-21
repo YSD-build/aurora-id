@@ -1,0 +1,45 @@
+<div class="auth-shell">
+  <section class="auth-card" aria-labelledby="mfa-title">
+    <div class="auth-brand">
+      {{> logo}}
+      <span class="auth-brand-name">Aurora ID</span>
+    </div>
+
+    <span class="badge account-badge">两步验证</span>
+    <h1 class="auth-title" id="mfa-title">输入验证码</h1>
+    <p class="auth-subtitle">请输入验证器应用为 <strong>{{email}}</strong> 生成的 6 位动态码；也可以使用一个未使用过的恢复码。</p>
+
+    {{#if error}}
+    <div class="alert alert-error" role="alert">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 7.5v5.2"/>
+        <path d="M12 16.2v.2"/>
+      </svg>
+      <div class="alert-body">{{error}}</div>
+    </div>
+    {{/if}}
+
+    <form class="auth-form" method="post" action="/login/mfa">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <div class="form-field">
+        <label class="field-label" for="mfa-code">6 位动态码或恢复码</label>
+        <input class="input" id="mfa-code" name="code" type="text" inputmode="text" autocomplete="one-time-code" spellcheck="false" placeholder="000000 或 XXXX-XXXX" maxlength="20" required autofocus>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">验证并登录</button>
+    </form>
+
+    <p class="auth-note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/>
+        <path d="M9 12l2.2 2.2L15 10.4"/>
+      </svg>
+      <span>验证码每 30 秒更新一次；服务器与手机时间需保持同步。每个恢复码只能使用一次。</span>
+    </p>
+
+    <form method="post" action="/login/mfa/cancel" class="mfa-cancel-form">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <button type="submit" class="btn btn-ghost btn-sm">← 取消并返回登录</button>
+    </form>
+  </section>
+</div>
