@@ -145,6 +145,11 @@
               <li class="muted">未配置</li>
               {{/each}}
             </ul>
+            <h3 class="uri-heading">登出联合（OIDC Session Management）</h3>
+            <ul class="uri-list uri-list-lg">
+              <li>Back-Channel：{{#if app.backchannelLogoutUri}}<code class="code-inline">{{app.backchannelLogoutUri}}</code>{{else}}<span class="muted">未配置</span>{{/if}}</li>
+              <li>Front-Channel：{{#if app.frontchannelLogoutUri}}<code class="code-inline">{{app.frontchannelLogoutUri}}</code>{{else}}<span class="muted">未配置</span>{{/if}}</li>
+            </ul>
           </div>
         </div>
       </section>

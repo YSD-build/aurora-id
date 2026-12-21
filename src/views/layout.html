@@ -23,6 +23,7 @@
     </a>
     <nav class="site-nav" aria-label="主导航">
       {{#if user}}
+      {{#if user.isAdmin}}<a class="nav-link" href="/admin">管理后台</a>{{/if}}
       <a class="nav-link" href="/apps">我的应用</a>
       <a class="nav-link" href="/account">账户</a>
       <form method="post" action="/logout" class="inline-form">
@@ -73,6 +74,12 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/><path d="M7 12h2M15 12h2"/></svg>
           <span>验证码验证器</span>
         </a>
+        {{#if user.isAdmin}}
+        <a class="dash-nav-item {{#if navAdmin}}active{{/if}}" href="/admin" {{#if navAdmin}}aria-current="page"{{/if}}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg>
+          <span>管理后台</span>
+        </a>
+        {{/if}}
       </nav>
       <div class="dash-sidebar-foot">
         <a class="dash-nav-item" href="/">

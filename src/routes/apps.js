@@ -35,6 +35,8 @@ function readForm(body) {
     homepageUrl: String(body.homepageUrl ?? ''),
     redirectUris: String(body.redirectUris ?? ''),
     postLogoutRedirectUris: String(body.postLogoutRedirectUris ?? ''),
+    backchannelLogoutUri: String(body.backchannelLogoutUri ?? '').trim(),
+    frontchannelLogoutUri: String(body.frontchannelLogoutUri ?? '').trim(),
   };
 }
 
@@ -47,6 +49,8 @@ function formViewModel(values) {
     homepageUrl: values.homepageUrl,
     redirectUrisText: values.redirectUris,
     postLogoutRedirectUrisText: values.postLogoutRedirectUris,
+    backchannelLogoutUri: values.backchannelLogoutUri ?? '',
+    frontchannelLogoutUri: values.frontchannelLogoutUri ?? '',
   };
 }
 
@@ -59,6 +63,8 @@ function detailViewModel(client) {
     homepageUrl: client.homepageUrl ?? '',
     redirectUris: client.redirectUris ?? [],
     postLogoutRedirectUris: client.postLogoutRedirectUris ?? [],
+    backchannelLogoutUri: client.backchannelLogoutUri ?? '',
+    frontchannelLogoutUri: client.frontchannelLogoutUri ?? '',
     createdAtText: formatDateTime(client.createdAt),
     updatedAtText: formatDateTime(client.updatedAt ?? client.createdAt),
   };
@@ -85,8 +91,54 @@ export function registerAppsRoutes(app, deps) {
         redirectUris: client.redirectUris ?? [],
         createdAtText: formatDateTime(client.createdAt),
         detailUrl: '/apps/' + client.id,
+        fromDcr: client.source === 'dcr',
       }));
-    ctx.renderPage('apps', { title: '我的应用', apps, notice: null });
+    const claimNotice = ctx.query.get('claim') === 'ok' ? '已认领该动态注册应用，现在可以管理它了。' : null;
+    ctx.renderPage('apps', {
+      title: '我的应用',
+      apps,
+      notice: claimNotice,
+      claimHint: '通过 RFC 7591 动态注册（/oauth2/register）创建的应用初始不属于任何账户，需用创建时返回的 client_id 与 client_secret 在此认领后才能管理。',
+    });
+  });
+
+  // ---------- 认领动态注册（RFC 7591）的应用 ----------
+  app.get('/apps/claim', async (ctx) => {
+    if (!ctx.state.user) return loginRedirect(ctx, '/apps/claim');
+    ctx.renderPage('app-claim', {
+      title: '认领动态注册应用',
+      clientId: '',
+      error: null,
+    });
+  });
+
+  app.post('/apps/claim', async (ctx) => {
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const user = ctx.state.user;
+    if (!user) return loginRedirect(ctx, '/apps/claim');
+    const clientId = String(body.client_id ?? '').trim();
+    const clientSecret = String(body.client_secret ?? '');
+    const renderClaim = (error, status = 200) => ctx.renderPage('app-claim', {
+      title: '认领动态注册应用',
+      clientId,
+      error,
+    }, { status });
+
+    const client = clientId ? findClientByClientId(store, clientId) : null;
+    // 统一错误提示，避免泄露 client_id 是否存在
+    if (!client || client.disabled || client.ownerUserId) {
+      recordAudit(store, { type: 'client.claim_failed', userId: user.id, ip: ctx.ip, detail: clientId.slice(0, 80) });
+      return renderClaim('client_id 或 client_secret 不正确，或该应用已被认领。', 400);
+    }
+    const hash = hashClientSecret(clientSecret);
+    if (!client.clientSecretHash || hash !== client.clientSecretHash) {
+      recordAudit(store, { type: 'client.claim_failed', userId: user.id, ip: ctx.ip, detail: clientId.slice(0, 80) });
+      return renderClaim('client_id 或 client_secret 不正确，或该应用已被认领。', 400);
+    }
+    store.update('clients', client.id, { ownerUserId: user.id, claimedAt: new Date().toISOString() });
+    recordAudit(store, { type: 'client.claimed', userId: user.id, clientId: client.clientId, ip: ctx.ip });
+    return ctx.redirect('/apps?claim=ok', 303);
   });
 
   app.get('/apps/new', async (ctx) => {
@@ -173,6 +225,8 @@ export function registerAppsRoutes(app, deps) {
         homepageUrl: client.homepageUrl ?? '',
         redirectUrisText: (client.redirectUris ?? []).join('\n'),
         postLogoutRedirectUrisText: (client.postLogoutRedirectUris ?? []).join('\n'),
+        backchannelLogoutUri: client.backchannelLogoutUri ?? '',
+        frontchannelLogoutUri: client.frontchannelLogoutUri ?? '',
       },
       error: null,
       isEdit: true,

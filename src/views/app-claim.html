@@ -1,0 +1,28 @@
+<div class="container container-narrow">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">我的应用</span>
+      <h1 class="page-title">认领动态注册应用</h1>
+      <p class="page-desc">通过 RFC 7591 动态注册接口创建的客户端默认不属于任何账户。输入注册时返回的 client_id 与 client_secret 即可把它绑定到你的账户并在此管理。</p>
+    </div>
+    <a class="btn btn-ghost" href="/apps">← 返回我的应用</a>
+  </div>
+
+  {{#if error}}<div class="alert alert-error" role="alert"><div class="alert-body">{{error}}</div></div>{{/if}}
+
+  <section class="card">
+    <div class="card-body">
+      <form method="post" action="/apps/claim" class="stack">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <label class="field"><span class="field-label">Client ID</span>
+          <input class="input" name="client_id" value="{{clientId}}" placeholder="aurora-..." required autofocus autocomplete="off" spellcheck="false">
+        </label>
+        <label class="field"><span class="field-label">Client Secret</span>
+          <input class="input" name="client_secret" type="password" placeholder="注册时返回的 client_secret（仅显示一次）" required autocomplete="off">
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">认领并绑定到我的账户</button>
+      </form>
+      <p class="muted claim-note">提示：认领成功后即可在「我的应用」编辑回调地址、重置密钥、删除应用；密钥不会因此改变，原接入方配置无需调整。若该应用已被认领，或凭证不正确，都会提示相同错误以避免信息泄露。</p>
+    </div>
+  </section>
+</div>

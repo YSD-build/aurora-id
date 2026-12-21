@@ -17,6 +17,8 @@ export function issueAuthorizationCode(store, config, input) {
     codeChallengeMethod: input.codeChallengeMethod ?? null,
     nonce: input.nonce ?? null,
     authTime: input.authTime ?? new Date().toISOString(),
+    amr: input.amr ?? null,
+    acr: input.acr ?? null,
     expiresAt: new Date(Date.now() + config.authCodeTtlSeconds * 1000).toISOString(),
     usedAt: null,
   });

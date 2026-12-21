@@ -1,6 +1,7 @@
 import { randomToken, sha256Base64Url } from '../crypto/tokens.js';
 import { signJwt, verifyJwt, decodeJwt } from '../crypto/jwt.js';
 import { unixSeconds } from '../util/format.js';
+import { normalizeAmr, acrForAmr } from './acr.js';
 
 /** 依据 scope 生成用户声明（email / profile）。 */
 export function userClaimsForScopes(user, scopes) {
@@ -34,7 +35,7 @@ export function issueAccessToken({ config, keys, clientId, userId, scopes }) {
   return { token: signJwt(payload, { privateKey: keys.privateKey, kid: keys.kid, typ: 'at+jwt' }), claims: payload };
 }
 
-export function issueIdToken({ config, keys, clientId, user, scopes, nonce, authTime }) {
+export function issueIdToken({ config, keys, clientId, user, scopes, nonce, authTime, amr, acr }) {
   const now = unixSeconds();
   const payload = {
     iss: config.issuer,
@@ -44,6 +45,9 @@ export function issueIdToken({ config, keys, clientId, user, scopes, nonce, auth
     iat: now,
     exp: now + config.idTokenTtlSeconds,
     auth_time: unixSeconds(authTime ?? Date.now()),
+    // amr / acr 描述本次登录使用的认证方法，RP 可据此要求敏感操作必须经过多因素认证
+    amr: normalizeAmr(amr && amr.length ? amr : ['pwd']),
+    acr: acr ?? acrForAmr(amr),
     ...userClaimsForScopes(user, scopes),
   };
   if (nonce) payload.nonce = nonce;
@@ -53,7 +57,7 @@ export function issueIdToken({ config, keys, clientId, user, scopes, nonce, auth
 /**
  * 签发完整令牌响应。需要刷新令牌时，同时创建 refresh token 记录并关联本次 access token 的 jti。
  */
-export function issueTokenResponse({ config, store, keys, client, user, scopes, nonce = null, authTime = null, includeRefreshToken = false, grantId = null, parentRefreshId = null }) {
+export function issueTokenResponse({ config, store, keys, client, user, scopes, nonce = null, authTime = null, amr = null, acr = null, includeRefreshToken = false, grantId = null, parentRefreshId = null }) {
   const access = issueAccessToken({ config, keys, clientId: client.clientId, userId: user.id, scopes });
   /** @type {Record<string, any>} */
   const response = {
@@ -63,7 +67,7 @@ export function issueTokenResponse({ config, store, keys, client, user, scopes, 
     scope: scopes.join(' '),
   };
   if (scopes.includes('openid')) {
-    response.id_token = issueIdToken({ config, keys, clientId: client.clientId, user, scopes, nonce, authTime }).token;
+    response.id_token = issueIdToken({ config, keys, clientId: client.clientId, user, scopes, nonce, authTime, amr, acr }).token;
   }
   if (includeRefreshToken && scopes.includes('offline_access')) {
     const family = grantId ?? randomToken(16);
@@ -75,6 +79,8 @@ export function issueTokenResponse({ config, store, keys, client, user, scopes, 
       userId: user.id,
       scopes,
       authTime: authTime ?? new Date().toISOString(),
+      amr: normalizeAmr(amr && amr.length ? amr : ['pwd']),
+      acr: acr ?? acrForAmr(amr),
       expiresAt: new Date(Date.now() + config.refreshTokenTtlSeconds * 1000).toISOString(),
       accessJtis: [access.claims.jti],
       rotatedFrom: parentRefreshId ?? null,

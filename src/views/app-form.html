@@ -67,6 +67,18 @@
       <p class="field-hint">退出登录后允许跳转的地址，每行一个，规则与回调地址相同（可选）。</p>
     </div>
 
+    <div class="form-field">
+      <label class="field-label" for="app-backchannel-uri">Back-Channel 登出通知地址（可选）</label>
+      <input class="input textarea-mono" id="app-backchannel-uri" name="backchannelLogoutUri" value="{{app.backchannelLogoutUri}}" placeholder="https://example.com/backchannel-logout" spellcheck="false" autocomplete="off">
+      <p class="field-hint">用户在 Aurora ID 登出时，Aurora ID 会向该地址 POST 一个签名的 <code>logout_token</code>，让应用服务端同时销毁自己的会话（OIDC Back-Channel Logout）。</p>
+    </div>
+
+    <div class="form-field">
+      <label class="field-label" for="app-frontchannel-uri">Front-Channel 登出地址（可选）</label>
+      <input class="input textarea-mono" id="app-frontchannel-uri" name="frontchannelLogoutUri" value="{{app.frontchannelLogoutUri}}" placeholder="https://example.com/frontchannel-logout" spellcheck="false" autocomplete="off">
+      <p class="field-hint">登出时 Aurora ID 会在隐藏 iframe 中加载该地址，便于应用清除浏览器端会话（OIDC Front-Channel Logout）。</p>
+    </div>
+
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">{{#if isEdit}}保存修改{{else}}创建应用{{/if}}</button>
       <a class="btn btn-ghost" href="{{cancelUrl}}">取消</a>

@@ -17,3 +17,10 @@
     </div>
   </section>
 </div>
+{{#if frontchannelLogout.length}}
+<div class="frontchannel-logout" aria-hidden="true">
+  {{#each frontchannelLogout}}
+  <iframe src="{{url}}" title="{{clientName}} 登出" width="0" height="0" tabindex="-1" referrerpolicy="no-referrer"></iframe>
+  {{/each}}
+</div>
+{{/if}}

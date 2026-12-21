@@ -112,6 +112,14 @@ export async function ensureSeed({ config, store }, options = {}) {
   }
   result.user = user;
 
+  // 管理员角色：把 config.adminEmails 中的账户提升为 admin（含演示账户）
+  const adminEmails = new Set((config.adminEmails ?? []).map((item) => String(item).toLowerCase()));
+  for (const account of store.collection('users')) {
+    const shouldBeAdmin = adminEmails.has(String(account.email).toLowerCase());
+    const currentRole = account.role ?? 'user';
+    if (shouldBeAdmin && currentRole !== 'admin') store.update('users', account.id, { role: 'admin' });
+  }
+
   const seedFile = path.join(config.dataDir, 'seed.json');
   let existingSeed = null;
   if (fs.existsSync(seedFile)) {

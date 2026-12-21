@@ -1,0 +1,54 @@
+<div class="container">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">管理后台</span>
+      <h1 class="page-title">系统概览</h1>
+      <p class="page-desc">用户、客户端、会话与登录活动的全局视图。仅管理员可见。</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-ghost" href="/admin/users">用户管理</a>
+      <a class="btn btn-ghost" href="/admin/clients">客户端</a>
+      <a class="btn btn-primary" href="/admin/audit">审计日志</a>
+    </div>
+  </div>
+
+  {{#if unclaimedDcr}}
+  <div class="alert alert-info" role="status">
+    <div class="alert-body">有 <strong>{{unclaimedDcr}}</strong> 个通过动态注册创建、尚未被任何账户认领的客户端。<a href="/admin/clients">去查看</a></div>
+  </div>
+  {{/if}}
+
+  <div class="dash-stats admin-stats">
+    {{#each stats}}
+    <div class="dash-stat-card">
+      <span class="dash-stat-label">{{label}}</span>
+      <strong class="dash-stat-value tone-{{tone}}">{{value}}</strong>
+      <span class="dash-stat-more">{{sub}}</span>
+    </div>
+    {{/each}}
+  </div>
+
+  <section class="card" aria-labelledby="admin-recent-title">
+    <div class="card-head">
+      <span class="card-icon card-icon-neutral" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg></span>
+      <h2 class="card-title" id="admin-recent-title">最近管理操作</h2>
+    </div>
+    <div class="card-body">
+      {{#if hasRecentAdmin}}
+      <ul class="timeline">
+        {{#each recentAdmin}}
+        <li class="timeline-item">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-body">
+            <div class="timeline-head"><strong>{{typeLabel}}</strong><span class="muted">{{atText}}</span></div>
+            <p class="muted">{{#if detail}}{{detail}}{{else}}—{{/if}}{{#if ip}} · {{ip}}{{/if}}</p>
+          </div>
+        </li>
+        {{/each}}
+      </ul>
+      {{else}}
+      <div class="empty-state"><p class="empty-title">暂无管理操作</p><p class="empty-text">在用户或客户端页面执行操作后会记录在这里。</p></div>
+      {{/if}}
+    </div>
+  </section>
+</div>

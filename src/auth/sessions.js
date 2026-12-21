@@ -1,4 +1,5 @@
 import { randomToken } from '../crypto/tokens.js';
+import { normalizeAmr } from '../oauth/acr.js';
 
 export const SESSION_COOKIE = 'aurora_session';
 export const CSRF_COOKIE = 'aurora_csrf';
@@ -43,6 +44,8 @@ export function createSession(store, userId, options = {}) {
     userId,
     expiresAt: new Date(now + ttlSeconds * 1000).toISOString(),
     authTime: new Date(now).toISOString(),
+    // 认证方法（amr）与认证上下文（acr）：密码登录为 ['pwd']，两步验证为 ['pwd','otp'] 或含 'recovery-code'
+    amr: normalizeAmr(options.amr && options.amr.length ? options.amr : ['pwd']),
     userAgent: String(options.userAgent ?? '').slice(0, 300),
     ip: options.ip ?? null,
     flash: null,

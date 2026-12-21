@@ -24,6 +24,11 @@ export class UserError extends Error {
   }
 }
 
+/** 是否为管理员。 */
+export function isAdmin(user) {
+  return Boolean(user && user.role === 'admin' && !user.disabled);
+}
+
 export function findUserByEmail(store, email) {
   const normalized = normalizeEmail(email);
   return store.findOne('users', (user) => user.email === normalized);
@@ -48,6 +53,8 @@ export async function createUser(store, input) {
     picture: null,
     passwordHash,
     disabled: false,
+    // 角色：user（普通用户）或 admin（管理员，可访问 /admin 管理后台）
+    role: input.role === 'admin' ? 'admin' : 'user',
   });
   return user;
 }

@@ -88,11 +88,20 @@ export function validateClientInput(input) {
     if (bad) errors.postLogoutRedirectUris = '退出后跳转地址不合法（需为不含 # 片段的 http(s) 绝对地址）：' + bad;
   }
 
+  const backchannelLogoutUri = String(input.backchannelLogoutUri ?? '').trim();
+  if (backchannelLogoutUri && !isValidRedirectUri(backchannelLogoutUri)) {
+    errors.backchannelLogoutUri = 'Back-Channel 登出通知地址不合法（需为不含 # 片段的 http(s) 绝对地址）';
+  }
+  const frontchannelLogoutUri = String(input.frontchannelLogoutUri ?? '').trim();
+  if (frontchannelLogoutUri && !isValidRedirectUri(frontchannelLogoutUri)) {
+    errors.frontchannelLogoutUri = 'Front-Channel 登出地址不合法（需为不含 # 片段的 http(s) 绝对地址）';
+  }
+
   const firstError = Object.values(errors)[0] ?? null;
   return {
     errors,
     error: firstError,
-    values: { name, description, homepageUrl, redirectUris, postLogoutRedirectUris },
+    values: { name, description, homepageUrl, redirectUris, postLogoutRedirectUris, backchannelLogoutUri, frontchannelLogoutUri },
   };
 }
 
@@ -112,9 +121,16 @@ export function createClient(store, input) {
     homepageUrl: input.homepageUrl ?? '',
     redirectUris: input.redirectUris ?? [],
     postLogoutRedirectUris: input.postLogoutRedirectUris ?? [],
+    // 登出联合（OIDC Session Management）：Back-Channel 用服务端通知，Front-Channel 用 iframe 渲染
+    backchannelLogoutUri: input.backchannelLogoutUri || null,
+    frontchannelLogoutUri: input.frontchannelLogoutUri || null,
     scopes: scopes.length ? scopes : DEFAULT_SCOPES,
     isPublic,
     ownerUserId: input.ownerUserId ?? null,
+    // 来源：console（控制台创建）或 dcr（RFC 7591 动态注册）。DCR 客户端初始无归属，
+    // 注册方可凭 client_id + client_secret 在 /apps/claim 认领。
+    source: input.source ?? 'console',
+    registeredIp: input.registeredIp ?? null,
     disabled: false,
   });
   return { client, clientSecret };

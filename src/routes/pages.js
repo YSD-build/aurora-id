@@ -290,6 +290,8 @@ export function registerPageRoutes(app, deps) {
       ttlSeconds: config.sessionTtlSeconds,
       userAgent: ctx.header('user-agent'),
       ip: ctx.ip,
+      // 两步验证完成后标记认证方法，ID Token 将据此写入 amr / acr
+      amr: ['pwd', usedRecovery ? 'recovery-code' : 'otp'],
     });
     setSessionCookie(ctx, sessionId, config);
     recordAudit(store, { type: 'user.mfa_verified', userId: user.id, ip: ctx.ip, detail: usedRecovery ? 'recovery_code' : 'totp' });

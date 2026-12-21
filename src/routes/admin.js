@@ -1,0 +1,352 @@
+import { HttpError } from '../framework/errors.js';
+import { verifyCsrf } from '../auth/csrf.js';
+import { isAdmin, findUserByEmail } from '../auth/users.js';
+import { AUDIT_LABELS, listAudits, recordAudit } from '../auth/audit.js';
+import { destroyUserSessions } from '../auth/sessions.js';
+import { formatDateTime } from '../util/format.js';
+
+function loginRedirect(ctx, target = '/admin') {
+  return ctx.redirect('/login?continue=' + encodeURIComponent(target), 302);
+}
+
+/**
+ * 管理后台（需要管理员角色）：
+ *  - /admin            概览
+ *  - /admin/users      用户列表与操作（禁用 / 启用 / 角色 / 强制下线）
+ *  - /admin/clients    全部 OAuth 客户端（含动态注册未归属、禁用）
+ *  - /admin/audit      审计检索
+ */
+export function registerAdminRoutes(app, deps) {
+  const { config, store } = deps;
+
+  const requireAdmin = (ctx) => {
+    const user = ctx.state.user;
+    if (!user) return { redirect: loginRedirect(ctx) };
+    if (!isAdmin(user)) throw new HttpError(403, '需要管理员权限才能访问管理后台', { code: 'forbidden' });
+    return { user };
+  };
+
+  const lastLoginMap = () => {
+    const map = new Map();
+    for (const log of store.find('auditLogs', (item) => item.type === 'user.login' && item.userId)) {
+      const at = Date.parse(log.at ?? log.createdAt);
+      if (Number.isNaN(at)) continue;
+      if (!map.has(log.userId) || at > map.get(log.userId)) map.set(log.userId, at);
+    }
+    return map;
+  };
+
+  app.get('/admin', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const users = store.collection('users');
+    const clients = store.collection('clients');
+    const sessions = store.collection('sessions');
+    const now = Date.now();
+    const weekAgo = now - 7 * 24 * 3600 * 1000;
+    const lastLogin = lastLoginMap();
+    const logins7d = store.find('auditLogs', (item) => item.type === 'user.login' && Date.parse(item.at ?? item.createdAt) >= weekAgo).length;
+    const failed7d = store.find('auditLogs', (item) => item.type === 'user.login_failed' && Date.parse(item.at ?? item.createdAt) >= weekAgo).length;
+    const mfaUsers = users.filter((u) => u.mfa?.enabled).length;
+    const dcrClients = clients.filter((c) => c.source === 'dcr');
+    const recentAdmin = store
+      .find('auditLogs', (item) => String(item.type).startsWith('admin.'))
+      .sort((a, b) => Date.parse(b.at ?? b.createdAt) - Date.parse(a.at ?? a.createdAt))
+      .slice(0, 8)
+      .map((item) => ({
+        typeLabel: AUDIT_LABELS[item.type] ?? item.type,
+        atText: formatDateTime(item.at ?? item.createdAt),
+        detail: item.detail ?? '',
+        ip: item.ip ?? '',
+      }));
+    ctx.renderPage('admin-overview', {
+      title: '管理后台',
+      stats: [
+        { label: '用户总数', value: String(users.length), sub: '启用 ' + users.filter((u) => !u.disabled).length + ' · 禁用 ' + users.filter((u) => u.disabled).length, tone: 'blue' },
+        { label: '客户端总数', value: String(clients.length), sub: '动态注册未归属 ' + dcrClients.filter((c) => !c.ownerUserId).length, tone: 'purple' },
+        { label: '活跃会话', value: String(sessions.filter((s) => Date.parse(s.expiresAt) > now).length), sub: 'MFA 用户 ' + mfaUsers + ' / ' + users.length, tone: 'green' },
+        { label: '近 7 天登录', value: String(logins7d), sub: '失败 ' + failed7d + ' 次', tone: 'blue' },
+      ],
+      recentAdmin,
+      hasRecentAdmin: recentAdmin.length > 0,
+      unclaimedDcr: dcrClients.filter((c) => !c.ownerUserId).length,
+      lastLoginCount: lastLogin.size,
+    });
+  });
+
+  // ---------- 用户 ----------
+  app.get('/admin/users', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const query = String(ctx.query.get('q') ?? '').trim().toLowerCase();
+    const page = Math.max(1, Number(ctx.query.get('page')) || 1);
+    const pageSize = 20;
+    const sessions = store.collection('sessions');
+    const sessionCount = new Map();
+    for (const s of sessions) sessionCount.set(s.userId, (sessionCount.get(s.userId) ?? 0) + 1);
+    const lastLogin = lastLoginMap();
+    let rows = store.collection('users').slice().sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+    if (query) rows = rows.filter((u) => String(u.email).toLowerCase().includes(query) || String(u.name).toLowerCase().includes(query));
+    const total = rows.length;
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const current = Math.min(page, pageCount);
+    const items = rows.slice((current - 1) * pageSize, current * pageSize).map((u) => ({
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      isAdmin: u.role === 'admin',
+      disabled: Boolean(u.disabled),
+      mfaEnabled: Boolean(u.mfa?.enabled),
+      emailVerified: Boolean(u.emailVerified),
+      sessions: sessionCount.get(u.id) ?? 0,
+      createdAtText: formatDateTime(u.createdAt),
+      lastLoginText: lastLogin.has(u.id) ? formatDateTime(lastLogin.get(u.id)) : '从未',
+      isSelf: u.id === guard.user.id,
+      detailUrl: '/admin/users/' + u.id,
+      disableAction: '/admin/users/' + u.id + '/disable',
+      enableAction: '/admin/users/' + u.id + '/enable',
+      logoutAction: '/admin/users/' + u.id + '/logout',
+      roleAction: '/admin/users/' + u.id + '/role',
+    }));
+    ctx.renderPage('admin-users', {
+      title: '用户管理',
+      items,
+      total,
+      query,
+      page: current,
+      pageCount,
+      hasPrev: current > 1,
+      hasNext: current < pageCount,
+      prevUrl: '/admin/users?page=' + (current - 1) + (query ? '&q=' + encodeURIComponent(query) : ''),
+      nextUrl: '/admin/users?page=' + (current + 1) + (query ? '&q=' + encodeURIComponent(query) : ''),
+    });
+  });
+
+  app.get('/admin/users/:id', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const u = store.get('users', ctx.params.id);
+    if (!u) throw new HttpError(404, '用户不存在', { code: 'not_found' });
+    const audits = listAudits(store, { userId: u.id, limit: 20 }).map((item) => ({
+      typeLabel: AUDIT_LABELS[item.type] ?? item.type,
+      atText: formatDateTime(item.at ?? item.createdAt),
+      detail: item.detail ?? '',
+      clientId: item.clientId ?? '',
+      ip: item.ip ?? '',
+    }));
+    const sessions = store.find('sessions', (s) => s.userId === u.id).map((s) => ({
+      id: s.id.slice(0, 8) + '…',
+      createdAtText: formatDateTime(s.createdAt),
+      expiresAtText: formatDateTime(s.expiresAt),
+      amr: (s.amr ?? []).join(' + ') || 'pwd',
+      ip: s.ip ?? '',
+    }));
+    const clients = store.find('clients', (c) => c.ownerUserId === u.id).map((c) => ({ id: c.id, name: c.name, clientId: c.clientId }));
+    ctx.renderPage('admin-user', {
+      title: '用户详情',
+      target: {
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        isAdmin: u.role === 'admin',
+        disabled: Boolean(u.disabled),
+        mfaEnabled: Boolean(u.mfa?.enabled),
+        emailVerified: Boolean(u.emailVerified),
+        createdAtText: formatDateTime(u.createdAt),
+      },
+      isSelf: u.id === guard.user.id,
+      audits,
+      hasAudits: audits.length > 0,
+      sessions,
+      hasSessions: sessions.length > 0,
+      clients,
+      hasClients: clients.length > 0,
+      disableAction: '/admin/users/' + u.id + '/disable',
+      enableAction: '/admin/users/' + u.id + '/enable',
+      logoutAction: '/admin/users/' + u.id + '/logout',
+      roleAction: '/admin/users/' + u.id + '/role',
+      backUrl: '/admin/users',
+    });
+  });
+
+  const loadTarget = (ctx) => {
+    const u = store.get('users', ctx.params.id);
+    if (!u) throw new HttpError(404, '用户不存在', { code: 'not_found' });
+    return u;
+  };
+  const afterAction = (ctx) => ctx.redirect('/admin/users', 303);
+
+  app.post('/admin/users/:id/disable', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const target = loadTarget(ctx);
+    if (target.id === guard.user.id) throw new HttpError(400, '不能禁用你自己的账户', { code: 'bad_request' });
+    store.update('users', target.id, { disabled: true });
+    destroyUserSessions(store, target.id);
+    recordAudit(store, { type: 'admin.user_disabled', userId: guard.user.id, ip: ctx.ip, detail: target.email });
+    return afterAction(ctx);
+  });
+
+  app.post('/admin/users/:id/enable', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const target = loadTarget(ctx);
+    store.update('users', target.id, { disabled: false });
+    recordAudit(store, { type: 'admin.user_enabled', userId: guard.user.id, ip: ctx.ip, detail: target.email });
+    return afterAction(ctx);
+  });
+
+  app.post('/admin/users/:id/logout', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const target = loadTarget(ctx);
+    const count = destroyUserSessions(store, target.id);
+    recordAudit(store, { type: 'admin.user_forced_logout', userId: guard.user.id, ip: ctx.ip, detail: target.email + ' · ' + count + ' 个会话' });
+    return afterAction(ctx);
+  });
+
+  app.post('/admin/users/:id/role', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const target = loadTarget(ctx);
+    if (target.id === guard.user.id) throw new HttpError(400, '不能修改你自己的角色（避免误锁管理后台）', { code: 'bad_request' });
+    const nextRole = target.role === 'admin' ? 'user' : 'admin';
+    store.update('users', target.id, { role: nextRole });
+    recordAudit(store, { type: nextRole === 'admin' ? 'admin.granted' : 'admin.revoked', userId: guard.user.id, ip: ctx.ip, detail: target.email });
+    return afterAction(ctx);
+  });
+
+  // ---------- 客户端 ----------
+  app.get('/admin/clients', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const page = Math.max(1, Number(ctx.query.get('page')) || 1);
+    const pageSize = 20;
+    const users = new Map(store.collection('users').map((u) => [u.id, u]));
+    const rows = store.collection('clients').slice().sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
+    const total = rows.length;
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const current = Math.min(page, pageCount);
+    const items = rows.slice((current - 1) * pageSize, current * pageSize).map((c) => {
+      const owner = c.ownerUserId ? users.get(c.ownerUserId) : null;
+      return {
+        id: c.id,
+        clientId: c.clientId,
+        name: c.name,
+        ownerText: owner ? owner.email : (c.source === 'dcr' ? '未认领（动态注册）' : '无归属'),
+        isDcr: c.source === 'dcr',
+        disabled: Boolean(c.disabled),
+        isPublic: Boolean(c.isPublic),
+        redirectCount: (c.redirectUris ?? []).length,
+        createdAtText: formatDateTime(c.createdAt),
+        registeredIp: c.registeredIp ?? '',
+        disableAction: '/admin/clients/' + c.id + '/disable',
+        enableAction: '/admin/clients/' + c.id + '/enable',
+      };
+    });
+    ctx.renderPage('admin-clients', {
+      title: '客户端管理',
+      items,
+      total,
+      page: current,
+      pageCount,
+      hasPrev: current > 1,
+      hasNext: current < pageCount,
+      prevUrl: '/admin/clients?page=' + (current - 1),
+      nextUrl: '/admin/clients?page=' + (current + 1),
+    });
+  });
+
+  app.post('/admin/clients/:id/disable', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const client = store.get('clients', ctx.params.id);
+    if (!client) throw new HttpError(404, '客户端不存在', { code: 'not_found' });
+    store.update('clients', client.id, { disabled: true });
+    recordAudit(store, { type: 'admin.client_disabled', userId: guard.user.id, clientId: client.clientId, ip: ctx.ip });
+    return ctx.redirect('/admin/clients', 303);
+  });
+
+  app.post('/admin/clients/:id/enable', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const client = store.get('clients', ctx.params.id);
+    if (!client) throw new HttpError(404, '客户端不存在', { code: 'not_found' });
+    store.update('clients', client.id, { disabled: false });
+    recordAudit(store, { type: 'admin.client_enabled', userId: guard.user.id, clientId: client.clientId, ip: ctx.ip });
+    return ctx.redirect('/admin/clients', 303);
+  });
+
+  // ---------- 审计 ----------
+  app.get('/admin/audit', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const filters = {
+      userId: String(ctx.query.get('user_id') ?? '').trim(),
+      clientId: String(ctx.query.get('client_id') ?? '').trim(),
+      type: String(ctx.query.get('type') ?? '').trim(),
+      email: String(ctx.query.get('email') ?? '').trim(),
+    };
+    const page = Math.max(1, Number(ctx.query.get('page')) || 1);
+    const pageSize = 30;
+    let rows = store.collection('auditLogs').slice().sort((a, b) => Date.parse(b.at ?? b.createdAt) - Date.parse(a.at ?? a.createdAt));
+    if (filters.userId) rows = rows.filter((item) => item.userId === filters.userId);
+    if (filters.clientId) rows = rows.filter((item) => item.clientId === filters.clientId);
+    if (filters.type) rows = rows.filter((item) => item.type === filters.type);
+    if (filters.email) {
+      const user = findUserByEmail(store, filters.email);
+      rows = rows.filter((item) => (user ? item.userId === user.id : false));
+    }
+    const total = rows.length;
+    const pageCount = Math.max(1, Math.ceil(total / pageSize));
+    const current = Math.min(page, pageCount);
+    const users = new Map(store.collection('users').map((u) => [u.id, u]));
+    const items = rows.slice((current - 1) * pageSize, current * pageSize).map((item) => ({
+      atText: formatDateTime(item.at ?? item.createdAt),
+      type: item.type,
+      typeLabel: AUDIT_LABELS[item.type] ?? item.type,
+      userText: item.userId ? (users.get(item.userId)?.email ?? item.userId.slice(0, 8)) : '—',
+      clientId: item.clientId ?? '',
+      ip: item.ip ?? '',
+      detail: item.detail ?? '',
+    }));
+    const typeOptions = Object.entries(AUDIT_LABELS)
+      .map(([value, label]) => ({ value, label, selected: value === filters.type }))
+      .sort((a, b) => a.value.localeCompare(b.value));
+    const buildUrl = (nextPage) => {
+      const params = new URLSearchParams();
+      if (filters.userId) params.set('user_id', filters.userId);
+      if (filters.clientId) params.set('client_id', filters.clientId);
+      if (filters.type) params.set('type', filters.type);
+      if (filters.email) params.set('email', filters.email);
+      params.set('page', String(nextPage));
+      return '/admin/audit?' + params.toString();
+    };
+    ctx.renderPage('admin-audit', {
+      title: '审计日志',
+      items,
+      total,
+      filters,
+      typeOptions,
+      page: current,
+      pageCount,
+      hasPrev: current > 1,
+      hasNext: current < pageCount,
+      prevUrl: buildUrl(current - 1),
+      nextUrl: buildUrl(current + 1),
+      exportUrl: '/account/audit/export',
+    });
+  });
+}

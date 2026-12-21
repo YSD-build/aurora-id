@@ -11,6 +11,15 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.3.0] - 2026-12-22
+
+### Added
+- **OIDC 认证上下文（amr / acr）**：ID Token 写入 `amr`（`["pwd"]`、`["pwd","otp"]`、含 `recovery-code`）与 `acr`（`urn:aurora-id:acr:password` / `urn:aurora-id:acr:mfa`）；会话记录认证方法；刷新令牌后保持；发现文档新增 `acr_values_supported` 与 `amr`/`acr` claims；授权端点支持 `acr_values=urn:aurora-id:acr:mfa`（`unmet_authentication_requirements` / 强制重新认证）
+- **管理后台（`/admin`）与角色体系**：`users.role`（admin/user）+ `ADMIN_EMAILS`（默认演示账户）；概览、用户管理（搜索/禁用/启用/强制下线/授予撤销管理员、不可操作自己）、客户端管理（含动态注册未认领、禁用/启用）、审计日志检索（按用户/客户端/类型筛选 + 分页）；侧边栏与顶栏按角色显示入口
+- **动态注册客户端可认领（`/apps/claim`）**：DCR 客户端标记来源与注册 IP，注册方凭 client_id + client_secret 认领后归入自己账户；DCR 响应新增 `owner_claim_url`；统一错误提示防信息泄露
+- **登出联合（OIDC Session Management）**：客户端可登记 `backchannel_logout_uri` / `frontchannel_logout_uri`；登出时 POST 签名 `logout_token`（RS256、`events`/`aud`/`jti`、无 nonce，失败重试一次并记审计），并以隐藏 iframe 加载 front-channel 地址（登出页放宽 `frame-src`）
+- 测试：173 项（新增 acr 6、admin 5、dcr-claim 3、logout-notify 5）
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

@@ -6,6 +6,7 @@ import { findClientByClientId } from './clients.js';
 import { isValidCodeChallenge } from './pkce.js';
 import { hasConsent, grantConsent } from '../auth/consents.js';
 import { issueAuthorizationCode } from './codes.js';
+import { acrForAmr, ACR_MFA } from './acr.js';
 import { verifyCsrf } from '../auth/csrf.js';
 import { recordAudit } from '../auth/audit.js';
 
@@ -50,6 +51,7 @@ export function createAuthorizeHandler(deps) {
       'code_challenge_method',
       'prompt',
       'login_hint',
+      'acr_values',
     ]);
     if (parsed.error) return renderAuthError(ctx, 400, '无效的授权请求', parsed.error);
     const params = parsed.values;
@@ -98,10 +100,31 @@ export function createAuthorizeHandler(deps) {
       if (prompts.includes('none') && prompts.length > 1) return fail('invalid_request', 'prompt=none 不能与其他值同时使用');
     }
 
+    // acr_values：RP 要求的最低认证上下文（例如 urn:aurora-id:acr:mfa 要求多因素认证）
+    const requestedAcr = params.acr_values
+      ? [...new Set(params.acr_values.split(/\s+/).filter(Boolean))]
+      : [];
+
     const loopFreeQuery = stripLoginPrompts(ctx.query);
     const loopFreePath = '/oauth2/auth' + (loopFreeQuery ? '?' + loopFreeQuery : '');
     const user = ctx.state.user;
     const session = ctx.state.session;
+
+    if (requestedAcr.includes(ACR_MFA)) {
+      const currentAmr = session?.amr ?? [];
+      const satisfied = currentAmr.includes('otp') || currentAmr.includes('recovery-code');
+      if (!satisfied) {
+        if (prompts.includes('none')) return fail('unmet_authentication_requirements', '当前会话未经过多因素认证');
+        if (!user) {
+          // 未登录：先登录，登录后会因账户已开启二次验证而进入两步验证
+          return ctx.redirect('/login?continue=' + encodeURIComponent(loopFreePath), 302);
+        }
+        if (!user.mfa?.enabled) {
+          return fail('unmet_authentication_requirements', '该账户未启用二次验证，无法满足 acr_values 要求');
+        }
+        return ctx.redirect('/login?reauth=1&continue=' + encodeURIComponent(loopFreePath), 302);
+      }
+    }
     const wantsFreshLogin = prompts.includes('login');
     const wantsSelectAccount = prompts.includes('select_account');
 
@@ -182,6 +205,8 @@ export function createAuthorizeHandler(deps) {
       codeChallengeMethod: params.code_challenge_method ?? null,
       nonce: params.nonce ?? null,
       authTime: session?.authTime,
+      amr: session?.amr,
+      acr: acrForAmr(session?.amr),
     });
     recordAudit(store, { type: 'oauth.authorize_allowed', userId: user.id, clientId: client.clientId, ip: ctx.ip });
     return redirectWithParams(ctx, redirectUri, { code, state, iss: config.issuer });
@@ -242,6 +267,8 @@ export function createConsentHandler(deps) {
       codeChallengeMethod: request.codeChallengeMethod,
       nonce: request.nonce,
       authTime: ctx.state.session?.authTime,
+      amr: ctx.state.session?.amr,
+      acr: acrForAmr(ctx.state.session?.amr),
     });
     store.remove('authRequests', request.id);
     recordAudit(store, { type: 'oauth.authorize_allowed', userId: user.id, clientId: client.clientId, ip: ctx.ip });

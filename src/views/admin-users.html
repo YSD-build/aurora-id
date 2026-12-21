@@ -1,0 +1,62 @@
+<div class="container">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">管理后台</span>
+      <h1 class="page-title">用户管理</h1>
+      <p class="page-desc">共 {{total}} 个用户 · 可禁用账户、强制下线、授予或撤销管理员。</p>
+    </div>
+    <form class="admin-search" method="get" action="/admin/users">
+      <input class="input" type="search" name="q" value="{{query}}" placeholder="按邮箱或姓名搜索">
+      <button class="btn btn-ghost" type="submit">搜索</button>
+    </form>
+  </div>
+
+  {{#if items.length}}
+  <section class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>用户</th><th>角色</th><th>状态</th><th>会话</th><th>最近登录</th><th>操作</th></tr></thead>
+        <tbody>
+          {{#each items}}
+          <tr>
+            <td>
+              <a href="{{detailUrl}}"><strong>{{name}}</strong></a>
+              <div class="muted cell-sub">{{email}}</div>
+            </td>
+            <td>{{#if isAdmin}}<span class="badge badge-success">管理员</span>{{else}}<span class="badge badge-muted">用户</span>{{/if}}</td>
+            <td>
+              {{#if disabled}}<span class="badge badge-danger">已禁用</span>{{else}}<span class="badge badge-muted">正常</span>{{/if}}
+              {{#if mfaEnabled}}<span class="badge badge-info">MFA</span>{{/if}}
+            </td>
+            <td>{{sessions}}</td>
+            <td class="muted">{{lastLoginText}}</td>
+            <td>
+              <div class="row-actions">
+                {{#if disabled}}
+                <form method="post" action="{{enableAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button class="btn btn-ghost btn-sm" type="submit">启用</button></form>
+                {{else}}
+                {{#unless isSelf}}
+                <form method="post" action="{{disableAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button class="btn btn-danger btn-sm" type="submit" data-confirm="确定禁用该用户？其所有会话将立即失效。">禁用</button></form>
+                {{/unless}}
+                {{/if}}
+                <form method="post" action="{{logoutAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button class="btn btn-ghost btn-sm" type="submit" data-confirm="确定强制该用户下线？">强制下线</button></form>
+                {{#unless isSelf}}
+                <form method="post" action="{{roleAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button class="btn btn-ghost btn-sm" type="submit">{{#if isAdmin}}撤销管理员{{else}}设为管理员{{/if}}</button></form>
+                {{/unless}}
+              </div>
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <nav class="pager" aria-label="分页">
+    {{#if hasPrev}}<a class="btn btn-ghost btn-sm" href="{{prevUrl}}">← 上一页</a>{{/if}}
+    <span class="muted">第 {{page}} / {{pageCount}} 页</span>
+    {{#if hasNext}}<a class="btn btn-ghost btn-sm" href="{{nextUrl}}">下一页 →</a>{{/if}}
+  </nav>
+  {{else}}
+  <div class="card"><div class="card-body"><div class="empty-state"><p class="empty-title">没有匹配的用户</p><p class="empty-text">换个关键词试试，或清空搜索。</p></div></div></div>
+  {{/if}}
+</div>

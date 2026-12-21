@@ -42,6 +42,10 @@ export function loadConfig(env = process.env, overrides = {}) {
   const corsOrigins = overrides.corsOrigins ?? String(env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   // 客户端密钥轮换宽限期（秒）
   const secretGraceSeconds = toInt(overrides.secretGraceSeconds ?? env.SECRET_GRACE_SECONDS, 600);
+  // 管理员邮箱列表（逗号分隔）：登录这些账户可获得管理后台 /admin 权限
+  const adminEmails = (overrides.adminEmails ?? String(env.ADMIN_EMAILS ?? '').split(','))
+    .map((item) => String(item).trim().toLowerCase())
+    .filter(Boolean);
   // 开源署名：用于页面页脚的"原作者 / 原始仓库"信息（二改与分发须保留，见 LICENSE / NOTICE）。
   // 发布前运行 scripts/set-attribution.sh <你的GitHub用户名> 把占位符 YSD-build 替换为真实信息。
   const author = String(overrides.author ?? env.AUTHOR_NAME ?? 'YSD-build');
@@ -65,6 +69,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     loginMaxFailures,
     loginWindowSeconds,
     loginCaptchaAfter,
+    adminEmails: adminEmails.length ? adminEmails : [String(env.DEMO_EMAIL || 'alice@aurora.dev').toLowerCase()],
     corsOrigins,
     secretGraceSeconds,
     author,

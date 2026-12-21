@@ -160,6 +160,8 @@ export function registerAuthExtraRoutes(app, deps) {
       postLogoutRedirectUris: Array.isArray(body.post_logout_redirect_uris) ? body.post_logout_redirect_uris.map(String) : [],
       scopes: typeof body.scope === 'string' ? body.scope.split(/\s+/).filter(Boolean) : ['openid', 'email', 'profile'],
       ownerUserId: null,
+      source: 'dcr',
+      registeredIp: ctx.ip,
     });
     const response = {
       client_id: client.clientId,
@@ -172,6 +174,8 @@ export function registerAuthExtraRoutes(app, deps) {
       response_types: ['code'],
       token_endpoint_auth_method: 'client_secret_basic',
       scope: (client.scopes ?? []).join(' '),
+      // 非标准扩展：提示注册方后续如何把该客户端绑定到自己的账户
+      owner_claim_url: config.issuer + '/apps/claim',
     };
     recordAudit(store, { type: 'client.registered_dynamically', clientId: client.clientId, ip: ctx.ip });
     ctx.set('Cache-Control', 'no-store');

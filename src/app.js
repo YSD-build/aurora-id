@@ -1,9 +1,9 @@
-import { createApp, createLogger, CSP_FORM_ACTION_REDIRECTS } from './framework/index.js';
+import { createApp, createLogger, CSP_FORM_ACTION_REDIRECTS, CSP_LOGOUT_FRAMES } from './framework/index.js';
 
 /** 这些页面的表单提交成功后会被 303/302 重定向到客户端已注册的外部回调地址，CSP 的 form-action 需要放行 http(s)。 */
 const FORM_REDIRECT_VIEWS = new Set(['login', 'register', 'consent']);
 /** 使用控制台侧边栏布局的页面。 */
-const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'account', 'activity', 'docs', 'verifiers', 'verifier-form', 'verifier-usage', 'mfa', 'mfa-setup', 'mfa-recovery']);
+const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'app-claim', 'account', 'activity', 'docs', 'verifiers', 'verifier-form', 'verifier-usage', 'mfa', 'mfa-setup', 'mfa-recovery', 'admin-overview', 'admin-users', 'admin-user', 'admin-clients', 'admin-audit']);
 
 /** 根据当前路径计算控制台侧边栏的导航高亮状态。 */
 function sidebarNav(path) {
@@ -14,6 +14,7 @@ function sidebarNav(path) {
     navActivity: path === '/activity',
     navDocs: path === '/docs',
     navCaptcha: path.startsWith('/captcha'),
+    navAdmin: path.startsWith('/admin'),
   };
 }
 import { loadConfig, VIEWS_DIR, PUBLIC_DIR } from './config.js';
@@ -25,6 +26,7 @@ import { cleanupExpired } from './maintenance.js';
 import { registerPageRoutes } from './routes/pages.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerMfaRoutes } from './routes/mfa.js';
+import { registerAdminRoutes } from './routes/admin.js';
 import { registerAppsRoutes } from './routes/apps.js';
 import { registerConsoleRoutes } from './routes/console.js';
 import { registerDocsRoute } from './routes/docs.js';
@@ -114,7 +116,7 @@ export function createAuroraApp(options = {}) {
       brand: config.brand,
       issuer: config.issuer,
       csrfToken,
-      user: user ? { id: user.id, name: user.name, email: user.email, picture: user.picture ?? null } : null,
+      user: user ? { id: user.id, name: user.name, email: user.email, picture: user.picture ?? null, role: user.role ?? 'user', isAdmin: user.role === 'admin' } : null,
       currentPath: ctx.path,
       year: new Date().getFullYear(),
       author: config.author,
@@ -123,6 +125,8 @@ export function createAuroraApp(options = {}) {
     /** 渲染页面：自动合并公共变量。 */
     ctx.renderPage = (view, data = {}, renderOptions = {}) => {
       if (FORM_REDIRECT_VIEWS.has(view)) ctx.set('Content-Security-Policy', CSP_FORM_ACTION_REDIRECTS);
+      // 已退出页可能以隐藏 iframe 加载 RP 的 front-channel logout 地址
+      if (view === 'logged-out') ctx.set('Content-Security-Policy', CSP_LOGOUT_FRAMES);
       const dashboard = DASHBOARD_VIEWS.has(view);
       const nav = dashboard ? sidebarNav(ctx.path) : {};
       ctx.render(
@@ -172,6 +176,7 @@ export function createAuroraApp(options = {}) {
   registerPageRoutes(app, deps);
   registerAccountRoutes(app, deps);
   registerMfaRoutes(app, deps);
+  registerAdminRoutes(app, deps);
   registerAppsRoutes(app, deps);
   registerConsoleRoutes(app, deps);
   registerDocsRoute(app, deps);

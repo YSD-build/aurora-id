@@ -1,5 +1,6 @@
 import { SCOPE_DEFINITIONS } from './constants.js';
 import { jwksDocument } from '../crypto/keys.js';
+import { ACR_VALUES_SUPPORTED } from './acr.js';
 
 /**
  * GET /.well-known/openid-configuration —— OpenID Provider 元数据（发现文档）。
@@ -31,7 +32,8 @@ export function createDiscoveryHandler(deps) {
         code_challenge_methods_supported: ['S256'],
         prompt_values_supported: ['none', 'login', 'consent', 'select_account'],
         introspection_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post'],
-        claims_supported: ['sub', 'iss', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'azp', 'email', 'email_verified', 'name', 'picture', 'updated_at'],
+        claims_supported: ['sub', 'iss', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'azp', 'amr', 'acr', 'email', 'email_verified', 'name', 'picture', 'updated_at'],
+        acr_values_supported: ACR_VALUES_SUPPORTED,
         service_documentation: issuer + '/',
       },
       200,

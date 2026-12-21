@@ -79,6 +79,20 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 | --- |
 | ![文档验证码服务](docs/screenshots/docs-captcha.png) |
 
+**管理后台（`/admin`，管理员角色）**：
+
+| 系统概览 | 用户管理 |
+| --- | --- |
+| ![管理后台概览](docs/screenshots/admin-overview.png) | ![用户管理](docs/screenshots/admin-users.png) |
+
+| 客户端管理 | 审计日志 |
+| --- | --- |
+| ![客户端管理](docs/screenshots/admin-clients.png) | ![审计日志](docs/screenshots/admin-audit.png) |
+
+| 认领动态注册应用（`/apps/claim`） |
+| --- |
+| ![认领应用](docs/screenshots/app-claim.png) |
+
 **控制台侧边栏与扩展页面**（<https://sso.tokenr.xyz/console>）：
 
 | 控制台概览（侧边栏 + 统计 + 最近活动） | 安全活动 |
@@ -145,6 +159,10 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **二次验证（TOTP）**：账户中心可开启 / 关闭 / 重新生成恢复码；支持任意 TOTP 验证器（30 秒、SHA1、6 位、±1 时间窗），8 个一次性恢复码只存哈希；登录分两步：密码通过后进入 `/login/mfa`，输入动态码（或恢复码）才建立会话；连续失败 5 次要求重新登录
 - **主站登录保护**：同一 IP 连续登录失败 3 次后（`LOGIN_CAPTCHA_AFTER` 可调），后续登录必须先完成内置滑块验证码（服务端内部系统验证器，不暴露密钥）；登录验证码同样使用服务端裁剪图片
 - **限流**：除原有登录失败限流与令牌端点限流外，验证码接口（`/captcha/*`、`/login/captcha/*`，120 次/分钟/IP）与注册、找回密码、重置密码、邮箱验证、重发验证邮件（40 次/分钟/IP）均按 IP 限流
+- **OIDC 认证上下文**：ID Token 写入 `amr`（`["pwd"]` / `["pwd","otp"]` / 含 `recovery-code`）与 `acr`（`urn:aurora-id:acr:password` / `urn:aurora-id:acr:mfa`）；发现文档声明 `acr_values_supported`；授权端点支持 `acr_values=urn:aurora-id:acr:mfa`（未满足时返回 `unmet_authentication_requirements` 或强制重新认证），刷新令牌后 amr/acr 保持不变
+- **管理后台（`/admin`，需管理员角色）**：系统概览（用户 / 客户端 / 活跃会话 / 近 7 天登录与失败）、用户管理（搜索、禁用/启用、强制下线、授予/撤销管理员）、客户端管理（含动态注册未认领、禁用/启用）、审计日志检索（按用户 / 客户端 / 事件类型筛选 + 分页）；管理员由 `ADMIN_EMAILS` 环境变量指定，默认演示账户 `alice@aurora.dev`
+- **动态注册客户端可认领（`/apps/claim`）**：RFC 7591 注册的客户端初始无归属，注册方凭 `client_id` + `client_secret` 认领后即可在控制台管理；认领结果写入审计，错误提示统一避免信息泄露
+- **登出联合（OIDC Session Management）**：客户端可登记 `backchannel_logout_uri` 与 `frontchannel_logout_uri`；用户登出时服务端向已授权客户端 POST 签名的 `logout_token`（RS256，含 `events`/`aud`/`jti`，失败重试一次并记审计），同时在已退出页用隐藏 iframe 加载 front-channel 地址
 - **验证器用量统计**：每次签发挑战、验证通过、验证失败与白名单免验证都会记录（保留 30 天）；列表页展示总览（验证器数量、累计签发、通过/失败、成功率），每个验证器有独立用量页（累计签发/通过/失败/通过率、今日次数、最近 7 天签发与通过趋势 SVG 图、最近 50 条明细）
 - **验证码交互与动效**：Cloudflare 风格触发卡片（30px 紧凑态，点击后转圈并轮换"检测浏览器环境 → 检查网络连接 → 准备安全验证"步骤），随后卡片放大展开为滑块拼图；验证通过后收起为绿色"验证通过"卡片；含展开动画、拼图拖起/吸附、接近缺口高亮、成功彩带与脉冲环、失败抖动、刷新旋转等（支持 `prefers-reduced-motion`）
 - **测试站点已接入验证码**：<https://test.tokenr.xyz/login> 的本地账号登录已启用滑块验证码；内置 10 张 320×160 风景图随机选用、拼图与缺口同高对齐，缺口与拼图块由服务端裁剪生成；密钥由服务端从 `data/seed.json` 读取并通过 `/captcha/*` 代理，前端不接触 keySecret；测试环境可用 `CAPTCHA_DISABLED=1` 关闭
@@ -435,7 +453,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**154 项用例全部通过**（约 7 秒），覆盖十层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**173 项用例全部通过**（约 9 秒），覆盖十四层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -447,6 +465,10 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/captcha.test.js`（12 项）：滑块验证码服务（配额、单客户端绑定、图片 URL 校验、IP 黑白名单、挑战签发与一次性校验、密钥轮换、管理页、公共 API、前端静态资源、用量统计与用量页、服务端裁剪模式不返回坐标）
 - `test/mfa.test.js`（7 项）：TOTP 算法（RFC 6238 测试向量与 ±1 时间窗）、恢复码只存哈希且一次性、设置向导、两步验证登录、恢复码登录、关闭 / 重新生成恢复码需密码、连续失败 5 次锁定
 - `test/login-captcha.test.js`（3 项）：主站登录连续失败后出现验证码、验证通过才建立会话且挑战一次性、开发者文档验证码章节、敏感表单限流
+- `test/acr.test.js`（6 项）：amr/acr 声明、密码与 MFA 登录的认证上下文、刷新后保持、`acr_values=urn:aurora-id:acr:mfa` 的四种场景与 `unmet_authentication_requirements`
+- `test/admin.test.js`（5 项）：非管理员 403、概览/用户/客户端/审计页、禁用/启用/强制下线/角色切换（不可操作自己）、客户端禁用、审计类型筛选
+- `test/dcr-claim.test.js`（3 项）：动态注册返回认领地址与来源标记、认领流程（未登录跳转 / 错误密钥 / 成功绑定 / 不可重复认领）、控制台创建来源为 console
+- `test/logout-notify.test.js`（5 项）：logout_token 规范结构、GET/POST 登出触发 Back-Channel 通知与 Front-Channel iframe、通知失败不影响登出并记审计、客户端登记登出地址
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

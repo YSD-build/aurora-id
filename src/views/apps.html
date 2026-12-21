@@ -5,6 +5,7 @@
       <p class="page-desc">管理接入 Aurora ID 的 OAuth 客户端。</p>
     </div>
     <div class="page-actions">
+      <a class="btn btn-ghost" href="/apps/claim">认领动态注册应用</a>
       <a class="btn btn-primary" href="/apps/new">创建应用</a>
     </div>
   </div>
@@ -33,7 +34,7 @@
           </svg>
         </span>
         <div class="app-card-title-wrap">
-          <h2 class="app-card-title">{{name}}</h2>
+          <h2 class="app-card-title">{{name}}{{#if fromDcr}} <span class="badge badge-muted">动态注册</span>{{/if}}</h2>
           <div class="client-id-row">
             <code class="code-inline">{{clientId}}</code>
             <button type="button" class="copy-chip" data-copy="{{clientId}}" aria-label="复制 {{name}} 的 Client ID">复制</button>

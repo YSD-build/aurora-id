@@ -1,0 +1,45 @@
+<div class="container">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">管理后台</span>
+      <h1 class="page-title">客户端管理</h1>
+      <p class="page-desc">共 {{total}} 个 OAuth 客户端，含控制台创建与动态注册（未认领显示为“未认领”）。</p>
+    </div>
+  </div>
+
+  {{#if items.length}}
+  <section class="card">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>应用</th><th>归属</th><th>来源</th><th>类型</th><th>回调</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+          {{#each items}}
+          <tr>
+            <td><strong>{{name}}</strong><div class="muted cell-sub"><code>{{clientId}}</code></div></td>
+            <td class="muted">{{ownerText}}</td>
+            <td>{{#if isDcr}}<span class="badge badge-info">动态注册</span>{{else}}<span class="badge badge-muted">控制台</span>{{/if}}</td>
+            <td class="muted">{{#if isPublic}}公共{{else}}机密{{/if}}</td>
+            <td>{{redirectCount}}</td>
+            <td>{{#if disabled}}<span class="badge badge-danger">已禁用</span>{{else}}<span class="badge badge-muted">正常</span>{{/if}}</td>
+            <td>
+              {{#if disabled}}
+              <form method="post" action="{{enableAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button class="btn btn-ghost btn-sm" type="submit">启用</button></form>
+              {{else}}
+              <form method="post" action="{{disableAction}}"><input type="hidden" name="_csrf" value="{{csrfToken}}"><button class="btn btn-danger btn-sm" type="submit" data-confirm="确定禁用该客户端？其授权与令牌将不可用。">禁用</button></form>
+              {{/if}}
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <nav class="pager" aria-label="分页">
+    {{#if hasPrev}}<a class="btn btn-ghost btn-sm" href="{{prevUrl}}">← 上一页</a>{{/if}}
+    <span class="muted">第 {{page}} / {{pageCount}} 页</span>
+    {{#if hasNext}}<a class="btn btn-ghost btn-sm" href="{{nextUrl}}">下一页 →</a>{{/if}}
+  </nav>
+  {{else}}
+  <div class="card"><div class="card-body"><div class="empty-state"><p class="empty-title">还没有客户端</p></div></div></div>
+  {{/if}}
+</div>

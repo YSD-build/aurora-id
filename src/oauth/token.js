@@ -130,6 +130,8 @@ async function handleAuthorizationCodeGrant(ctx, deps, params) {
     scopes: record.scopes,
     nonce: record.nonce,
     authTime: record.authTime,
+    amr: record.amr,
+    acr: record.acr,
     includeRefreshToken,
   });
   recordAudit(store, { type: 'oauth.token_issued', userId: user.id, clientId: client.clientId, ip: ctx.ip, detail: record.scopes.join(' ') });
@@ -187,6 +189,8 @@ async function handleRefreshTokenGrant(ctx, deps, params) {
     scopes,
     nonce: null,
     authTime: record.authTime,
+    amr: record.amr,
+    acr: record.acr,
     includeRefreshToken: true,
     grantId: record.grantId,
     parentRefreshId: record.id,

@@ -33,6 +33,8 @@ const CSP_DIRECTIVES = [
 ];
 export const CSP_FORM_ACTION_SELF = [...CSP_DIRECTIVES, "form-action 'self'"].join('; ');
 export const CSP_FORM_ACTION_REDIRECTS = [...CSP_DIRECTIVES, "form-action 'self' http: https:"].join('; ');
+/** 登出页：需要以隐藏 iframe 加载各 RP 的 front-channel logout 地址，放宽 frame-src。 */
+export const CSP_LOGOUT_FRAMES = [...CSP_DIRECTIVES, "form-action 'self'", "frame-src http: https:"].join('; ');
 const CONTENT_SECURITY_POLICY = CSP_FORM_ACTION_SELF;
 
 export function wantsJsonResponse(ctx) {
