@@ -33,7 +33,8 @@ Aurora ID is a **zero-dependency**, **self-built Web framework** (Aurora Web Kit
 - Login captcha triggered per IP + account so colleagues behind one NAT are not affected
 
 ### Admin console, OIDC context & logout federation
-- Admin console (`/admin`, role-gated): overview, user management (search/disable/enable/force-logout/grant-admin), client management, searchable audit log. Admins from `ADMIN_EMAILS`
+- Admin console (`/admin`, role-gated) with its own OA-style layout (`layout-admin.html` + `admin.css`): blue gradient top bar with tabs, left feature navigation, green-header panels, colored stat tiles and compact data tables — fully decoupled from the user-facing console
+- Overview, user management (search/disable/enable/force-logout/grant-admin), client management, searchable audit log. Admins from `ADMIN_EMAILS`
 - ID Token now carries `amr` / `acr`; `acr_values=urn:aurora-id:acr:mfa` is honored with `unmet_authentication_requirements`
 - Dynamically registered (RFC 7591) clients can be claimed at `/apps/claim` with their client credentials
 - OIDC Back-Channel and Front-Channel Logout: signed `logout_token` POSTed to registered URIs on logout

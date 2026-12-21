@@ -11,6 +11,12 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.5.0] - 2026-12-22
+
+### Changed
+- **管理后台改为独立 OA 风格布局**：新增 `src/views/layout-admin.html` 与 `public/admin.css`——蓝色渐变顶栏（品牌 / 系统·用户·客户端·审计页签 / 欢迎与退出）、左侧功能导航（含返回前台、开发者文档）、绿色标题栏面板、四色统计磁贴、紧凑数据表格与分页；四个管理页面（概览 / 用户 / 用户详情 / 客户端 / 审计）全部改用该布局，与前台控制台完全解耦；响应式适配移动端
+- 修复管理页内联样式导致的 CSP `style-src 'self'` 报错（改用语义类名）
+
 ## [1.4.0] - 2026-12-22
 
 ### Security（第二优先级安全加固）

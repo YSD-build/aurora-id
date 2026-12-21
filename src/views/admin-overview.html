@@ -1,54 +1,74 @@
-<div class="container">
-  <div class="page-head">
-    <div class="page-head-main">
-      <span class="eyebrow">管理后台</span>
-      <h1 class="page-title">系统概览</h1>
-      <p class="page-desc">用户、客户端、会话与登录活动的全局视图。仅管理员可见。</p>
-    </div>
-    <div class="page-actions">
-      <a class="btn btn-ghost" href="/admin/users">用户管理</a>
-      <a class="btn btn-ghost" href="/admin/clients">客户端</a>
-      <a class="btn btn-primary" href="/admin/audit">审计日志</a>
+<div class="adm-breadcrumb"><a href="/admin">管理后台</a> / 系统概览</div>
+<div class="adm-pagehead">
+  <div>
+    <h1>系统概览</h1>
+    <p>用户、客户端、会话与登录活动的全局视图（仅管理员可见）</p>
+  </div>
+  <div class="adm-pageactions">
+    <a class="adm-btn" href="/admin/users">用户管理</a>
+    <a class="adm-btn" href="/admin/clients">客户端</a>
+    <a class="adm-btn is-primary" href="/admin/audit">审计日志</a>
+  </div>
+</div>
+
+{{#if unclaimedDcr}}
+<div class="adm-panel">
+  <div class="adm-panel-head"><span class="adm-dot"></span>提示</div>
+  <div class="adm-panel-body">
+    有 <strong>{{unclaimedDcr}}</strong> 个通过动态注册创建、尚未被任何账户认领的客户端。<a href="/admin/clients">前往查看</a>
+  </div>
+</div>
+{{/if}}
+
+<div class="adm-tiles">
+  <div class="adm-tile">
+    <span class="adm-tile-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c.7-3.2 3.3-5 6.5-5s5.8 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/></svg></span>
+    <div class="adm-tile-body">
+      <div class="adm-tile-label">用户总数</div>
+      <div class="adm-tile-value">{{statUsers}}</div>
+      <div class="adm-tile-sub">启用 {{statUsersEnabled}} · 禁用 {{statUsersDisabled}}</div>
     </div>
   </div>
-
-  {{#if unclaimedDcr}}
-  <div class="alert alert-info" role="status">
-    <div class="alert-body">有 <strong>{{unclaimedDcr}}</strong> 个通过动态注册创建、尚未被任何账户认领的客户端。<a href="/admin/clients">去查看</a></div>
+  <div class="adm-tile">
+    <span class="adm-tile-icon is-purple" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span>
+    <div class="adm-tile-body">
+      <div class="adm-tile-label">客户端总数</div>
+      <div class="adm-tile-value">{{statClients}}</div>
+      <div class="adm-tile-sub">动态注册未归属 {{unclaimedDcr}}</div>
+    </div>
   </div>
-  {{/if}}
-
-  <div class="dash-stats admin-stats">
-    {{#each stats}}
-    <div class="dash-stat-card">
-      <span class="dash-stat-label">{{label}}</span>
-      <strong class="dash-stat-value tone-{{tone}}">{{value}}</strong>
-      <span class="dash-stat-more">{{sub}}</span>
+  <div class="adm-tile">
+    <span class="adm-tile-icon is-green" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8 12h8"/></svg></span>
+    <div class="adm-tile-body">
+      <div class="adm-tile-label">活跃会话</div>
+      <div class="adm-tile-value">{{statSessions}}</div>
+      <div class="adm-tile-sub">MFA 用户 {{statMfaUsers}} / {{statUsers}}</div>
     </div>
-    {{/each}}
   </div>
+  <div class="adm-tile">
+    <span class="adm-tile-icon is-orange" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+    <div class="adm-tile-body">
+      <div class="adm-tile-label">近 7 天登录</div>
+      <div class="adm-tile-value">{{statLogins7d}}</div>
+      <div class="adm-tile-sub">失败 {{statFailed7d}} 次</div>
+    </div>
+  </div>
+</div>
 
-  <section class="card" aria-labelledby="admin-recent-title">
-    <div class="card-head">
-      <span class="card-icon card-icon-neutral" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.4-3.6"/></svg></span>
-      <h2 class="card-title" id="admin-recent-title">最近管理操作</h2>
-    </div>
-    <div class="card-body">
-      {{#if hasRecentAdmin}}
-      <ul class="timeline">
-        {{#each recentAdmin}}
-        <li class="timeline-item">
-          <span class="timeline-dot" aria-hidden="true"></span>
-          <div class="timeline-body">
-            <div class="timeline-head"><strong>{{typeLabel}}</strong><span class="muted">{{atText}}</span></div>
-            <p class="muted">{{#if detail}}{{detail}}{{else}}—{{/if}}{{#if ip}} · {{ip}}{{/if}}</p>
-          </div>
-        </li>
-        {{/each}}
-      </ul>
-      {{else}}
-      <div class="empty-state"><p class="empty-title">暂无管理操作</p><p class="empty-text">在用户或客户端页面执行操作后会记录在这里。</p></div>
-      {{/if}}
-    </div>
-  </section>
+<div class="adm-panel">
+  <div class="adm-panel-head"><span class="adm-dot"></span>最近管理操作<span class="adm-panel-extra"><a href="/admin/audit">查看全部 →</a></span></div>
+  <div class="adm-panel-body">
+    {{#if hasRecentAdmin}}
+    <ul class="adm-timeline">
+      {{#each recentAdmin}}
+      <li class="adm-timeline-item">
+        <div class="adm-timeline-head"><strong>{{typeLabel}}</strong><time>{{atText}}</time></div>
+        <p class="adm-timeline-desc">{{#if detail}}{{detail}}{{else}}—{{/if}}{{#if ip}} · {{ip}}{{/if}}</p>
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}
+    <div class="adm-empty"><strong>暂无管理操作</strong>在用户或客户端页面执行操作后会记录在这里。</div>
+    {{/if}}
+  </div>
 </div>

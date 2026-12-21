@@ -15,6 +15,10 @@ function sidebarNav(path) {
     navDocs: path === '/docs',
     navCaptcha: path.startsWith('/captcha'),
     navAdmin: path.startsWith('/admin'),
+    navAdminOverview: path === '/admin',
+    navAdminUsers: path.startsWith('/admin/users'),
+    navAdminClients: path.startsWith('/admin/clients'),
+    navAdminAudit: path.startsWith('/admin/audit'),
   };
 }
 import { loadConfig, VIEWS_DIR, PUBLIC_DIR } from './config.js';

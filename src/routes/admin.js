@@ -60,18 +60,20 @@ export function registerAdminRoutes(app, deps) {
         ip: item.ip ?? '',
       }));
     ctx.renderPage('admin-overview', {
-      title: '管理后台',
-      stats: [
-        { label: '用户总数', value: String(users.length), sub: '启用 ' + users.filter((u) => !u.disabled).length + ' · 禁用 ' + users.filter((u) => u.disabled).length, tone: 'blue' },
-        { label: '客户端总数', value: String(clients.length), sub: '动态注册未归属 ' + dcrClients.filter((c) => !c.ownerUserId).length, tone: 'purple' },
-        { label: '活跃会话', value: String(sessions.filter((s) => Date.parse(s.expiresAt) > now).length), sub: 'MFA 用户 ' + mfaUsers + ' / ' + users.length, tone: 'green' },
-        { label: '近 7 天登录', value: String(logins7d), sub: '失败 ' + failed7d + ' 次', tone: 'blue' },
-      ],
+      title: '系统概览',
+      statUsers: users.length,
+      statUsersEnabled: users.filter((u) => !u.disabled).length,
+      statUsersDisabled: users.filter((u) => u.disabled).length,
+      statClients: clients.length,
+      statSessions: sessions.filter((s) => Date.parse(s.expiresAt) > now).length,
+      statMfaUsers: mfaUsers,
+      statLogins7d: logins7d,
+      statFailed7d: failed7d,
       recentAdmin,
       hasRecentAdmin: recentAdmin.length > 0,
       unclaimedDcr: dcrClients.filter((c) => !c.ownerUserId).length,
       lastLoginCount: lastLogin.size,
-    });
+    }, { layout: 'layout-admin' });
   });
 
   // ---------- 用户 ----------
@@ -119,7 +121,7 @@ export function registerAdminRoutes(app, deps) {
       hasNext: current < pageCount,
       prevUrl: '/admin/users?page=' + (current - 1) + (query ? '&q=' + encodeURIComponent(query) : ''),
       nextUrl: '/admin/users?page=' + (current + 1) + (query ? '&q=' + encodeURIComponent(query) : ''),
-    });
+    }, { layout: 'layout-admin' });
   });
 
   app.get('/admin/users/:id', async (ctx) => {
@@ -166,7 +168,7 @@ export function registerAdminRoutes(app, deps) {
       logoutAction: '/admin/users/' + u.id + '/logout',
       roleAction: '/admin/users/' + u.id + '/role',
       backUrl: '/admin/users',
-    });
+    }, { layout: 'layout-admin' });
   });
 
   const loadTarget = (ctx) => {
@@ -262,7 +264,7 @@ export function registerAdminRoutes(app, deps) {
       hasNext: current < pageCount,
       prevUrl: '/admin/clients?page=' + (current - 1),
       nextUrl: '/admin/clients?page=' + (current + 1),
-    });
+    }, { layout: 'layout-admin' });
   });
 
   app.post('/admin/clients/:id/disable', async (ctx) => {
@@ -347,6 +349,6 @@ export function registerAdminRoutes(app, deps) {
       prevUrl: buildUrl(current - 1),
       nextUrl: buildUrl(current + 1),
       exportUrl: '/account/audit/export',
-    });
+    }, { layout: 'layout-admin' });
   });
 }

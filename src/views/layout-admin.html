@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{title}} · Aurora ID 管理后台</title>
+  <meta name="theme-color" content="#1a5fb4">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/admin.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body class="adm-body">
+  <a class="skip-link" href="#adm-main">跳到主要内容</a>
+
+  <!-- 顶部蓝色渐变横条 -->
+  <header class="adm-header">
+    <div class="adm-header-left">
+      <a class="adm-brand" href="/admin" aria-label="Aurora ID 管理后台">
+        <span class="adm-logo" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#ffffff" fill-opacity="0.16"/><path d="M7.5 21.5C10.2 13 14.4 9.6 24.5 10.2c-4.6 2.1-6.8 4.4-8.6 8.6-2-2-4.2-1.2-8.4 2.7Z" fill="#fff"/><circle cx="22.6" cy="20.4" r="2.1" fill="#fbbc04"/></svg>
+        </span>
+        <span class="adm-brand-text">
+          <strong>Aurora ID</strong>
+          <em>OFFICE AUTOMATION SYSTEM</em>
+        </span>
+      </a>
+      <nav class="adm-tabs" aria-label="后台主导航">
+        <a class="adm-tab {{#if navAdminOverview}}is-active{{/if}}" href="/admin" {{#if navAdminOverview}}aria-current="page"{{/if}}>系统</a>
+        <a class="adm-tab {{#if navAdminUsers}}is-active{{/if}}" href="/admin/users" {{#if navAdminUsers}}aria-current="page"{{/if}}>用户</a>
+        <a class="adm-tab {{#if navAdminClients}}is-active{{/if}}" href="/admin/clients" {{#if navAdminClients}}aria-current="page"{{/if}}>客户端</a>
+        <a class="adm-tab {{#if navAdminAudit}}is-active{{/if}}" href="/admin/audit" {{#if navAdminAudit}}aria-current="page"{{/if}}>审计</a>
+      </nav>
+    </div>
+    <div class="adm-header-right">
+      <span class="adm-welcome">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.6 7.5-5.6s6.7 2 7.5 5.6"/></svg>
+        欢迎，<strong>{{user.name}}</strong>
+      </span>
+      <span class="adm-badge-role">管理员</span>
+      <a class="adm-hbtn" href="/console">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        前台
+      </a>
+      <form method="post" action="/logout" class="adm-logout">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}">
+        <input type="hidden" name="next" value="/">
+        <button type="submit" class="adm-hbtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          退出
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <div class="adm-shell">
+    <!-- 左侧功能导航 -->
+    <aside class="adm-side" aria-label="功能导航">
+      <div class="adm-side-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        功能导航
+      </div>
+      <nav class="adm-menu">
+        <a class="adm-menu-item {{#if navAdminOverview}}is-active{{/if}}" href="/admin">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>系统概览</span>
+        </a>
+        <a class="adm-menu-item {{#if navAdminUsers}}is-active{{/if}}" href="/admin/users">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c.7-3.2 3.3-5 6.5-5s5.8 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.5 20c.4-2.3 1.8-3.6 3.8-3.8"/></svg>
+          <span>用户管理</span>
+        </a>
+        <a class="adm-menu-item {{#if navAdminClients}}is-active{{/if}}" href="/admin/clients">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+          <span>客户端管理</span>
+        </a>
+        <a class="adm-menu-item {{#if navAdminAudit}}is-active{{/if}}" href="/admin/audit">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 5.5v16"/><path d="M8 8h8M8 12h6"/></svg>
+          <span>审计日志</span>
+        </a>
+        <div class="adm-menu-sep" aria-hidden="true"></div>
+        <a class="adm-menu-item" href="/console">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+          <span>返回前台</span>
+        </a>
+        <a class="adm-menu-item" href="/docs">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 5.5v16"/><path d="M8 8h8M8 12h8"/></svg>
+          <span>开发者文档</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="adm-main" id="adm-main">
+      {{{body}}}
+    </main>
+  </div>
+
+  <footer class="adm-footer">
+    <span>© {{year}} Aurora ID 管理后台</span>
+    <span>原作者 <a href="{{repoUrl}}" rel="noopener noreferrer">{{author}}</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>（禁止商用）</span>
+  </footer>
+</body>
+</html>
