@@ -170,7 +170,7 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **登录验证码按 IP + 账号触发**：同一 NAT / 企业出口下，某个账号失败次数达到阈值不会连累其他账号（失败计数同时按 IP 与 IP+账号两个维度维护，同一账号的验证码挑战只能使用一次）
 - **OIDC 认证上下文**：ID Token 写入 `amr`（`["pwd"]` / `["pwd","otp"]` / 含 `recovery-code`）与 `acr`（`urn:aurora-id:acr:password` / `urn:aurora-id:acr:mfa`）；发现文档声明 `acr_values_supported`；授权端点支持 `acr_values=urn:aurora-id:acr:mfa`（未满足时返回 `unmet_authentication_requirements` 或强制重新认证），刷新令牌后 amr/acr 保持不变
 - **管理后台（`/admin`，需管理员角色）**：系统概览（用户 / 客户端 / 活跃会话 / 近 7 天登录与失败）、用户管理（搜索、禁用/启用、强制下线、授予/撤销管理员）、客户端管理（含动态注册未认领、禁用/启用）、审计日志检索（按用户 / 客户端 / 事件类型筛选 + 分页）；管理员由 `ADMIN_EMAILS` 环境变量指定，默认演示账户 `alice@aurora.dev`
-- **独立后台外观**：管理后台使用独立的 OA 风格布局（`src/views/layout-admin.html` + `public/admin.css`）——蓝色渐变顶栏（品牌 + 系统/用户/客户端/审计页签 + 欢迎与退出）、左侧功能导航、绿色标题栏面板、四色统计磁贴与紧凑数据表格，与前台控制台完全解耦；响应式适配到手机宽度
+- **独立后台外观（OA 风格）**：管理后台使用独立布局（`src/views/layout-admin.html` + `public/admin.css`）——双行蓝色渐变顶栏（品牌行 + 系统/用户/客户端/审计主菜单，当前页签绿色高亮）、左侧「功能导航」彩色图标菜单、顶部状态栏、三列卡片面板（绿色圆点标题栏 + 更多链接）、OA 风格数据表格；与前台控制台完全解耦，响应式适配到手机宽度
 - **动态注册客户端可认领（`/apps/claim`）**：RFC 7591 注册的客户端初始无归属，注册方凭 `client_id` + `client_secret` 认领后即可在控制台管理；认领结果写入审计，错误提示统一避免信息泄露
 - **登出联合（OIDC Session Management）**：客户端可登记 `backchannel_logout_uri` 与 `frontchannel_logout_uri`；用户登出时服务端向已授权客户端 POST 签名的 `logout_token`（RS256，含 `events`/`aud`/`jti`，失败重试一次并记审计），同时在已退出页用隐藏 iframe 加载 front-channel 地址
 - **验证器用量统计**：每次签发挑战、验证通过、验证失败与白名单免验证都会记录（保留 30 天）；列表页展示总览（验证器数量、累计签发、通过/失败、成功率），每个验证器有独立用量页（累计签发/通过/失败/通过率、今日次数、最近 7 天签发与通过趋势 SVG 图、最近 50 条明细）

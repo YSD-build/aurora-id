@@ -11,64 +11,152 @@
   </div>
 </div>
 
-{{#if unclaimedDcr}}
-<div class="adm-panel">
-  <div class="adm-panel-head"><span class="adm-dot"></span>提示</div>
-  <div class="adm-panel-body">
-    有 <strong>{{unclaimedDcr}}</strong> 个通过动态注册创建、尚未被任何账户认领的客户端。<a href="/admin/clients">前往查看</a>
-  </div>
-</div>
-{{/if}}
-
-<div class="adm-tiles">
-  <div class="adm-tile">
-    <span class="adm-tile-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c.7-3.2 3.3-5 6.5-5s5.8 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/></svg></span>
-    <div class="adm-tile-body">
-      <div class="adm-tile-label">用户总数</div>
-      <div class="adm-tile-value">{{statUsers}}</div>
-      <div class="adm-tile-sub">启用 {{statUsersEnabled}} · 禁用 {{statUsersDisabled}}</div>
-    </div>
-  </div>
-  <div class="adm-tile">
-    <span class="adm-tile-icon is-purple" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span>
-    <div class="adm-tile-body">
-      <div class="adm-tile-label">客户端总数</div>
-      <div class="adm-tile-value">{{statClients}}</div>
-      <div class="adm-tile-sub">动态注册未归属 {{unclaimedDcr}}</div>
-    </div>
-  </div>
-  <div class="adm-tile">
-    <span class="adm-tile-icon is-green" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8 12h8"/></svg></span>
-    <div class="adm-tile-body">
-      <div class="adm-tile-label">活跃会话</div>
-      <div class="adm-tile-value">{{statSessions}}</div>
-      <div class="adm-tile-sub">MFA 用户 {{statMfaUsers}} / {{statUsers}}</div>
-    </div>
-  </div>
-  <div class="adm-tile">
-    <span class="adm-tile-icon is-orange" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
-    <div class="adm-tile-body">
-      <div class="adm-tile-label">近 7 天登录</div>
-      <div class="adm-tile-value">{{statLogins7d}}</div>
-      <div class="adm-tile-sub">失败 {{statFailed7d}} 次</div>
-    </div>
-  </div>
+<div class="adm-statusbar">
+  <span class="adm-sb-item">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="#3b82f6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>
+    用户总数 <b>{{statUsers}}</b>
+    <span class="adm-sub">（启用 {{statUsersEnabled}} · 禁用 {{statUsersDisabled}}）</span>
+  </span>
+  <span class="adm-sb-item">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="#8b5cf6" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+    客户端 <b>{{statClients}}</b>
+    <a class="adm-sb-btn" href="/admin/clients">查看</a>
+  </span>
+  <span class="adm-sb-item">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="#22a05a" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="6" y="9" width="12" height="6" fill="#b7e4c7"/></svg>
+    活跃会话 <b>{{statSessions}}</b>
+  </span>
+  <span class="adm-sb-item is-warn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" aria-hidden="true"><path d="M4 20V10h3v10zM10.5 20V4h3v16zM17 20v-7h3v7z"/></svg>
+    近 7 天登录 <b>{{statLogins7d}}</b>
+    <span class="adm-sub">失败 {{statFailed7d}} 次</span>
+  </span>
 </div>
 
-<div class="adm-panel">
-  <div class="adm-panel-head"><span class="adm-dot"></span>最近管理操作<span class="adm-panel-extra"><a href="/admin/audit">查看全部 →</a></span></div>
-  <div class="adm-panel-body">
-    {{#if hasRecentAdmin}}
-    <ul class="adm-timeline">
-      {{#each recentAdmin}}
-      <li class="adm-timeline-item">
-        <div class="adm-timeline-head"><strong>{{typeLabel}}</strong><time>{{atText}}</time></div>
-        <p class="adm-timeline-desc">{{#if detail}}{{detail}}{{else}}—{{/if}}{{#if ip}} · {{ip}}{{/if}}</p>
-      </li>
-      {{/each}}
-    </ul>
-    {{else}}
-    <div class="adm-empty"><strong>暂无管理操作</strong>在用户或客户端页面执行操作后会记录在这里。</div>
-    {{/if}}
+<div class="adm-grid">
+  <!-- 左列：查询 + 系统概览 -->
+  <div class="adm-grid-col">
+    <section class="adm-panel" aria-labelledby="adm-query-title">
+      <div class="adm-panel-head"><span class="adm-dot"></span><span id="adm-query-title">用户查询</span></div>
+      <div class="adm-panel-body">
+        <form class="adm-form" method="get" action="/admin/users">
+          <div class="adm-field">
+            <label for="adm-q">邮箱 / 姓名</label>
+            <input class="adm-input" id="adm-q" type="search" name="q" placeholder="输入邮箱或姓名关键词">
+          </div>
+          <div class="adm-searchbar">
+            <button class="adm-btn is-primary" type="submit">查询</button>
+            <a class="adm-btn" href="/admin/audit">审计日志</a>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="adm-panel" aria-labelledby="adm-overview-title">
+      <div class="adm-panel-head"><span class="adm-dot"></span><span id="adm-overview-title">系统概览</span><span class="adm-panel-extra"><a href="/admin/audit">更多 ›</a></span></div>
+      <div class="adm-panel-body">
+        <ul class="adm-list">
+          <li><span class="adm-li"><i class="adm-li-mark is-blue"></i>用户总数<span class="adm-li-val">{{statUsers}}</span></span></li>
+          <li><span class="adm-li"><i class="adm-li-mark is-green"></i>启用 / 禁用<span class="adm-li-val">{{statUsersEnabled}} / {{statUsersDisabled}}</span></span></li>
+          <li><span class="adm-li"><i class="adm-li-mark"></i>客户端总数<span class="adm-li-val">{{statClients}}</span></span></li>
+          <li><span class="adm-li"><i class="adm-li-mark is-blue"></i>动态注册未归属<span class="adm-li-val">{{unclaimedDcr}}</span></span></li>
+          <li><span class="adm-li"><i class="adm-li-mark is-green"></i>活跃会话<span class="adm-li-val">{{statSessions}}</span></span></li>
+          <li><span class="adm-li"><i class="adm-li-mark is-green"></i>已开启二次验证<span class="adm-li-val">{{statMfaUsers}} / {{statUsers}}</span></span></li>
+          <li><span class="adm-li"><i class="adm-li-mark is-blue"></i>近 7 天登录<span class="adm-li-val">{{statLogins7d}}</span></span></li>
+          <li><span class="adm-li"><i class="adm-li-mark"></i>近 7 天登录失败<span class="adm-li-val">{{statFailed7d}}</span></span></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- 中列：最近管理操作 -->
+  <div class="adm-grid-col">
+    <section class="adm-panel" aria-labelledby="adm-recent-title">
+      <div class="adm-panel-head"><span class="adm-dot"></span><span id="adm-recent-title">最近管理操作</span><span class="adm-panel-extra"><a href="/admin/audit">更多 ›</a></span></div>
+      <div class="adm-panel-body">
+        {{#if hasRecentAdmin}}
+        <ul class="adm-timeline">
+          {{#each recentAdmin}}
+          <li class="adm-timeline-item">
+            <div class="adm-timeline-head"><strong>{{typeLabel}}</strong><time>{{atText}}</time></div>
+            <p class="adm-timeline-desc">{{#if detail}}{{detail}}{{else}}—{{/if}}{{#if ip}} · {{ip}}{{/if}}</p>
+          </li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <div class="adm-empty"><strong>暂无管理操作</strong>在用户或客户端页面执行操作后会记录在这里。</div>
+        {{/if}}
+      </div>
+    </section>
+
+    <section class="adm-panel" aria-labelledby="adm-failed-title">
+      <div class="adm-panel-head"><span class="adm-dot"></span><span id="adm-failed-title">最近登录失败</span><span class="adm-panel-extra"><a href="/admin/audit?type=user.login_failed">更多 ›</a></span></div>
+      <div class="adm-panel-body">
+        {{#if hasRecentFailed}}
+        <ul class="adm-list">
+          {{#each recentFailed}}
+          <li><span class="adm-li"><i class="adm-li-mark"></i><span class="adm-li-text">{{detail}}</span><span class="adm-li-time">{{atText}}{{#if ip}} · {{ip}}{{/if}}</span></span></li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <div class="adm-empty"><strong>暂无登录失败记录</strong>账户出现异常登录失败时会记录在这里。</div>
+        {{/if}}
+      </div>
+    </section>
+
+    <section class="adm-panel" aria-labelledby="adm-logins-title">
+      <div class="adm-panel-head"><span class="adm-dot"></span><span id="adm-logins-title">最近登录</span><span class="adm-panel-extra"><a href="/admin/audit?type=user.login">更多 ›</a></span></div>
+      <div class="adm-panel-body">
+        {{#if hasRecentLogins}}
+        <ul class="adm-list">
+          {{#each recentLogins}}
+          <li><span class="adm-li"><i class="adm-li-mark is-green"></i><span class="adm-li-text">{{email}}</span><span class="adm-li-time">{{atText}}{{#if ip}} · {{ip}}{{/if}}</span></span></li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <div class="adm-empty"><strong>暂无登录记录</strong></div>
+        {{/if}}
+      </div>
+    </section>
+  </div>
+
+  <!-- 右列：快捷入口 + 提示 -->
+  <div class="adm-grid-col">
+    <section class="adm-panel" aria-labelledby="adm-links-title">
+      <div class="adm-panel-head"><span class="adm-dot"></span><span id="adm-links-title">快捷入口</span></div>
+      <div class="adm-panel-body">
+        <ul class="adm-list">
+          <li><a href="/admin/users"><i class="adm-li-mark is-green"></i>用户管理</a></li>
+          <li><a href="/admin/clients"><i class="adm-li-mark"></i>客户端管理</a></li>
+          <li><a href="/admin/audit"><i class="adm-li-mark is-blue"></i>审计日志</a></li>
+          <li><a href="/captcha/verifiers"><i class="adm-li-mark"></i>验证码验证器</a></li>
+          <li><a href="/docs"><i class="adm-li-mark is-green"></i>开发者文档</a></li>
+          <li><a href="/console"><i class="adm-li-mark is-blue"></i>返回前台</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="adm-panel" aria-labelledby="adm-notice-title">
+      <div class="adm-panel-head"><span class="adm-dot"></span><span id="adm-notice-title">系统提示</span></div>
+      <div class="adm-panel-body">
+        {{#if unclaimedDcr}}
+        <p class="adm-mb">有 <strong>{{unclaimedDcr}}</strong> 个通过动态注册创建、尚未被任何账户认领的客户端。<a href="/admin/clients">前往查看 ›</a></p>
+        {{/if}}
+        <p class="adm-sub">管理员由 <code>ADMIN_EMAILS</code> 环境变量指定；禁用账户、强制下线、授予/撤销管理员等操作都会写入审计日志。</p>
+      </div>
+    </section>
+
+    <section class="adm-panel" aria-labelledby="adm-faq-title">
+      <div class="adm-panel-head"><span class="adm-dot"></span><span id="adm-faq-title">常见问题</span></div>
+      <div class="adm-panel-body">
+        <ul class="adm-list">
+          <li><a href="/admin/users"><i class="adm-li-mark"></i>如何禁用某个用户？<span class="adm-li-time">用户管理 ›</span></a></li>
+          <li><a href="/admin/users"><i class="adm-li-mark"></i>如何强制某用户下线？<span class="adm-li-time">用户管理 ›</span></a></li>
+          <li><a href="/admin/users"><i class="adm-li-mark"></i>如何授予/撤销管理员？<span class="adm-li-time">用户管理 ›</span></a></li>
+          <li><a href="/admin/audit"><i class="adm-li-mark"></i>如何查看谁在何时登录？<span class="adm-li-time">审计日志 ›</span></a></li>
+          <li><a href="/admin/clients"><i class="adm-li-mark"></i>如何禁用某个客户端？<span class="adm-li-time">客户端管理 ›</span></a></li>
+        </ul>
+      </div>
+    </section>
   </div>
 </div>

@@ -59,6 +59,25 @@ export function registerAdminRoutes(app, deps) {
         detail: item.detail ?? '',
         ip: item.ip ?? '',
       }));
+    const recentFailed = store
+      .find('auditLogs', (item) => item.type === 'user.login_failed')
+      .sort((a, b) => Date.parse(b.at ?? b.createdAt) - Date.parse(a.at ?? a.createdAt))
+      .slice(0, 6)
+      .map((item) => ({
+        atText: formatDateTime(item.at ?? item.createdAt),
+        detail: item.detail ?? '',
+        ip: item.ip ?? '',
+      }));
+    const userEmails = new Map(users.map((u) => [u.id, u.email]));
+    const recentLogins = store
+      .find('auditLogs', (item) => item.type === 'user.login')
+      .sort((a, b) => Date.parse(b.at ?? b.createdAt) - Date.parse(a.at ?? a.createdAt))
+      .slice(0, 6)
+      .map((item) => ({
+        atText: formatDateTime(item.at ?? item.createdAt),
+        email: userEmails.get(item.userId) ?? '—',
+        ip: item.ip ?? '',
+      }));
     ctx.renderPage('admin-overview', {
       title: '系统概览',
       statUsers: users.length,
@@ -71,6 +90,10 @@ export function registerAdminRoutes(app, deps) {
       statFailed7d: failed7d,
       recentAdmin,
       hasRecentAdmin: recentAdmin.length > 0,
+      recentFailed,
+      hasRecentFailed: recentFailed.length > 0,
+      recentLogins,
+      hasRecentLogins: recentLogins.length > 0,
       unclaimedDcr: dcrClients.filter((c) => !c.ownerUserId).length,
       lastLoginCount: lastLogin.size,
     }, { layout: 'layout-admin' });
