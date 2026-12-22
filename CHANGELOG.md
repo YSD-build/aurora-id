@@ -11,6 +11,15 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.12.0] - 2026-12-22
+
+### Added（第三梯队收尾）
+- **强制 MFA 策略**：`settings` 集合 + `src/auth/settings.js`；`/admin/settings` 开关「强制所有用户开启二次验证」，未绑定 MFA 的用户登录后仅可访问 MFA 设置页（退出 / 语言 / 静态资源除外），完成后恢复；记录 `admin.settings_updated` 审计
+- **后台系统设置页**：`/admin/settings`（安全策略开关 + 只读运行参数：管理员邮箱、验证码阈值、会话绑定、存储后端、邮件模式），侧栏新增「系统设置」
+- **账户数据导出与删除**：`GET /account/export`（个人数据 JSON，不含密码哈希 / MFA 密钥 / 恢复码哈希）、`POST /account/delete`（密码 + `DELETE` 确认，级联清理会话 / 授权 / 客户端 / 令牌 / 验证器 / MFA 记录），账户页新增「数据与隐私」卡片
+- **Passkey（WebAuthn）**：`src/auth/webauthn.js`（CBOR 解码、COSE ES256 公钥、DER→P1363、注册 / 登录验证）、`src/routes/webauthn.js`（challenge / 注册 / 删除 / 登录）、`public/webauthn.js`（navigator.credentials）、`/account/mfa` 通行密钥区块与 `/login` 登录按钮；`amr` 记录 `passkey`
+- 测试：246 项（新增 require-mfa 4、account-delete 3、webauthn 5、passkey-flow 3）
+
 ## [1.11.0] - 2026-12-22
 
 ### Added（第三梯队：功能细节）

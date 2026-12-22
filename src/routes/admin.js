@@ -4,6 +4,7 @@ import { isAdmin, findUserByEmail } from '../auth/users.js';
 import { AUDIT_LABELS, listAudits, recordAudit } from '../auth/audit.js';
 import { destroyUserSessions, sanitizeContinue } from '../auth/sessions.js';
 import { formatDateTime } from '../util/format.js';
+import { getSettings, updateSettings } from '../auth/settings.js';
 
 function loginRedirect(ctx, target = '/admin') {
   return ctx.redirect('/login?continue=' + encodeURIComponent(target), 302);
@@ -371,6 +372,34 @@ export function registerAdminRoutes(app, deps) {
     ctx.set('Content-Type', 'text/csv; charset=utf-8');
     ctx.set('Content-Disposition', 'attachment; filename="aurora-admin-audit.csv"');
     return ctx.text(csv, 200);
+  });
+
+  // ---------- 系统设置 ----------
+  app.get('/admin/settings', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const settings = getSettings(store);
+    ctx.renderPage('admin-settings', {
+      title: '系统设置',
+      requireMfa: settings.requireMfa,
+      adminEmails: (config.adminEmails ?? []).join(', '),
+      loginCaptchaAfter: config.loginCaptchaAfter ?? 3,
+      sessionBindUa: config.sessionBindUserAgent === false ? '已关闭' : '已开启',
+      storage: config.storage ?? 'json',
+      mailerMode: config.smtp?.host ? 'SMTP（' + config.smtp.host + '）' : 'console 日志',
+      saved: ctx.query.get('saved') === '1',
+    }, { layout: 'layout-admin' });
+  });
+
+  app.post('/admin/settings', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const requireMfa = body.requireMfa === '1' || body.requireMfa === 'on' || body.requireMfa === 'true';
+    updateSettings(store, { requireMfa });
+    recordAudit(store, { type: 'admin.settings_updated', userId: ctx.state.user.id, ip: ctx.ip, detail: 'requireMfa=' + requireMfa });
+    return ctx.redirect('/admin/settings?saved=1', 303);
   });
 
   app.get('/admin/audit', async (ctx) => {

@@ -3330,3 +3330,7 @@ button {
 .mfa-qr { width: 200px; height: 200px; border: 1px solid var(--border-soft); border-radius: 12px; background: #fff; padding: 6px; box-sizing: border-box; }
 .mfa-qr-hint { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
 
+
+/* 数据与隐私 */
+.privacy-actions { margin: 12px 0 16px; }
+.danger-zone { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft); display: flex; flex-direction: column; gap: 12px; max-width: 460px; }

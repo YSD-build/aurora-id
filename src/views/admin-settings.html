@@ -1,0 +1,47 @@
+<div class="adm-breadcrumb"><a href="/admin">管理后台</a> / 系统设置</div>
+<div class="adm-pagehead">
+  <div>
+    <h1>系统设置</h1>
+    <p>安全策略与只读运行参数（仅管理员可见）</p>
+  </div>
+  <div class="adm-pageactions"><a class="adm-btn" href="/admin">← 返回概览</a></div>
+</div>
+
+{{#if saved}}
+<div class="adm-panel">
+  <div class="adm-panel-body"><strong class="adm-ok">设置已保存</strong>（已写入审计日志）</div>
+</div>
+{{/if}}
+
+<div class="adm-panel">
+  <div class="adm-panel-head"><span class="adm-dot"></span>安全策略</div>
+  <div class="adm-panel-body">
+    <form method="post" action="/admin/settings" class="adm-form">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <label class="adm-check">
+        <input type="checkbox" name="requireMfa" value="1" {{#if requireMfa}}checked{{/if}}>
+        <span>
+          <strong>强制所有用户开启二次验证（MFA）</strong>
+          <span class="adm-sub">开启后，未绑定 MFA 的用户登录后会被引导到「二次验证」页面完成设置，完成前不能访问其他页面（退出登录与语言切换除外）。管理员同样需要开启。</span>
+        </span>
+      </label>
+      <div class="adm-row-actions">
+        <button class="adm-btn is-primary" type="submit">保存设置</button>
+        <a class="adm-btn" href="/admin/settings">重置</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="adm-panel">
+  <div class="adm-panel-head"><span class="adm-dot"></span>只读信息</div>
+  <div class="adm-panel-body">
+    <ul class="adm-list">
+      <li><span class="adm-li"><i class="adm-li-mark is-blue"></i>管理员邮箱（ADMIN_EMAILS 环境变量）<span class="adm-li-val">{{adminEmails}}</span></span></li>
+      <li><span class="adm-li"><i class="adm-li-mark"></i>登录验证码阈值（LOGIN_CAPTCHA_AFTER）<span class="adm-li-val">{{loginCaptchaAfter}}</span></span></li>
+      <li><span class="adm-li"><i class="adm-li-mark is-green"></i>会话绑定 UA 指纹（SESSION_BIND_UA）<span class="adm-li-val">{{sessionBindUa}}</span></span></li>
+      <li><span class="adm-li"><i class="adm-li-mark is-blue"></i>存储后端（STORAGE_BACKEND）<span class="adm-li-val">{{storage}}</span></span></li>
+      <li><span class="adm-li"><i class="adm-li-mark"></i>邮件发送<span class="adm-li-val">{{mailerMode}}</span></span></li>
+    </ul>
+  </div>
+</div>

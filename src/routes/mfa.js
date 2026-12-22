@@ -43,6 +43,13 @@ export function registerMfaRoutes(app, deps) {
       recoveryLeft: mfa ? unusedRecoveryCodeCount(mfa) : 0,
       recoveryEmpty: Boolean(mfa) && unusedRecoveryCodeCount(mfa) === 0,
       recoveryLow: Boolean(mfa) && unusedRecoveryCodeCount(mfa) > 0 && unusedRecoveryCodeCount(mfa) <= 2,
+      passkeys: store.find('webauthnCredentials', (c) => c.userId === user.id).map((c) => ({
+        id: c.id,
+        name: c.name,
+        createdAtText: formatDateTime(c.createdAt),
+        lastUsedText: c.lastUsedAt ? formatDateTime(c.lastUsedAt) : '',
+      })),
+      hasPasskeys: store.find('webauthnCredentials', (c) => c.userId === user.id).length > 0,
       error: data.error ?? null,
       notice: data.notice ?? null,
     }, { status });

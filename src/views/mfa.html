@@ -58,4 +58,34 @@
       {{/if}}
     </div>
   </section>
+
+  <section class="card" aria-labelledby="passkeys-title">
+    <div class="card-head">
+      <span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9 3 3-3 3-2-2"/></svg></span>
+      <h2 class="card-title" id="passkeys-title">通行密钥（Passkey）</h2>
+    </div>
+    <div class="card-body">
+      <p class="muted">使用设备上的指纹 / 面容 / 安全密钥登录，无需输入密码。需要支持 WebAuthn 的浏览器（HTTPS 或 localhost）。</p>
+      <p class="muted" data-passkey-unsupported hidden>当前浏览器不支持通行密钥。</p>
+      <div class="alert alert-error" data-passkey-error role="alert" hidden></div>
+      {{#if hasPasskeys}}
+      <ul class="passkey-list">
+        {{#each passkeys}}
+        <li class="passkey-item">
+          <div>
+            <strong>{{name}}</strong>
+            <p class="muted">注册于 {{createdAtText}}{{#if lastUsedText}} · 最近使用 {{lastUsedText}}{{/if}}</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" data-passkey-remove="{{id}}">删除</button>
+        </li>
+        {{/each}}
+      </ul>
+      {{else}}
+      <p class="muted">还没有注册通行密钥。</p>
+      {{/if}}
+      <div class="passkey-actions">
+        <button type="button" class="btn btn-primary" data-passkey-register data-name="通行密钥">注册通行密钥</button>
+      </div>
+    </div>
+  </section>
 </div>

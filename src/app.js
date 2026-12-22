@@ -27,6 +27,7 @@ function sidebarNav(path) {
     navAdminUsers: path.startsWith('/admin/users'),
     navAdminClients: path.startsWith('/admin/clients'),
     navAdminAudit: path.startsWith('/admin/audit'),
+    navAdminSettings: path.startsWith('/admin/settings'),
   };
 }
 import { loadConfig, VIEWS_DIR, PUBLIC_DIR } from './config.js';
@@ -40,6 +41,7 @@ import { registerAccountRoutes } from './routes/account.js';
 import { registerMfaRoutes } from './routes/mfa.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { getDictionary, normalizeLocale } from './i18n/index.js';
+import { getSettings } from './auth/settings.js';
 import { registerAppsRoutes } from './routes/apps.js';
 import { registerConsoleRoutes } from './routes/console.js';
 import { registerDocsRoute } from './routes/docs.js';
@@ -48,6 +50,7 @@ import { registerOAuthExtraRoutes } from './routes/oauth-extra.js';
 import { registerAuditRoutes } from './routes/audit.js';
 import { registerCaptchaRoutes } from './routes/captcha.js';
 import { registerMetricsRoutes } from './routes/metrics.js';
+import { registerWebauthnRoutes } from './routes/webauthn.js';
 import { buildOpenApiDocument } from './docs/openapi.js';
 import { registerCaptchaAdminRoutes } from './routes/captcha-admin.js';
 import { createConsoleMailer, createSmtpMailer } from './auth/mailer.js';
@@ -135,6 +138,22 @@ export function createAuroraApp(options = {}) {
         }
       } else {
         clearSessionCookie(ctx, config);
+      }
+    }
+
+    // 强制 MFA 策略：管理员开启后，未绑定 MFA 的用户登录后只能访问 MFA 设置相关页面
+    if (ctx.state.user && !ctx.state.user.mfa?.enabled) {
+      const settings = getSettings(store);
+      if (settings.requireMfa) {
+        const allowed = ctx.path === '/account/mfa'
+          || ctx.path.startsWith('/account/mfa/')
+          || ctx.path === '/logout'
+          || ctx.path === '/lang'
+          || ctx.path === '/login'
+          || ctx.path.startsWith('/login/')
+          || ctx.path === '/favicon.ico'
+          || ctx.path.startsWith('/assets/');
+        if (!allowed) return ctx.redirect('/account/mfa?force=1', 302);
       }
     }
 
@@ -250,6 +269,7 @@ export function createAuroraApp(options = {}) {
   registerAuditRoutes(app, deps);
   registerCaptchaRoutes(app, deps);
   registerMetricsRoutes(app, deps);
+  registerWebauthnRoutes(app, deps);
 
   // 机器可读的 OpenAPI 3.0 文档
   app.get('/openapi.json', async (ctx) => {

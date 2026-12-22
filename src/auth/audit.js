@@ -28,6 +28,7 @@ export const AUDIT_LABELS = {
   'admin.user_forced_logout': '管理员强制下线',
   'admin.granted': '授予管理员',
   'admin.audit_exported': '导出审计日志',
+  'admin.settings_updated': '修改系统设置',
   'user.new_device': '新设备登录',
   'user.register_captcha_failed': '注册验证码失败',
   'admin.revoked': '撤销管理员',

@@ -486,3 +486,11 @@
 .adm-theme-btn.is-on { background: #fff; color: #1a5fb4; font-weight: 700; }
 .adm-theme-btn.adm-theme-vivid.is-on { background: linear-gradient(90deg, #ec4899, #a855f7 45%, #06b6d4); color: #fff; }
 
+
+/* 系统设置页 */
+.adm-check { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid #dbe7f3; border-radius: 6px; background: #f8fbfe; cursor: pointer; }
+.adm-check input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+.adm-check strong { display: block; font-size: 13px; color: #1f3b5c; }
+.adm-check .adm-sub { display: block; margin-top: 3px; font-size: 12px; color: #6b8199; }
+.adm-ok { color: #188038; }
+

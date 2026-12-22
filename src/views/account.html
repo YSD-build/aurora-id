@@ -155,6 +155,35 @@
           {{/if}}
         </div>
       </section>
+
+      <section class="card" aria-labelledby="privacy-title">
+        <div class="card-head">
+          <span class="card-icon card-icon-neutral" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15 10.4"/></svg></span>
+          <h2 class="card-title" id="privacy-title">数据与隐私</h2>
+        </div>
+        <div class="card-body">
+          {{#if deleteError}}
+          <div class="alert alert-error" role="alert"><div class="alert-body">{{deleteError}}</div></div>
+          {{/if}}
+          <p class="muted">你可以导出自己的全部数据，或永久删除账户（删除后不可恢复）。</p>
+          <div class="privacy-actions">
+            <a class="btn btn-outline" href="/account/export">导出我的数据（JSON）</a>
+          </div>
+          <form method="post" action="/account/delete" class="danger-zone">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <p class="field-hint">删除账户会同时删除你的会话、授权同意、客户端、令牌与验证码验证器。请输入密码并输入 <code>DELETE</code> 确认。</p>
+            <div class="form-field">
+              <label class="field-label" for="delete-password">密码</label>
+              <input class="input" id="delete-password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="delete-confirm">确认</label>
+              <input class="input" id="delete-confirm" name="confirm" type="text" placeholder="DELETE" required>
+            </div>
+            <button type="submit" class="btn btn-danger" data-confirm="确定永久删除账户？此操作不可恢复。">永久删除账户</button>
+          </form>
+        </div>
+      </section>
     </div>
   </div>
 </div>

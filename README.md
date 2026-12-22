@@ -177,6 +177,9 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **管理员全量审计导出**：`/admin/audit/export` 按当前筛选（邮箱 / 事件类型）导出全部用户的审计 CSV，并记录导出审计
 - **会话设备识别**：活动页会话列表显示浏览器与系统（轻量 UA 解析 `src/util/user-agent.js`）
 - **新设备登录提醒**：同一用户此前没有相同 IP + UA 指纹的登录记录时，记录 `user.new_device` 审计并发送提醒邮件（邮件失败不影响登录）
+- **强制 MFA 策略与系统设置页**：管理员在 `/admin/settings` 可开启「强制所有用户开启二次验证」；未绑定 MFA 的用户登录后只能访问 MFA 设置页（退出/语言切换除外），完成设置后恢复；设置写入 `settings` 集合并记审计
+- **账户数据导出与删除**：账户页「数据与隐私」可导出个人数据 JSON（不含密码哈希 / MFA 密钥 / 恢复码），也可凭密码 + 输入 `DELETE` 永久删除账户（级联清理会话、授权、客户端、令牌、验证器与 MFA 临时记录）
+- **Passkey（WebAuthn）**：零依赖服务端验证（CBOR / COSE / ES256 签名校验、challenge 一次性、origin / rpIdHash 校验）；`/account/mfa` 可注册 / 删除通行密钥，`/login` 支持「使用通行密钥登录」（`navigator.credentials`），`amr` 记录 `passkey`
 - **滑块验证码服务**：多租户验证器（每用户最多 5 个、一个验证器绑定一个客户端）、自定义图片 URL、IP 白/黑名单、容差/难度/有效期设置、Key Secret 轮换；公共 API `GET /captcha/challenge` 与 `POST /captcha/verify`；控制台 `/captcha/verifiers` 管理；图片放入 `public/captcha/` 即可替换
 - **服务端裁剪图片**：内置底图由服务端按随机缺口生成缺口遮罩与拼图块两张 PNG，响应只有图片与 `pieceY`，**不再下发缺口 X 坐标**；验证通过后才返回 `targetX` 供吸附动画（自定义图片 URL 自动回退兼容模式）。换图后运行 `python3 scripts/build-captcha-raw.py` 即可启用服务端裁剪
 - **二次验证（TOTP）**：账户中心可开启 / 关闭 / 重新生成恢复码；支持任意 TOTP 验证器（30 秒、SHA1、6 位、±1 时间窗），8 个一次性恢复码只存哈希；登录分两步：密码通过后进入 `/login/mfa`，输入动态码（或恢复码）才建立会话；连续失败 5 次要求重新登录
@@ -518,7 +521,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**231 项用例全部通过**（约 13 秒），覆盖二十八层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**246 项用例全部通过**（约 14 秒），覆盖三十二层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -547,6 +550,10 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/register-captcha.test.js`（3 项）：注册页验证码组件、缺少或错误答案不创建用户、完成验证码后注册成功且挑战一次性
 - `test/admin-export.test.js`（4 项）：管理员导出全量审计 CSV、按类型筛选导出、非管理员与未登录拒绝、导出链接带筛选
 - `test/new-device.test.js`（3 项）：首次与同设备不提醒、换设备触发审计与邮件、邮件失败不影响登录、会话列表显示设备
+- `test/require-mfa.test.js`（4 项）：默认不强制、开启后未开 MFA 用户被引导、完成设置后恢复、关闭后恢复且非管理员 403
+- `test/account-delete.test.js`（3 项）：导出个人数据（不含敏感字段）、密码/确认校验与级联删除、未登录拒绝
+- `test/webauthn.test.js`（5 项）：CBOR 解码、注册验证、登录签名验证（篡改失败）、DER→P1363 与 COSE 解析、authData 解析
+- `test/passkey-flow.test.js`（3 项）：注册与凭据入库、登录与会话建立（错误签名失败 / 未注册邮箱 404）、删除后无法登录
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

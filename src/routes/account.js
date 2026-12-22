@@ -6,6 +6,9 @@ import { findClientByClientId } from '../oauth/clients.js';
 import { describeScopes } from '../oauth/constants.js';
 import { revokeGrantsForUserClient } from '../oauth/tokens.js';
 import { formatDateTime } from '../util/format.js';
+import { exportUserData, deleteUserAccount } from '../auth/account.js';
+import { verifyUserCredentials } from '../auth/users.js';
+import { clearSessionCookie } from '../auth/sessions.js';
 
 function loginRedirect(ctx, target = '/account') {
   return ctx.redirect('/login?continue=' + encodeURIComponent(target), 302);
@@ -15,7 +18,7 @@ function loginRedirect(ctx, target = '/account') {
  * 账户中心：个人资料、已授权应用、最近活动，以及撤销应用授权。
  */
 export function registerAccountRoutes(app, deps) {
-  const { store } = deps;
+  const { store, config } = deps;
 
   app.get('/account', async (ctx) => {
     const user = ctx.state.user;
@@ -52,7 +55,33 @@ export function registerAccountRoutes(app, deps) {
       activities,
       notice: null,
       mfaEnabled: Boolean(user.mfa?.enabled),
+      deleteError: ctx.query.get('delete_error') === 'password' ? '密码不正确，账户未删除。' : ctx.query.get('delete_error') === 'confirm' ? '请输入 DELETE 以确认删除。' : null,
     });
+  });
+
+  // 数据导出（GDPR 风格）：下载当前用户的个人数据 JSON
+  app.get('/account/export', async (ctx) => {
+    const user = ctx.state.user;
+    if (!user) return loginRedirect(ctx, '/account');
+    const data = exportUserData(store, user);
+    ctx.set('Content-Type', 'application/json; charset=utf-8');
+    ctx.set('Content-Disposition', 'attachment; filename="aurora-account-export.json"');
+    return ctx.text(JSON.stringify(data, null, 2), 200);
+  });
+
+  // 删除账户（需要密码 + 输入 DELETE 确认），级联清理关联数据
+  app.post('/account/delete', async (ctx) => {
+    const user = ctx.state.user;
+    if (!user) return loginRedirect(ctx, '/account');
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const verified = await verifyUserCredentials(store, user.email, String(body.password ?? ''));
+    if (!verified) return ctx.redirect('/account?delete_error=password', 303);
+    if (String(body.confirm ?? '').trim() !== 'DELETE') return ctx.redirect('/account?delete_error=confirm', 303);
+    const counts = deleteUserAccount(store, user);
+    recordAudit(store, { type: 'user.account_deleted', userId: null, ip: ctx.ip, detail: user.email + ' clients=' + counts.clients + ' sessions=' + counts.sessions });
+    clearSessionCookie(ctx, config);
+    return ctx.redirect('/logged-out', 303);
   });
 
   app.post('/account/consents/:clientId/revoke', async (ctx) => {

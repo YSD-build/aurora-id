@@ -111,6 +111,9 @@
 
       <button type="submit" class="btn btn-primary btn-block">{{t.login.submit}}</button>
     </form>
+    <p class="passkey-login-row"><button type="button" class="btn btn-outline btn-block" data-passkey-login>使用通行密钥登录</button></p>
+    <div class="alert alert-error" data-passkey-error role="alert" hidden></div>
+
 
     <p class="auth-switch muted">{{t.login.noAccount}}<a href="{{registerUrl}}">{{t.login.createAccount}}</a> · <a href="/forgot-password">{{t.login.forgot}}</a></p>
 
