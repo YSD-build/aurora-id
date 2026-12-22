@@ -60,6 +60,59 @@
         </div>
       </div>
 
+      {{#if captchaRequired}}
+      <div class="form-field">
+        <p class="captcha-required-hint">请完成安全验证后继续注册：</p>
+        <div class="captcha-box" data-captcha="1" data-endpoint="/login/captcha" data-state="idle">
+          <div class="captcha-trigger" data-captcha-trigger role="button" tabindex="0" aria-label="{{t.login.captchaTitle}}">
+            <span class="captcha-icon captcha-icon-idle" aria-hidden="true"><span class="captcha-checkbox"></span></span>
+            <span class="captcha-icon captcha-icon-detect" aria-hidden="true"><span class="captcha-spinner"></span></span>
+            <span class="captcha-icon captcha-icon-lock" aria-hidden="true">
+              <svg class="captcha-lock-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 018 0v2.7"/></svg>
+            </span>
+            <span class="captcha-icon captcha-icon-done" aria-hidden="true">
+              <span class="captcha-done-mark"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>
+            </span>
+            <span class="captcha-text captcha-text-idle" data-captcha-text-idle>{{t.login.captchaIdle}}</span>
+            <span class="captcha-text captcha-text-detect" data-captcha-text-detect>{{t.login.captchaDetect}}</span>
+            <span class="captcha-text captcha-text-challenge">{{t.login.captchaDrag}}</span>
+            <span class="captcha-text captcha-text-success">{{t.login.captchaPass}}</span>
+            <span class="captcha-brand" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15 10.4"/></svg>
+              <span>Aurora ID</span>
+            </span>
+            <button type="button" class="captcha-refresh" data-captcha-refresh title="换一张" aria-label="{{t.login.captchaRefresh}}">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+            </button>
+          </div>
+          <div class="captcha-panel" data-captcha-panel>
+            <div class="captcha-panel-inner">
+              <div class="captcha-body">
+                <div class="captcha-stage" data-captcha-stage>
+                  <img class="captcha-image" data-captcha-image src="/assets/captcha/1.jpg" alt="滑块验证码图片" draggable="false">
+                  <img class="captcha-hole-layer" data-captcha-hole-image alt="" aria-hidden="true" hidden>
+                  <div class="captcha-mask" data-captcha-mask aria-hidden="true"></div>
+                  <div class="captcha-piece" data-captcha-piece aria-hidden="true">
+                    <div class="captcha-piece-bob"><div class="captcha-piece-inner" data-captcha-piece-inner></div></div>
+                  </div>
+                  <div class="captcha-tip" data-captcha-tip aria-live="polite"></div>
+                </div>
+                <div class="captcha-track" data-captcha-track>
+                  <div class="captcha-fill" data-captcha-fill></div>
+                  <div class="captcha-slider" data-captcha-slider role="slider" tabindex="0" aria-label="向右拖动滑块完成拼图" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <span class="captcha-arrow" data-captcha-arrow aria-hidden="true"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="captcha-sr" data-captcha-status role="status" aria-live="polite">{{t.login.captchaStatus}}</span>
+        </div>
+        <input type="hidden" name="captcha_id" id="captcha-id" value="">
+        <input type="hidden" name="captcha_answer" id="captcha-answer" value="">
+      </div>
+      {{/if}}
+
       <button type="submit" class="btn btn-primary btn-block">{{t.register.submit}}</button>
     </form>
 

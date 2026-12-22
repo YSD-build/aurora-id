@@ -11,6 +11,15 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.11.0] - 2026-12-22
+
+### Added（第三梯队：功能细节）
+- **注册验证码**：注册页要求完成安全验证（复用系统验证器，挑战一次性消费）；失败记 `user.register_captcha_failed` 审计
+- **管理员全量审计导出**：`GET /admin/audit/export`（按当前筛选导出全部用户 CSV，导出动作写 `admin.audit_exported` 审计），管理页导出按钮改为"当前筛选"
+- **会话设备识别**：`src/util/user-agent.js` 解析浏览器 / 系统，活动页会话列表显示「浏览器 · 系统」
+- **新设备登录提醒**：登录时对比历史 `user.login` 的 IP + UA 指纹，首次出现的新组合记 `user.new_device` 审计并发送提醒邮件（邮件失败不影响登录）；审计记录新增 `uaHash` 字段
+- 测试：231 项（新增 register-captcha 3、admin-export 4、new-device 3）
+
 ## [1.10.0] - 2026-12-22
 
 ### Added（第二梯队：工程化与可运维）

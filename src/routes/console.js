@@ -2,6 +2,7 @@ import { HttpError } from '../framework/errors.js';
 import { listAudits, AUDIT_LABELS } from '../auth/audit.js';
 import { findSession, destroySession } from '../auth/sessions.js';
 import { formatDateTime } from '../util/format.js';
+import { describeUserAgent } from '../util/user-agent.js';
 
 function loginRedirect(ctx, target) {
   return ctx.redirect('/login?continue=' + encodeURIComponent(target), 302);
@@ -74,6 +75,7 @@ export function registerConsoleRoutes(app, deps) {
         createdAtText: formatDateTime(session.createdAt),
         expiresAtText: formatDateTime(session.expiresAt),
         ip: session.ip ?? '',
+        deviceText: describeUserAgent(session.userAgent),
         current: session.id === ctx.state.sessionId,
         revokeAction: '/account/sessions/' + encodeURIComponent(session.id) + '/revoke',
       }));

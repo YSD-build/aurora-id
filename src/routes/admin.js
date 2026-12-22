@@ -332,6 +332,47 @@ export function registerAdminRoutes(app, deps) {
   });
 
   // ---------- 审计 ----------
+  // 管理员全量审计导出（CSV，按当前筛选）
+  app.get('/admin/audit/export', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const filters = {
+      userId: String(ctx.query.get('user_id') ?? '').trim(),
+      clientId: String(ctx.query.get('client_id') ?? '').trim(),
+      type: String(ctx.query.get('type') ?? '').trim(),
+      email: String(ctx.query.get('email') ?? '').trim(),
+    };
+    let rows = store.collection('auditLogs').slice().sort((a, b) => Date.parse(b.at ?? b.createdAt) - Date.parse(a.at ?? a.createdAt));
+    if (filters.userId) rows = rows.filter((item) => item.userId === filters.userId);
+    if (filters.clientId) rows = rows.filter((item) => item.clientId === filters.clientId);
+    if (filters.type) rows = rows.filter((item) => item.type === filters.type);
+    if (filters.email) {
+      const user = findUserByEmail(store, filters.email);
+      rows = rows.filter((item) => (user ? item.userId === user.id : false));
+    }
+    const users = new Map(store.collection('users').map((u) => [u.id, u]));
+    const cell = (value) => {
+      const text = String(value ?? '');
+      if (/[",\r\n]/.test(text)) return '"' + text.replaceAll('"', '""') + '"';
+      return text;
+    };
+    const header = 'time,type,userId,userEmail,clientId,ip,detail';
+    const lines = rows.map((item) => [
+      item.at ?? item.createdAt,
+      item.type,
+      item.userId ?? '',
+      item.userId ? (users.get(item.userId)?.email ?? '') : '',
+      item.clientId ?? '',
+      item.ip ?? '',
+      item.detail ?? '',
+    ].map(cell).join(','));
+    const csv = '\ufeff' + [header, ...lines].join('\r\n') + '\r\n';
+    recordAudit(store, { type: 'admin.audit_exported', userId: ctx.state.user.id, ip: ctx.ip, detail: 'rows=' + rows.length });
+    ctx.set('Content-Type', 'text/csv; charset=utf-8');
+    ctx.set('Content-Disposition', 'attachment; filename="aurora-admin-audit.csv"');
+    return ctx.text(csv, 200);
+  });
+
   app.get('/admin/audit', async (ctx) => {
     const guard = requireAdmin(ctx);
     if (guard.redirect) return guard.redirect;
@@ -388,7 +429,7 @@ export function registerAdminRoutes(app, deps) {
       hasNext: current < pageCount,
       prevUrl: buildUrl(current - 1),
       nextUrl: buildUrl(current + 1),
-      exportUrl: '/account/audit/export',
+      exportUrl: '/admin/audit/export?' + new URLSearchParams(Object.entries(filters).filter(([, v]) => v).map(([k, v]) => [k === 'userId' ? 'user_id' : k === 'clientId' ? 'client_id' : k, v])).toString(),
     }, { layout: 'layout-admin' });
   });
 }

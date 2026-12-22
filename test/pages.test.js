@@ -25,6 +25,7 @@ import {
 import { findUserByEmail } from '../src/auth/users.js';
 import { verifyPassword } from '../src/crypto/password.js';
 import { getConsent } from '../src/auth/consents.js';
+import { captchaAnswer } from '../src/captcha/captcha.js';
 
 const OWNER_PASSWORD = 'Owner#Pass123';
 const SECOND_PASSWORD = 'Second#Pass123';
@@ -81,6 +82,9 @@ describe('页面与账户 · 注册 / 登录 / 账户 / 开发者控制台', () 
     assert.equal(pageRes.status, 200, '注册页应返回 200');
     const csrf = extractHidden(html, '_csrf');
     const cont = extractHidden(html, 'continue') ?? '';
+    // 注册需要先完成安全验证（系统验证器）
+    const challenge = await (await browser.request('/login/captcha/challenge')).json();
+    const answer = captchaAnswer(store, challenge.id).x;
     const form = {
       _csrf: csrf,
       continue: cont,
@@ -88,6 +92,8 @@ describe('页面与账户 · 注册 / 登录 / 账户 / 开发者控制台', () 
       email: uniqueEmail('reg'),
       password: 'NewUser#2026',
       password2: 'NewUser#2026',
+      captcha_id: challenge.id,
+      captcha_answer: String(answer),
       ...fields,
     };
     const res = await browser.request('/register', { method: 'POST', form });
@@ -225,9 +231,11 @@ describe('页面与账户 · 注册 / 登录 / 账户 / 开发者控制台', () 
 
     const before = userCount();
     const password = 'RegUser#2026';
+    const challenge = await (await browser.request('/login/captcha/challenge')).json();
+    const answer = captchaAnswer(store, challenge.id).x;
     const post = await browser.request('/register', {
       method: 'POST',
-      form: { _csrf: csrf, continue: cont, name: '注册用户甲', email, password, password2: password },
+      form: { _csrf: csrf, continue: cont, name: '注册用户甲', email, password, password2: password, captcha_id: challenge.id, captcha_answer: String(answer) },
     });
     assert.equal(post.status, 303);
     assert.equal(post.headers.get('location'), '/account');

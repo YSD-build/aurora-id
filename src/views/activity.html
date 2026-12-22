@@ -44,7 +44,7 @@
           <div class="session-row">
             <div>
               <strong>{{id}}</strong>{{#if current}} <span class="badge badge-success">当前会话</span>{{/if}}
-              <p class="muted">登录 {{createdAtText}} · 有效期至 {{expiresAtText}}{{#if ip}} · {{ip}}{{/if}}</p>
+              <p class="muted">{{deviceText}} · 登录 {{createdAtText}} · 有效期至 {{expiresAtText}}{{#if ip}} · {{ip}}{{/if}}</p>
             </div>
             {{#unless current}}
             <form method="post" action="{{revokeAction}}" class="session-revoke-form">

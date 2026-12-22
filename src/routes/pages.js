@@ -1,6 +1,6 @@
 import { verifyCsrf } from '../auth/csrf.js';
 import { createUser, verifyUserCredentials, UserError } from '../auth/users.js';
-import { createSession, destroySession, setSessionCookie, sanitizeContinue, extractClientIdFromContinue, MFA_COOKIE, MFA_PENDING_TTL_SECONDS, setMfaCookie, clearMfaCookie } from '../auth/sessions.js';
+import { createSession, destroySession, setSessionCookie, sanitizeContinue, extractClientIdFromContinue, MFA_COOKIE, MFA_PENDING_TTL_SECONDS, setMfaCookie, clearMfaCookie, sessionUaHash } from '../auth/sessions.js';
 import { recordAudit } from '../auth/audit.js';
 import { findClientByClientId } from '../oauth/clients.js';
 import { randomToken } from '../crypto/tokens.js';
@@ -11,7 +11,7 @@ import { issueSystemCaptcha, verifySystemCaptcha, verifySystemCaptchaForLogin } 
  * 公共页面路由：首页、登录、注册、已退出页、健康检查。
  */
 export function registerPageRoutes(app, deps) {
-  const { config, store, secretBox } = deps;
+  const { config, store, secretBox, mailer } = deps;
 
   // 登录失败限流：计数持久化到 Store（重启保留，多实例共享），同时按 IP 与 IP+账号两个维度分别计数
   const loginWindowMs = config.loginWindowSeconds * 1000;
@@ -82,6 +82,30 @@ export function registerPageRoutes(app, deps) {
   });
 
   // ---------- 登录 ----------
+  /**
+   * 登录审计 + 新设备提醒：同一用户此前没有相同 IP + UA 指纹的登录记录时，
+   * 记一条 user.new_device 审计并通过邮件提醒（邮件失败不影响登录）。
+   */
+  async function recordLoginAudit(ctx, user) {
+    const ua = String(ctx.header('user-agent') ?? '');
+    const uaHash = sessionUaHash(ua);
+    const previous = store.find('auditLogs', (item) => item.userId === user.id && item.type === 'user.login');
+    const known = previous.some((item) => item.ip === ctx.ip && item.uaHash === uaHash);
+    recordAudit(store, { type: 'user.login', userId: user.id, ip: ctx.ip, uaHash });
+    if (previous.length > 0 && !known) {
+      recordAudit(store, { type: 'user.new_device', userId: user.id, ip: ctx.ip, detail: ua.slice(0, 120) });
+      try {
+        await mailer?.sendMail?.({
+          to: user.email,
+          subject: 'Aurora ID 新设备登录提醒',
+          text: '你的 Aurora ID 账户（' + user.email + '）刚刚在一个新设备上登录。\n\n时间：' + new Date().toISOString() + '\nIP：' + ctx.ip + '\n设备：' + ua.slice(0, 200) + '\n\n如果不是你本人，请立即修改密码并撤销该会话。',
+        });
+      } catch {
+        /* 邮件发送失败不影响登录流程 */
+      }
+    }
+  }
+
   app.get('/login', async (ctx) => {
     const reauth = ctx.query.get('reauth') === '1';
     const continuePath = sanitizeContinue(ctx.query.get('continue'), '/account');
@@ -183,7 +207,7 @@ export function registerPageRoutes(app, deps) {
       ip: ctx.ip,
     });
     setSessionCookie(ctx, sessionId, config);
-    recordAudit(store, { type: 'user.login', userId: user.id, ip: ctx.ip });
+    await recordLoginAudit(ctx, user);
     return ctx.redirect(continuePath, 303);
   });
 
@@ -302,7 +326,7 @@ export function registerPageRoutes(app, deps) {
     });
     setSessionCookie(ctx, sessionId, config);
     recordAudit(store, { type: 'user.mfa_verified', userId: user.id, ip: ctx.ip, detail: usedRecovery ? 'recovery_code' : 'totp' });
-    recordAudit(store, { type: 'user.login', userId: user.id, ip: ctx.ip });
+    await recordLoginAudit(ctx, user);
     return ctx.redirect(sanitizeContinue(pending.continue, '/account'), 303);
   });
 
@@ -327,6 +351,7 @@ export function registerPageRoutes(app, deps) {
       notice: null,
       continue: continuePath,
       loginUrl: '/login?continue=' + encodeURIComponent(continuePath),
+      captchaRequired: true,
       hideHeader: true,
     });
   });
@@ -348,12 +373,24 @@ export function registerPageRoutes(app, deps) {
         notice: null,
         continue: continuePath,
         loginUrl: '/login?continue=' + encodeURIComponent(continuePath),
+        captchaRequired: true,
         hideHeader: true,
       });
     };
     if (!name) return renderRegister('请输入姓名');
     if (!email) return renderRegister('请输入邮箱地址');
     if (password !== password2) return renderRegister('两次输入的密码不一致');
+
+    // 注册必须完成安全验证（系统内部验证器，不暴露密钥）
+    const captchaOk = verifySystemCaptchaForLogin(store, {
+      id: String(body.captcha_id ?? ''),
+      answer: body.captcha_answer,
+      ip: ctx.ip,
+    });
+    if (!captchaOk) {
+      recordAudit(store, { type: 'user.register_captcha_failed', ip: ctx.ip, detail: email.slice(0, 120) });
+      return renderRegister('请先完成下方的安全验证，再继续注册。');
+    }
 
     let user;
     try {

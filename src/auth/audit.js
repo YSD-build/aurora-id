@@ -27,6 +27,9 @@ export const AUDIT_LABELS = {
   'admin.user_enabled': '管理员启用用户',
   'admin.user_forced_logout': '管理员强制下线',
   'admin.granted': '授予管理员',
+  'admin.audit_exported': '导出审计日志',
+  'user.new_device': '新设备登录',
+  'user.register_captcha_failed': '注册验证码失败',
   'admin.revoked': '撤销管理员',
   'admin.client_disabled': '管理员禁用客户端',
   'admin.client_enabled': '管理员启用客户端',
@@ -54,6 +57,7 @@ export function recordAudit(store, entry) {
     userId: entry.userId ?? null,
     clientId: entry.clientId ?? null,
     ip: entry.ip ?? null,
+    uaHash: entry.uaHash ?? null,
     detail: entry.detail ?? null,
     at: new Date().toISOString(),
   });
