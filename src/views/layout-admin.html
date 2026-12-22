@@ -8,9 +8,10 @@
   <meta name="theme-color" content="#1a5fb4">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/assets/admin.css">
+  <link rel="stylesheet" href="/assets/admin-vivid.css">
   <script src="/assets/app.js" defer></script>
 </head>
-<body class="adm-body">
+<body class="adm-body{{#if adminThemeIsVivid}} adm-vivid{{/if}}">
   <a class="skip-link" href="#adm-main">跳到主要内容</a>
 
   <!-- 顶部：品牌行 + 主菜单行 -->
@@ -44,6 +45,20 @@
           欢迎您，<strong>{{user.name}}</strong>
         </span>
         <span class="adm-msg">消息 <b>0</b></span>
+        <div class="adm-theme-switch" role="group" aria-label="切换后台主题">
+          <form method="post" action="/admin/theme">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <input type="hidden" name="theme" value="classic">
+            <input type="hidden" name="next" value="{{currentPath}}">
+            <button type="submit" class="adm-theme-btn adm-theme-classic{{#if adminThemeIsClassic}} is-on{{/if}}" title="经典 OA 主题"{{#if adminThemeIsClassic}} aria-current="true"{{/if}}>经典</button>
+          </form>
+          <form method="post" action="/admin/theme">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <input type="hidden" name="theme" value="vivid">
+            <input type="hidden" name="next" value="{{currentPath}}">
+            <button type="submit" class="adm-theme-btn adm-theme-vivid{{#if adminThemeIsVivid}} is-on{{/if}}" title="炫彩主题"{{#if adminThemeIsVivid}} aria-current="true"{{/if}}>炫彩</button>
+          </form>
+        </div>
         <a class="adm-top-btn" href="/console">前台</a>
         <a class="adm-top-btn" href="/docs">帮助</a>
         <form method="post" action="/logout" class="adm-logout">

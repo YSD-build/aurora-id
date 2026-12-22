@@ -11,6 +11,15 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.7.0] - 2026-12-22
+
+### Added
+- **管理后台双主题（经典 OA / 炫彩）**：顶栏右上角新增「经典 / 炫彩」切换按钮，选择写入 `aurora_admin_theme` Cookie（仅 `/admin` 路径），刷新与跨页面保持
+  - 经典主题（默认）：蓝色渐变顶栏 + 绿色高亮（传统 OA / 客户操作平台风格）
+  - 炫彩主题（`public/admin-vivid.css`，`body.adm-vivid`）：紫→蓝→青渐变顶栏与彩色渐变条、霓虹粉彩高亮页签与侧栏选中项、深色玻璃左侧导航、粉彩光斑背景、圆角玻璃面板与发光圆点、荧光徽章与紫色渐变主按钮
+- 新增 `POST /admin/theme` 主题切换路由（管理员权限 + CSRF + `next` 防开放重定向）
+- 测试：185 项（新增 theme 4 项：默认经典、切换炫彩并保持、非管理员/未登录拒绝、next 防开放重定向且不影响前台）
+
 ## [1.6.1] - 2026-12-22
 
 ### Changed

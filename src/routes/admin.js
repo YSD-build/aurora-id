@@ -2,7 +2,7 @@ import { HttpError } from '../framework/errors.js';
 import { verifyCsrf } from '../auth/csrf.js';
 import { isAdmin, findUserByEmail } from '../auth/users.js';
 import { AUDIT_LABELS, listAudits, recordAudit } from '../auth/audit.js';
-import { destroyUserSessions } from '../auth/sessions.js';
+import { destroyUserSessions, sanitizeContinue } from '../auth/sessions.js';
 import { formatDateTime } from '../util/format.js';
 
 function loginRedirect(ctx, target = '/admin') {
@@ -35,6 +35,23 @@ export function registerAdminRoutes(app, deps) {
     }
     return map;
   };
+
+  // ---------- 主题切换（经典 OA / 炫彩），写入 Cookie 并返回原页面 ----------
+  app.post('/admin/theme', async (ctx) => {
+    const guard = requireAdmin(ctx);
+    if (guard.redirect) return guard.redirect;
+    const body = await ctx.body();
+    verifyCsrf(ctx, body._csrf);
+    const theme = body.theme === 'vivid' ? 'vivid' : 'classic';
+    ctx.cookies.set('aurora_admin_theme', theme, {
+      maxAge: 365 * 24 * 3600,
+      httpOnly: true,
+      sameSite: 'Lax',
+      secure: config.cookieSecure,
+      path: '/admin',
+    });
+    return ctx.redirect(sanitizeContinue(body.next, '/admin'), 303);
+  });
 
   app.get('/admin', async (ctx) => {
     const guard = requireAdmin(ctx);

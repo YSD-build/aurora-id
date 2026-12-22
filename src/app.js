@@ -127,10 +127,15 @@ export function createAuroraApp(options = {}) {
 
     const csrfToken = ensureCsrfToken(ctx, config);
     const user = ctx.state.user;
+    // 管理后台主题：classic（经典 OA）/ vivid（炫彩），持久化在 Cookie 中
+    const adminTheme = ctx.cookies.get('aurora_admin_theme') === 'vivid' ? 'vivid' : 'classic';
     ctx.locals = {
       brand: config.brand,
       issuer: config.issuer,
       csrfToken,
+      adminTheme,
+      adminThemeIsVivid: adminTheme === 'vivid',
+      adminThemeIsClassic: adminTheme !== 'vivid',
       user: user ? { id: user.id, name: user.name, email: user.email, picture: user.picture ?? null, role: user.role ?? 'user', isAdmin: user.role === 'admin' } : null,
       currentPath: ctx.path,
       year: new Date().getFullYear(),

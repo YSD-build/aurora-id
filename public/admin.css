@@ -465,3 +465,24 @@
 .adm-statusbar .adm-sb-ico.is-orange { background: linear-gradient(180deg, #ffe9a3, #f5b13d 60%, #c8750c); }
 .adm-statusbar .adm-sb-ico svg { filter: drop-shadow(0 0.5px 0.5px rgba(0,0,0,.25)); }
 
+
+/* ---------- 主题切换按钮（顶栏） ---------- */
+.adm-theme-switch { display: inline-flex; border: 1px solid rgba(255, 255, 255, .5); border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, .1); }
+.adm-theme-switch form { margin: 0; display: inline-flex; }
+.adm-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, .9);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  line-height: 1.6;
+}
+.adm-theme-btn:hover { background: rgba(255, 255, 255, .2); color: #fff; }
+.adm-theme-btn.is-on { background: #fff; color: #1a5fb4; font-weight: 700; }
+.adm-theme-btn.adm-theme-vivid.is-on { background: linear-gradient(90deg, #ec4899, #a855f7 45%, #06b6d4); color: #fff; }
+
