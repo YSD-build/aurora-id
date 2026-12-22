@@ -12,6 +12,7 @@ import {
   unusedRecoveryCodeCount,
 } from '../auth/totp.js';
 import { formatDateTime } from '../util/format.js';
+import { qrDataUrl } from '../util/qrcode.js';
 
 export const MFA_SETUP_TTL_MS = 10 * 60 * 1000;
 
@@ -50,11 +51,14 @@ export function registerMfaRoutes(app, deps) {
   function renderSetup(ctx, setup, error = null, status = 200) {
     const user = ctx.state.user;
     const secret = plainSecret(setup.secret);
+    const uri = otpauthUri({ secret, account: user.email });
     return ctx.renderPage('mfa-setup', {
       title: '设置二次验证',
       secret,
       secretFormatted: formatTotpSecret(secret),
-      otpauthUri: otpauthUri({ secret, account: user.email }),
+      otpauthUri: uri,
+      // 零依赖 QR 编码：把 otpauth:// 链接渲染为二维码，验证器应用可直接扫码
+      qrDataUrl: qrDataUrl(uri),
       setupId: setup.id,
       email: user.email,
       error,

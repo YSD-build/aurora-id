@@ -42,6 +42,16 @@ export function loadConfig(env = process.env, overrides = {}) {
   const corsOrigins = overrides.corsOrigins ?? String(env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   // 客户端密钥轮换宽限期（秒）
   const secretGraceSeconds = toInt(overrides.secretGraceSeconds ?? env.SECRET_GRACE_SECONDS, 600);
+  // SMTP 邮件配置（未设置 SMTP_HOST 时使用 console 日志发送器）
+  const smtp = {
+    host: String(overrides.smtpHost ?? env.SMTP_HOST ?? ''),
+    port: toInt(overrides.smtpPort ?? env.SMTP_PORT, 587),
+    secure: String(overrides.smtpSecure ?? env.SMTP_SECURE ?? '0') === '1',
+    user: String(overrides.smtpUser ?? env.SMTP_USER ?? ''),
+    pass: String(overrides.smtpPass ?? env.SMTP_PASS ?? ''),
+    from: String(overrides.smtpFrom ?? env.SMTP_FROM ?? 'Aurora ID <no-reply@localhost>'),
+    rejectUnauthorized: String(overrides.smtpTlsRejectUnauthorized ?? env.SMTP_TLS_REJECT_UNAUTHORIZED ?? '1') !== '0',
+  };
   // 会话绑定 UA 指纹（默认开启）；`SESSION_BIND_UA=0` 可关闭
   const sessionBindUserAgent = String(overrides.sessionBindUserAgent ?? env.SESSION_BIND_UA ?? '1') !== '0';
   // MFA 密钥加密主密钥（可选，默认自动生成到 data/.mfa-key）；生产环境建议用环境变量注入
@@ -76,6 +86,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     adminEmails: adminEmails.length ? adminEmails : [String(env.DEMO_EMAIL || 'alice@aurora.dev').toLowerCase()],
     mfaEncryptionKey,
     sessionBindUserAgent,
+    smtp,
     corsOrigins,
     secretGraceSeconds,
     author,

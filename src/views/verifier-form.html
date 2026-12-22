@@ -13,6 +13,13 @@
       </label>
       {{#if isEdit}}<input type="hidden" name="clientId" value="{{verifier.clientId}}">{{/if}}
       <label class="field"><span class="field-label">自定义图片 URL（可选，http(s)）</span><input class="input" name="imageUrl" value="{{verifier.imageUrl}}" placeholder="https://example.com/captcha.jpg"></label>
+      <label class="field"><span class="field-label">验证码题型</span>
+        <select class="input" name="type">
+          <option value="slider" {{#if isClickType}}{{else}}selected{{/if}}>滑块拼图（拖动拼块到缺口）</option>
+          <option value="click" {{#if isClickType}}selected{{/if}}>文字点选（按顺序点击字符）</option>
+        </select>
+        <span class="field-hint">文字点选会在图片上随机显示 3 个字符，用户需按提示顺序点击对应位置。</span>
+      </label>
       <label class="field"><span class="field-label">高级设置（JSON，可选）</span>
         <textarea class="input textarea-mono" name="settingsText" rows="10" placeholder='{"tolerance":8,"ttlSeconds":300,"difficulty":3,"whitelistIPs":["127.0.0.1"],"blacklistIPs":[],"requireHttpsImage":true,"enabled":true}'>{{verifier.settingsText}}</textarea>
         <span class="field-hint">可配置：tolerance(2-40 像素)、ttlSeconds(60-3600)、difficulty(1-5)、whitelistIPs/blacklistIPs(IP 数组，支持 192.168.*)、requireHttpsImage、enabled。</span>

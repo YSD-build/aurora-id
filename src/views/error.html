@@ -6,12 +6,12 @@
     </div>
     <p class="error-code">{{status}}</p>
     <h1 class="error-title" id="error-title">{{message}}</h1>
-    <p class="error-text">请求未能完成。你可以返回首页，或检查地址后重试。</p>
+    <p class="error-text">{{t.error.text}}</p>
     {{#if code}}
-    <p class="error-meta">错误代码：<span>{{code}}</span></p>
+    <p class="error-meta">{{t.error.code}}<span>{{code}}</span></p>
     {{/if}}
     <div class="status-actions">
-      <a class="btn btn-primary" href="/">返回首页</a>
+      <a class="btn btn-primary" href="/">{{t.error.home}}</a>
     </div>
   </section>
 </div>

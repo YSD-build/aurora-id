@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{#if langIsEn}}en{{else}}zh-CN{{/if}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,42 +42,48 @@
       <div class="adm-top-right">
         <span class="adm-welcome">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>
-          欢迎您，<strong>{{user.name}}</strong>
+          {{t.admin.welcome}}<strong>{{user.name}}</strong>
         </span>
-        <span class="adm-msg">消息 <b>0</b></span>
+        <span class="adm-msg">{{t.admin.message}} <b>0</b></span>
+        <form method="post" action="/lang" class="adm-logout">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <input type="hidden" name="next" value="{{currentPath}}">
+          <input type="hidden" name="lang" value="{{#if langIsEn}}zh{{else}}en{{/if}}">
+          <button type="submit" class="adm-top-btn" aria-label="{{t.nav.langAria}}">{{#if langIsEn}}{{t.nav.langZh}}{{else}}{{t.nav.langEn}}{{/if}}</button>
+        </form>
         <div class="adm-theme-switch" role="group" aria-label="切换后台主题">
           <form method="post" action="/admin/theme">
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
             <input type="hidden" name="theme" value="classic">
             <input type="hidden" name="next" value="{{currentPath}}">
-            <button type="submit" class="adm-theme-btn adm-theme-classic{{#if adminThemeIsClassic}} is-on{{/if}}" title="经典 OA 主题"{{#if adminThemeIsClassic}} aria-current="true"{{/if}}>经典</button>
+            <button type="submit" class="adm-theme-btn adm-theme-classic{{#if adminThemeIsClassic}} is-on{{/if}}" title="经典 OA 主题"{{#if adminThemeIsClassic}} aria-current="true"{{/if}}>{{t.admin.themeClassic}}</button>
           </form>
           <form method="post" action="/admin/theme">
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
             <input type="hidden" name="theme" value="vivid">
             <input type="hidden" name="next" value="{{currentPath}}">
-            <button type="submit" class="adm-theme-btn adm-theme-vivid{{#if adminThemeIsVivid}} is-on{{/if}}" title="炫彩主题"{{#if adminThemeIsVivid}} aria-current="true"{{/if}}>炫彩</button>
+            <button type="submit" class="adm-theme-btn adm-theme-vivid{{#if adminThemeIsVivid}} is-on{{/if}}" title="炫彩主题"{{#if adminThemeIsVivid}} aria-current="true"{{/if}}>{{t.admin.themeVivid}}</button>
           </form>
         </div>
-        <a class="adm-top-btn" href="/console">前台</a>
-        <a class="adm-top-btn" href="/docs">帮助</a>
+        <a class="adm-top-btn" href="/console">{{t.admin.console}}</a>
+        <a class="adm-top-btn" href="/docs">{{t.admin.help}}</a>
         <form method="post" action="/logout" class="adm-logout">
           <input type="hidden" name="_csrf" value="{{csrfToken}}">
           <input type="hidden" name="next" value="/">
           <button type="submit" class="adm-top-btn">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-            退出
+            {{t.admin.logout}}
           </button>
         </form>
       </div>
     </div>
 
     <nav class="adm-mainnav" aria-label="后台主导航">
-      <a class="adm-mtab {{#if navAdminOverview}}is-active{{/if}}" href="/admin" {{#if navAdminOverview}}aria-current="page"{{/if}}>系统</a>
-      <a class="adm-mtab {{#if navAdminUsers}}is-active{{/if}}" href="/admin/users" {{#if navAdminUsers}}aria-current="page"{{/if}}>用户</a>
-      <a class="adm-mtab {{#if navAdminClients}}is-active{{/if}}" href="/admin/clients" {{#if navAdminClients}}aria-current="page"{{/if}}>客户端</a>
-      <a class="adm-mtab {{#if navAdminAudit}}is-active{{/if}}" href="/admin/audit" {{#if navAdminAudit}}aria-current="page"{{/if}}>审计</a>
-      <span class="adm-notice">关于管理后台安全操作的通知
+      <a class="adm-mtab {{#if navAdminOverview}}is-active{{/if}}" href="/admin" {{#if navAdminOverview}}aria-current="page"{{/if}}>{{t.admin.tabSystem}}</a>
+      <a class="adm-mtab {{#if navAdminUsers}}is-active{{/if}}" href="/admin/users" {{#if navAdminUsers}}aria-current="page"{{/if}}>{{t.admin.tabUsers}}</a>
+      <a class="adm-mtab {{#if navAdminClients}}is-active{{/if}}" href="/admin/clients" {{#if navAdminClients}}aria-current="page"{{/if}}>{{t.admin.tabClients}}</a>
+      <a class="adm-mtab {{#if navAdminAudit}}is-active{{/if}}" href="/admin/audit" {{#if navAdminAudit}}aria-current="page"{{/if}}>{{t.admin.tabAudit}}</a>
+      <span class="adm-notice">{{t.admin.notice}}
         <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 5l-7 7 7 7z"/></svg>
         <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5l7 7-7 7z"/></svg>
       </span>
@@ -89,7 +95,7 @@
     <aside class="adm-side" aria-label="功能导航">
       <div class="adm-side-head">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        功能导航
+        {{t.admin.navTitle}}
       </div>
       <nav class="adm-menu">
         <a class="adm-menu-item {{#if navAdminOverview}}is-active{{/if}}" href="/admin">
@@ -101,7 +107,7 @@
             <rect x="8.4" y="18.2" width="7.2" height="2.3" rx="1.15" fill="url(#admg-mon)" stroke="#0d4a92" stroke-width=".6"/>
             <rect x="9.8" y="18.6" width="4.4" height=".8" rx=".4" fill="#fff" opacity=".55"/>
           </svg>
-          <span>系统概览</span>
+          <span>{{t.admin.menuOverview}}</span>
           <i class="adm-mi-arrow" aria-hidden="true">›</i>
         </a>
         <a class="adm-menu-item {{#if navAdminUsers}}is-active{{/if}}" href="/admin/users">
@@ -112,7 +118,7 @@
             <path d="M4 20.3c0-4.1 3.6-6.3 8-6.3s8 2.2 8 6.3z" fill="url(#admg-user)" stroke="#1a5f22" stroke-width=".7"/>
             <path d="M6.3 19.5c.7-2.4 2.9-3.9 5.7-3.9s5 1.5 5.7 3.9z" fill="#fff" opacity=".2"/>
           </svg>
-          <span>用户管理</span>
+          <span>{{t.admin.menuUsers}}</span>
           <i class="adm-mi-arrow" aria-hidden="true">›</i>
         </a>
         <a class="adm-menu-item {{#if navAdminClients}}is-active{{/if}}" href="/admin/clients">
@@ -127,7 +133,7 @@
             <rect x="4.4" y="14" width="3.4" height="1.3" rx=".65" fill="#fff" opacity=".6"/>
             <rect x="14.2" y="14" width="3.4" height="1.3" rx=".65" fill="#fff" opacity=".6"/>
           </svg>
-          <span>客户端管理</span>
+          <span>{{t.admin.menuClients}}</span>
           <i class="adm-mi-arrow" aria-hidden="true">›</i>
         </a>
         <a class="adm-menu-item {{#if navAdminAudit}}is-active{{/if}}" href="/admin/audit">
@@ -138,7 +144,7 @@
             <path d="M9 11.4h7M9 14.8h7M9 18.2h4.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
             <rect x="7" y="3.6" width="2" height="14" rx="1" fill="#fff" opacity=".18"/>
           </svg>
-          <span>审计日志</span>
+          <span>{{t.admin.menuAudit}}</span>
           <i class="adm-mi-arrow" aria-hidden="true">›</i>
         </a>
         <a class="adm-menu-item" href="/console">
@@ -149,7 +155,7 @@
             <rect x="10" y="14.4" width="4" height="5.9" rx=".7" fill="#e6f6ff"/>
             <rect x="4.6" y="5.6" width="7.2" height="1.4" rx=".7" fill="#fff" opacity=".4" transform="rotate(-41 4.6 5.6)"/>
           </svg>
-          <span>返回前台</span>
+          <span>{{t.admin.menuConsole}}</span>
           <i class="adm-mi-arrow" aria-hidden="true">›</i>
         </a>
         <a class="adm-menu-item" href="/docs">
@@ -160,7 +166,7 @@
             <path d="M7.6 10.4h9M7.6 13.7h9M7.6 17h5.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
             <rect x="5.6" y="4" width="1.4" height="16" rx=".7" fill="#fff" opacity=".2"/>
           </svg>
-          <span>开发者文档</span>
+          <span>{{t.admin.menuDocs}}</span>
           <i class="adm-mi-arrow" aria-hidden="true">›</i>
         </a>
       </nav>
@@ -173,7 +179,7 @@
   </div>
 
   <footer class="adm-footer">
-    <span>© {{year}} Aurora ID 管理后台</span>
+    <span>© {{year}} {{t.admin.footerTitle}}</span>
     <span>原作者 <a href="{{repoUrl}}" rel="noopener noreferrer">{{author}}</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>（禁止商用）</span>
   </footer>
 </body>

@@ -11,12 +11,12 @@
         <rect x="5" y="11" width="14" height="9" rx="2"/>
         <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
       </svg>
-      <span>第三方应用 <strong>{{appName}}</strong> 请求访问你的账户</span>
+      <span>{{t.login.appContextPrefix}} <strong>{{appName}}</strong> {{t.login.appContextSuffix}}</span>
     </div>
     {{/if}}
 
-    <h1 class="auth-title" id="auth-title">登录</h1>
-    <p class="auth-subtitle">{{#if appName}}登录以继续前往 {{appName}}{{else}}使用你的 Aurora ID 账户{{/if}}</p>
+    <h1 class="auth-title" id="auth-title">{{t.login.title}}</h1>
+    <p class="auth-subtitle">{{#if appName}}{{t.login.appContextPrefix}} <strong>{{appName}}</strong> {{t.login.appContextSuffix}}{{else}}{{t.login.subtitle}}{{/if}}</p>
 
     {{#if notice}}
     <div class="alert alert-info" role="status">
@@ -44,23 +44,23 @@
       <input type="hidden" name="continue" value="{{continue}}">
 
       <div class="form-field">
-        <label class="field-label" for="login-email">邮箱</label>
+        <label class="field-label" for="login-email">{{t.login.email}}</label>
         <input class="input" id="login-email" name="email" type="email" value="{{email}}" placeholder="you@example.com" autocomplete="username" inputmode="email" required autofocus>
       </div>
 
       <div class="form-field">
-        <label class="field-label" for="login-password">密码</label>
+        <label class="field-label" for="login-password">{{t.login.password}}</label>
         <div class="password-field">
-          <input class="input" id="login-password" name="password" type="password" placeholder="输入你的密码" autocomplete="current-password" required>
-          <button type="button" class="password-toggle" data-toggle-password aria-controls="login-password" aria-pressed="false">显示</button>
+          <input class="input" id="login-password" name="password" type="password" placeholder="{{t.login.passwordPlaceholder}}" autocomplete="current-password" required>
+          <button type="button" class="password-toggle" data-toggle-password aria-controls="login-password" aria-pressed="false">{{t.login.show}}</button>
         </div>
       </div>
 
       {{#if captchaRequired}}
       <div class="form-field">
-        <p class="captcha-required-hint">检测到连续登录失败，请先完成安全验证：</p>
+        <p class="captcha-required-hint">{{t.login.captchaHint}}</p>
         <div class="captcha-box" data-captcha="1" data-endpoint="/login/captcha" data-state="idle">
-          <div class="captcha-trigger" data-captcha-trigger role="button" tabindex="0" aria-label="请完成安全验证">
+          <div class="captcha-trigger" data-captcha-trigger role="button" tabindex="0" aria-label="{{t.login.captchaTitle}}">
             <span class="captcha-icon captcha-icon-idle" aria-hidden="true"><span class="captcha-checkbox"></span></span>
             <span class="captcha-icon captcha-icon-detect" aria-hidden="true"><span class="captcha-spinner"></span></span>
             <span class="captcha-icon captcha-icon-lock" aria-hidden="true">
@@ -69,15 +69,15 @@
             <span class="captcha-icon captcha-icon-done" aria-hidden="true">
               <span class="captcha-done-mark"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>
             </span>
-            <span class="captcha-text captcha-text-idle" data-captcha-text-idle>请完成安全验证</span>
-            <span class="captcha-text captcha-text-detect" data-captcha-text-detect>正在检测浏览器环境…</span>
-            <span class="captcha-text captcha-text-challenge">拖动滑块完成拼图</span>
-            <span class="captcha-text captcha-text-success">验证通过</span>
+            <span class="captcha-text captcha-text-idle" data-captcha-text-idle>{{t.login.captchaIdle}}</span>
+            <span class="captcha-text captcha-text-detect" data-captcha-text-detect>{{t.login.captchaDetect}}</span>
+            <span class="captcha-text captcha-text-challenge">{{t.login.captchaDrag}}</span>
+            <span class="captcha-text captcha-text-success">{{t.login.captchaPass}}</span>
             <span class="captcha-brand" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15 10.4"/></svg>
               <span>Aurora ID</span>
             </span>
-            <button type="button" class="captcha-refresh" data-captcha-refresh title="换一张" aria-label="换一张验证码">
+            <button type="button" class="captcha-refresh" data-captcha-refresh title="换一张" aria-label="{{t.login.captchaRefresh}}">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
             </button>
           </div>
@@ -102,24 +102,24 @@
               </div>
             </div>
           </div>
-          <span class="captcha-sr" data-captcha-status role="status" aria-live="polite">请完成安全验证</span>
+          <span class="captcha-sr" data-captcha-status role="status" aria-live="polite">{{t.login.captchaStatus}}</span>
         </div>
         <input type="hidden" name="captcha_id" id="captcha-id" value="">
         <input type="hidden" name="captcha_answer" id="captcha-answer" value="">
       </div>
       {{/if}}
 
-      <button type="submit" class="btn btn-primary btn-block">登录</button>
+      <button type="submit" class="btn btn-primary btn-block">{{t.login.submit}}</button>
     </form>
 
-    <p class="auth-switch muted">还没有账户？<a href="{{registerUrl}}">创建账户</a> · <a href="/forgot-password">忘记密码？</a></p>
+    <p class="auth-switch muted">{{t.login.noAccount}}<a href="{{registerUrl}}">{{t.login.createAccount}}</a> · <a href="/forgot-password">{{t.login.forgot}}</a></p>
 
     <p class="auth-note">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/>
         <path d="M9 12l2.2 2.2L15 10.4"/>
       </svg>
-      <span>Aurora ID 采用 OAuth 2.0 / OpenID Connect 标准协议，你的密码不会被共享给第三方应用。</span>
+      <span>{{t.login.note}}</span>
     </p>
   </section>
 </div>

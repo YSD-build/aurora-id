@@ -86,6 +86,8 @@
     var busy = false;
     var dragStart = 0;
     var timers = [];
+    var clickPoints = [];
+    var clickLayer = null;
 
     function later(fn, ms) {
       var id = setTimeout(fn, ms);
@@ -161,6 +163,38 @@
       if (!challenge) return;
       currentX = 0;
       if (image) image.src = challenge.imageUrl;
+
+      if (challenge.type === 'click') {
+        // 文字点选：在图片上叠加字符，用户按提示顺序点击
+        root.classList.add('is-click-mode');
+        clickPoints = [];
+        if (maskEl) maskEl.innerHTML = '';
+        if (holeImg) holeImg.hidden = true;
+        if (clickLayer) clickLayer.remove();
+        stage.querySelectorAll('.captcha-click-dot').forEach(function (dot) { dot.remove(); });
+        clickLayer = document.createElement('div');
+        clickLayer.className = 'captcha-click-layer';
+        (challenge.chars || []).forEach(function (c) {
+          var span = document.createElement('span');
+          span.className = 'captcha-click-char';
+          span.textContent = c.char;
+          span.style.left = (c.x / challenge.width * 100) + '%';
+          span.style.top = (c.y / challenge.height * 100) + '%';
+          span.style.width = (challenge.charWidth / challenge.width * 100) + '%';
+          span.style.height = (challenge.charHeight / challenge.height * 100) + '%';
+          clickLayer.appendChild(span);
+        });
+        stage.appendChild(clickLayer);
+        if (idInput) idInput.value = challenge.id;
+        if (answerInput) answerInput.value = '';
+        setStatus('请依次点击：' + challenge.sequence.map(function (i) { return challenge.chars[i].char; }).join(' → '));
+        setTip('');
+        root.classList.add('is-new');
+        later(function () { root.classList.remove('is-new'); }, 450);
+        return;
+      }
+      root.classList.remove('is-click-mode');
+
       if (challenge.mode === 'image') {
         // 服务端裁剪模式：缺口遮罩与拼图块均为图片，前端不持有缺口坐标
         root.classList.add('is-image-mode');
@@ -398,8 +432,51 @@
       });
     }
 
+    function submitClick() {
+      if (!challenge || verified || busy) return;
+      root.classList.remove('is-near', 'is-error');
+      root.classList.add('is-verifying');
+      setStatus('正在验证…');
+      setTip('正在验证…');
+      var answer = clickPoints.slice();
+      if (answerInput) answerInput.value = JSON.stringify(answer);
+      fetch(endpoint + '/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: challenge.id, answer: answer }),
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; });
+      }).then(function (data) {
+        if (data && data.ok) onVerified('', null);
+        else fail('验证失败，请重试');
+      }).catch(function () {
+        fail('验证服务不可用，请重试');
+      });
+    }
+
+    if (stage) {
+      stage.addEventListener('click', function (e) {
+        if (!challenge || challenge.type !== 'click' || state !== 'challenge' || verified || busy) return;
+        var rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        var px = Math.round((e.clientX - rect.left) / rect.width * challenge.width);
+        var py = Math.round((e.clientY - rect.top) / rect.height * challenge.height);
+        clickPoints.push([px, py]);
+        var dot = document.createElement('span');
+        dot.className = 'captcha-click-dot';
+        dot.style.left = ((e.clientX - rect.left) / rect.width * 100) + '%';
+        dot.style.top = ((e.clientY - rect.top) / rect.height * 100) + '%';
+        dot.textContent = String(clickPoints.length);
+        stage.appendChild(dot);
+        var remaining = challenge.sequence.length - clickPoints.length;
+        if (remaining > 0) setStatus('还需点击 ' + remaining + ' 个字符');
+        else submitClick();
+      });
+    }
+
     function start(e) {
       if (state !== 'challenge' || !challenge || verified || busy || dragging) return;
+      if (challenge.type === 'click') return;
       if (root.classList.contains('is-loading')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       syncLayout();

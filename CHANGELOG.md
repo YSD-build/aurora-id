@@ -11,6 +11,15 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.9.0] - 2026-12-22
+
+### Added（第一梯队：功能闭环）
+- **SMTP 邮件发送器（零依赖）**：`createSmtpMailer` / `sendSmtp` 基于 node:net / node:tls 实现 SMTP 会话（EHLO、STARTTLS 升级、AUTH LOGIN/PLAIN、MAIL/RCPT/DATA/QUIT），UTF-8 主题 RFC 2047 编码、base64 正文；配置 `SMTP_HOST` 时自动切换，否则保持 console 日志
+- **界面语言（i18n）**：`src/i18n/index.js` 中英双语字典；`POST /lang` 切换并写入 `aurora_lang` Cookie；登录、注册、找回/重置密码、错误页、MFA 登录、前台/后台导航与后台外壳均已双语；前台页脚与后台顶栏提供切换按钮
+- **MFA 二维码（零依赖 QR）**：`src/util/qrcode.js` 实现字节模式 QR 编码（纠错 M、版本 1-10、自动掩码、SVG/data URL 输出），与参考实现逐格一致；MFA 设置页展示二维码，保留手动密钥与 otpauth 链接
+- **文字点选题型**：验证器设置 `type` 支持 `slider` / `click`；文字点选随机放置 3 个字符并打乱顺序，服务端校验点击点是否落在对应字符框内；前端支持字符叠加、按序点击标记与自动提交；控制台表单可选题型、列表显示题型
+- 测试：205 项（新增 smtp 6、i18n 4、qrcode 5、captcha-click 5）
+
 ## [1.8.0] - 2026-12-22
 
 ### Changed

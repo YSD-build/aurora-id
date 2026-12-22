@@ -16,6 +16,11 @@ import {
 
 export { CAPTCHA_WIDTH, CAPTCHA_HEIGHT } from './image.js';
 export const SLIDER_WIDTH = 56;
+/** 文字点选：字符框尺寸与字符集（去掉易混淆的 I/O/Q/0/1） */
+export const CLICK_CHAR_W = 44;
+export const CLICK_CHAR_H = 48;
+export const CLICK_CHARS = 'ABCDEFGHJKLMNPRSTUVWXYZ23456789'.split('');
+export const CLICK_TOLERANCE = 28;
 
 function imageDir(options = {}) {
   return options.imageDir ?? process.env.CAPTCHA_IMAGE_DIR ?? path.resolve('public', 'captcha');
@@ -53,6 +58,57 @@ function createChallenge(store, verifier, input = {}, options = {}) {
   let imageUrl = verifier.imageUrl;
   if (!imageUrl && images.length > 0) imageUrl = '/assets/captcha/' + images[crypto.randomInt(images.length)];
   if (!imageUrl) imageUrl = '/assets/captcha-placeholder.svg';
+
+  // 文字点选题型：在图片上随机放置 3 个字符，用户按提示顺序点击
+  if (settings.type === 'click') {
+    const chars = [];
+    const used = new Set();
+    for (let i = 0; i < 3; i += 1) {
+      let char;
+      do { char = CLICK_CHARS[crypto.randomInt(CLICK_CHARS.length)]; } while (used.has(char));
+      used.add(char);
+      // 随机位置并避免与其他字符框重叠
+      let x = 0;
+      let y = 0;
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        x = 24 + crypto.randomInt(CAPTCHA_WIDTH - CLICK_CHAR_W - 48);
+        y = 16 + crypto.randomInt(CAPTCHA_HEIGHT - CLICK_CHAR_H - 32);
+        const overlap = chars.some((c) => Math.abs(c.x - x) < CLICK_CHAR_W + 8 && Math.abs(c.y - y) < CLICK_CHAR_H + 8);
+        if (!overlap) break;
+      }
+      chars.push({ char, x, y });
+    }
+    const sequence = [0, 1, 2];
+    for (let i = sequence.length - 1; i > 0; i -= 1) {
+      const j = crypto.randomInt(i + 1);
+      [sequence[i], sequence[j]] = [sequence[j], sequence[i]];
+    }
+    store.insert('captchaChallenges', {
+      id,
+      verifierId: verifier.id,
+      imageUrl,
+      type: 'click',
+      chars,
+      sequence,
+      tolerance: CLICK_TOLERANCE,
+      expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+      usedAt: null,
+    });
+    recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip, type: 'issue', challengeId: id });
+    return {
+      bypass: false,
+      id,
+      type: 'click',
+      imageUrl,
+      width: CAPTCHA_WIDTH,
+      height: CAPTCHA_HEIGHT,
+      chars,
+      sequence,
+      charWidth: CLICK_CHAR_W,
+      charHeight: CLICK_CHAR_H,
+      tolerance: CLICK_TOLERANCE,
+    };
+  }
 
   let mode;
   let x;
@@ -152,10 +208,29 @@ function verifyAgainst(store, verifier, input = {}, consume = false) {
   if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) { usage('fail'); return false; }
   if (record.verifierId !== verifier.id) { usage('fail'); return false; }
   if (!record.preVerifiedAt) {
-    const value = Number(answer);
-    if (!Number.isFinite(value) || Math.abs(value - record.x) > (record.tolerance ?? 8)) { usage('fail'); return false; }
-    usage('pass');
-    if (!consume) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
+    if (record.type === 'click') {
+      // 文字点选：按 sequence 顺序检查每个点击点是否落在对应字符框内
+      const points = Array.isArray(answer) ? answer : null;
+      const seq = record.sequence ?? [];
+      if (!points || points.length !== seq.length) { usage('fail'); return false; }
+      const ok = seq.every((charIndex, i) => {
+        const target = record.chars?.[charIndex];
+        const point = points[i];
+        if (!target || !Array.isArray(point)) return false;
+        const cx = target.x + CLICK_CHAR_W / 2;
+        const cy = target.y + CLICK_CHAR_H / 2;
+        return Math.abs(Number(point[0]) - cx) <= (record.tolerance ?? CLICK_TOLERANCE)
+          && Math.abs(Number(point[1]) - cy) <= (record.tolerance ?? CLICK_TOLERANCE);
+      });
+      if (!ok) { usage('fail'); return false; }
+      usage('pass');
+      if (!consume) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: points });
+    } else {
+      const value = Number(answer);
+      if (!Number.isFinite(value) || Math.abs(value - record.x) > (record.tolerance ?? 8)) { usage('fail'); return false; }
+      usage('pass');
+      if (!consume) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
+    }
   }
   if (consume) store.update('captchaChallenges', record.id, { usedAt: new Date().toISOString() });
   return true;

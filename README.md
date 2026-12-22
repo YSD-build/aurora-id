@@ -173,6 +173,10 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **二次验证（TOTP）**：账户中心可开启 / 关闭 / 重新生成恢复码；支持任意 TOTP 验证器（30 秒、SHA1、6 位、±1 时间窗），8 个一次性恢复码只存哈希；登录分两步：密码通过后进入 `/login/mfa`，输入动态码（或恢复码）才建立会话；连续失败 5 次要求重新登录
 - **主站登录保护**：同一 IP 连续登录失败 3 次后（`LOGIN_CAPTCHA_AFTER` 可调），后续登录必须先完成内置滑块验证码（服务端内部系统验证器，不暴露密钥）；登录验证码同样使用服务端裁剪图片
 - **限流**：除原有登录失败限流与令牌端点限流外，验证码接口（`/captcha/*`、`/login/captcha/*`，120 次/分钟/IP）与注册、找回密码、重置密码、邮箱验证、重发验证邮件（40 次/分钟/IP）均按 IP 限流
+- **邮件发送**：可插拔邮件发送器——默认写 console 日志（本地开发），配置 `SMTP_HOST` 后自动切换为零依赖 SMTP 客户端（node:net / node:tls，STARTTLS 与 AUTH LOGIN/PLAIN，UTF-8 主题 RFC 2047 编码、base64 正文）；找回密码 / 邮箱验证邮件真实发出
+- **界面语言（i18n）**：中文（默认）/ English 切换，Cookie `aurora_lang` 持久化；登录、注册、找回/重置密码、错误页、MFA 登录、前台与后台导航外壳均已双语，前台页脚与后台顶栏均可切换
+- **MFA 二维码**：设置页展示 otpauth:// 二维码（零依赖 QR 编码器 `src/util/qrcode.js`：字节模式、纠错 M、版本 1-10、自动掩码、SVG data URL），扫码即可添加；同时保留手动密钥与 otpauth 链接
+- **验证码题型**：滑块拼图（默认）与文字点选（click）两种——验证器可选题型；文字点选随机放置 3 个字符并打乱顺序，用户按提示顺序点击，服务端校验点击点是否落在对应字符框内
 - **限流持久化与共享**：限流计数与登录失败计数写入 Store（`rateLimits` 集合，随数据文件落盘），进程重启不清零，多实例共享同一数据目录时计数一致（`createStoreRateStore`）
 - **MFA 密钥加密**：TOTP 密钥以 AES-256-GCM 加密存储（`enc:v1:…`，随机 IV + 认证标签），主密钥由 `MFA_ENCRYPTION_KEY` 注入或自动生成到 `data/.mfa-key`（权限 600）；启动时把历史明文密钥幂等迁移为密文，解密失败的回退行为不影响正常流程
 - **恢复码提醒**：账户中心实时显示剩余恢复码数量，剩余 ≤2 个给出提醒、用尽时给出红色警告并引导重新生成
@@ -250,6 +254,12 @@ npm test
 | `ADMIN_EMAILS` | 演示账户 | 逗号分隔的管理员邮箱，可访问 `/admin` 管理后台 |
 | `MFA_ENCRYPTION_KEY` | 自动生成 `data/.mfa-key` | MFA 密钥加密主密钥；生产环境建议用环境变量/KMS 注入 |
 | `SESSION_BIND_UA` | `1` | 是否将会话绑定到 User-Agent 指纹（置 `0` 关闭） |
+| `SMTP_HOST` | 未设置 | SMTP 服务器地址；设置后邮件真实发送，否则写 console 日志 |
+| `SMTP_PORT` | `587` | SMTP 端口 |
+| `SMTP_SECURE` | `0` | 置 `1` 使用隐式 TLS（如 465） |
+| `SMTP_USER` / `SMTP_PASS` | 空 | SMTP 认证账号密码（AUTH LOGIN / PLAIN） |
+| `SMTP_FROM` | `Aurora ID <no-reply@localhost>` | 发件人 |
+| `SMTP_TLS_REJECT_UNAUTHORIZED` | `1` | 置 `0` 允许自签证书（仅测试环境） |
 
 示例应用（RP）支持：`RP_PORT`（默认 4100）、`RP_HOST`、`RP_BASE_URL`（默认 `http://localhost:4100`）、`AURORA_ISSUER`、`RP_CLIENT_ID`、`RP_CLIENT_SECRET`。
 
@@ -480,7 +490,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**181 项用例全部通过**（约 10 秒），覆盖十五层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**205 项用例全部通过**（约 11 秒），覆盖十九层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -497,6 +507,10 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/dcr-claim.test.js`（3 项）：动态注册返回认领地址与来源标记、认领流程（未登录跳转 / 错误密钥 / 成功绑定 / 不可重复认领）、控制台创建来源为 console
 - `test/logout-notify.test.js`（5 项）：logout_token 规范结构、GET/POST 登出触发 Back-Channel 通知与 Front-Channel iframe、通知失败不影响登出并记审计、客户端登记登出地址
 - `test/hardening.test.js`（8 项）：AES-256-GCM 密钥加密（随机 IV / 错误密钥失败 / 明文直通）、主密钥文件权限、历史明文 MFA 密钥幂等迁移、恢复码偏低/耗尽提示、限流持久化重启后生效、内存限流、登录验证码按 IP+账号隔离、会话 UA 绑定
+- `test/smtp.test.js`（6 项）：无认证 SMTP 全流程与邮件编码、AUTH LOGIN、拒绝收件人抛错、MIME 构造、配置 SMTP_HOST 后应用改用 SMTP 邮件器、默认 console 邮件器
+- `test/i18n.test.js`（4 项）：默认中文、切换英文（Cookie、核心页面、切回中文）、后台随语言切换、next 防开放重定向与未知语言回退
+- `test/qrcode.test.js`（5 项）：QR 矩阵结构与定位图案、版本随长度增长与超长报错、SVG/data URL 输出、输出稳定、MFA 设置页二维码与手动密钥
+- `test/captcha-click.test.js`（5 项）：文字点选签发（3 字符 / 随机顺序 / 无滑块坐标）、顺序与位置校验、数量不足或非数组失败、公共服务 API、默认题型仍为滑块
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

@@ -17,6 +17,10 @@
     </div>
     <div class="card-body">
       <p class="muted">账户：<strong>{{email}}</strong> · 类型：基于时间（TOTP，30 秒，SHA1，6 位）</p>
+      <div class="mfa-qr-wrap">
+        <img class="mfa-qr" src="{{qrDataUrl}}" width="200" height="200" alt="二维码：用验证器应用扫码添加 Aurora ID 账户">
+        <p class="mfa-qr-hint">用验证器应用扫描二维码，或手动输入下方密钥</p>
+      </div>
       <div class="mfa-secret-box">
         <span class="muted">手动输入密钥</span>
         <code id="mfa-secret">{{secretFormatted}}</code>

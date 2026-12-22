@@ -5,8 +5,8 @@
       <span class="auth-brand-name">Aurora ID</span>
     </div>
 
-    <h1 class="auth-title" id="auth-title">创建你的 Aurora ID 账户</h1>
-    <p class="auth-subtitle">一个账户，畅享所有接入应用</p>
+    <h1 class="auth-title" id="auth-title">{{t.register.title}}</h1>
+    <p class="auth-subtitle">{{t.register.subtitle}}</p>
 
     {{#if notice}}
     <div class="alert alert-info" role="status">
@@ -34,43 +34,43 @@
       <input type="hidden" name="continue" value="{{continue}}">
 
       <div class="form-field">
-        <label class="field-label" for="register-name">姓名</label>
-        <input class="input" id="register-name" name="name" type="text" value="{{name}}" placeholder="你的姓名" autocomplete="name" maxlength="80" required autofocus>
+        <label class="field-label" for="register-name">{{t.register.name}}</label>
+        <input class="input" id="register-name" name="name" type="text" value="{{name}}" placeholder="{{t.register.namePlaceholder}}" autocomplete="name" maxlength="80" required autofocus>
       </div>
 
       <div class="form-field">
-        <label class="field-label" for="register-email">邮箱</label>
+        <label class="field-label" for="register-email">{{t.register.email}}</label>
         <input class="input" id="register-email" name="email" type="email" value="{{email}}" placeholder="you@example.com" autocomplete="email" inputmode="email" required>
       </div>
 
       <div class="form-field">
-        <label class="field-label" for="register-password">密码</label>
+        <label class="field-label" for="register-password">{{t.register.password}}</label>
         <div class="password-field">
-          <input class="input" id="register-password" name="password" type="password" placeholder="至少 8 位，包含字母和数字" autocomplete="new-password" minlength="8" required>
-          <button type="button" class="password-toggle" data-toggle-password aria-controls="register-password" aria-pressed="false">显示</button>
+          <input class="input" id="register-password" name="password" type="password" placeholder="{{t.register.passwordPlaceholder}}" autocomplete="new-password" minlength="8" required>
+          <button type="button" class="password-toggle" data-toggle-password aria-controls="register-password" aria-pressed="false">{{t.register.show}}</button>
         </div>
-        <p class="field-hint">密码至少 8 位，需同时包含字母和数字。</p>
+        <p class="field-hint">{{t.register.passwordHint}}</p>
       </div>
 
       <div class="form-field">
-        <label class="field-label" for="register-password2">确认密码</label>
+        <label class="field-label" for="register-password2">{{t.register.password2}}</label>
         <div class="password-field">
-          <input class="input" id="register-password2" name="password2" type="password" placeholder="再次输入密码" autocomplete="new-password" minlength="8" required>
-          <button type="button" class="password-toggle" data-toggle-password aria-controls="register-password2" aria-pressed="false">显示</button>
+          <input class="input" id="register-password2" name="password2" type="password" placeholder="{{t.register.password2Placeholder}}" autocomplete="new-password" minlength="8" required>
+          <button type="button" class="password-toggle" data-toggle-password aria-controls="register-password2" aria-pressed="false">{{t.register.show}}</button>
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary btn-block">创建账户</button>
+      <button type="submit" class="btn btn-primary btn-block">{{t.register.submit}}</button>
     </form>
 
-    <p class="auth-switch muted">已有账户？<a href="{{loginUrl}}">登录</a></p>
+    <p class="auth-switch muted">{{t.register.hasAccount}}<a href="{{loginUrl}}">{{t.register.login}}</a></p>
 
     <p class="auth-note">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/>
         <path d="M9 12l2.2 2.2L15 10.4"/>
       </svg>
-      <span>你的邮箱仅用于识别账户，Aurora ID 不会向第三方应用共享你的密码。</span>
+      <span>{{t.register.note}}</span>
     </p>
   </section>
 </div>

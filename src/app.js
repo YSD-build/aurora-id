@@ -5,6 +5,14 @@ const FORM_REDIRECT_VIEWS = new Set(['login', 'register', 'consent']);
 /** 使用控制台侧边栏布局的页面。 */
 const DASHBOARD_VIEWS = new Set(['console-overview', 'apps', 'app-form', 'app-detail', 'app-claim', 'account', 'activity', 'docs', 'verifiers', 'verifier-form', 'verifier-usage', 'mfa', 'mfa-setup', 'mfa-recovery', 'admin-overview', 'admin-users', 'admin-user', 'admin-clients', 'admin-audit']);
 
+/** 仅允许站内路径，防止开放重定向（用于 /lang 的 next 参数）。 */
+function sanitizeContinueLocal(value, fallback = '/') {
+  const text = String(value ?? '').trim();
+  if (!text.startsWith('/') || text.startsWith('//') || text.startsWith('/\\')) return fallback;
+  if (text.includes('\r') || text.includes('\n') || text.length > 2048) return fallback;
+  return text;
+}
+
 /** 根据当前路径计算控制台侧边栏的导航高亮状态。 */
 function sidebarNav(path) {
   return {
@@ -31,6 +39,7 @@ import { registerPageRoutes } from './routes/pages.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerMfaRoutes } from './routes/mfa.js';
 import { registerAdminRoutes } from './routes/admin.js';
+import { getDictionary, normalizeLocale } from './i18n/index.js';
 import { registerAppsRoutes } from './routes/apps.js';
 import { registerConsoleRoutes } from './routes/console.js';
 import { registerDocsRoute } from './routes/docs.js';
@@ -39,7 +48,7 @@ import { registerOAuthExtraRoutes } from './routes/oauth-extra.js';
 import { registerAuditRoutes } from './routes/audit.js';
 import { registerCaptchaRoutes } from './routes/captcha.js';
 import { registerCaptchaAdminRoutes } from './routes/captcha-admin.js';
-import { createConsoleMailer } from './auth/mailer.js';
+import { createConsoleMailer, createSmtpMailer } from './auth/mailer.js';
 import { createRateLimiter, createStoreRateStore, byIp, byClientId } from './middleware/rate-limit.js';
 import { createCors } from './middleware/cors.js';
 import { createKeyRing } from './crypto/keyring.js';
@@ -129,10 +138,17 @@ export function createAuroraApp(options = {}) {
     const user = ctx.state.user;
     // 管理后台主题：classic（经典 OA）/ vivid（炫彩），持久化在 Cookie 中
     const adminTheme = ctx.cookies.get('aurora_admin_theme') === 'vivid' ? 'vivid' : 'classic';
+    // 界面语言：Cookie 优先，未设置时默认中文
+    const lang = normalizeLocale(ctx.cookies.get('aurora_lang'));
+    const t = getDictionary(lang);
     ctx.locals = {
       brand: config.brand,
       issuer: config.issuer,
       csrfToken,
+      lang,
+      langIsEn: lang === 'en',
+      langIsZh: lang !== 'en',
+      t,
       adminTheme,
       adminThemeIsVivid: adminTheme === 'vivid',
       adminThemeIsClassic: adminTheme !== 'vivid',
@@ -160,7 +176,9 @@ export function createAuroraApp(options = {}) {
   });
 
   const keyring = options.keyring ?? createKeyRing(config.dataDir);
-  const mailer = options.mailer ?? createConsoleMailer({ logger });
+  const mailer = options.mailer ?? (config.smtp?.host
+    ? createSmtpMailer({ ...config.smtp, logger })
+    : createConsoleMailer({ logger }));
   const secretBox = options.secretBox ?? createSecretBox(loadOrCreateMfaKey(config.dataDir, config.mfaEncryptionKey));
   const deps = { config, store, keys, keyring, logger, mailer, secretBox };
   // 启动时把历史明文的 MFA 密钥加密（幂等），避免密钥继续以明文落盘
@@ -201,6 +219,21 @@ export function createAuroraApp(options = {}) {
   app.post('/logout', createLogoutPostHandler(deps));
 
   // ---------- 页面路由 ----------
+  // 语言切换：写 Cookie 后回到原页面（无需登录）
+  app.post('/lang', async (ctx) => {
+    const body = await ctx.body();
+    const next = sanitizeContinueLocal(body.next, '/');
+    const lang = body.lang === 'en' ? 'en' : 'zh';
+    ctx.cookies.set('aurora_lang', lang, {
+      maxAge: 365 * 24 * 3600,
+      httpOnly: true,
+      sameSite: 'Lax',
+      secure: config.cookieSecure,
+      path: '/',
+    });
+    return ctx.redirect(next, 303);
+  });
+
   registerPageRoutes(app, deps);
   registerAccountRoutes(app, deps);
   registerMfaRoutes(app, deps);

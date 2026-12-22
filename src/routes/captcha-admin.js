@@ -28,6 +28,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       imageUrl: v.imageUrl ?? '',
       imageUrlText: v.imageUrl ?? '',
       settingsText: JSON.stringify(v.settings ?? {}, null, 2),
+      typeLabel: (v.settings?.type ?? 'slider') === 'click' ? '文字点选' : '滑块拼图',
       tolerance: v.settings?.tolerance ?? 8,
       ttlSeconds: v.settings?.ttlSeconds ?? 300,
       difficulty: v.settings?.difficulty ?? 3,
@@ -79,6 +80,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       isEdit: false,
       formAction: '/captcha/verifiers',
       verifier: { name: '', clientId: '', imageUrl: '', settingsText: '' },
+      isClickType: false,
       clients: clients.map((c) => ({ clientId: c.clientId, name: c.name })),
       error: null,
     });
@@ -94,6 +96,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       if (!client) throw new Error('请选择你自己的客户端');
       let settings = {};
       if (String(body.settingsText ?? '').trim()) settings = JSON.parse(String(body.settingsText));
+      if (body.type) settings.type = String(body.type);
       const { verifier, keySecret } = createVerifier(store, {
         ownerUserId: user.id,
         clientId: client.clientId,
@@ -108,6 +111,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       return ctx.renderPage('verifier-form', {
         title: '创建验证器', isEdit: false, formAction: '/captcha/verifiers',
         verifier: { name: String(body.name ?? ''), clientId: String(body.clientId ?? ''), imageUrl: String(body.imageUrl ?? ''), settingsText: String(body.settingsText ?? '') },
+        isClickType: body.type === 'click',
         clients, error: error.message,
       }, { status: 400 });
     }
@@ -161,6 +165,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       isEdit: true,
       formAction: '/captcha/verifiers/' + v.id,
       verifier: { name: v.name, clientId: v.clientId, imageUrl: v.imageUrl ?? '', settingsText: JSON.stringify(v.settings ?? {}, null, 2) },
+      isClickType: (v.settings?.type ?? 'slider') === 'click',
       clients: [{ clientId: v.clientId, name: vm.clientName }],
       keyId: v.keyId,
       error: null,
@@ -177,6 +182,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
     try {
       let settings = {};
       if (String(body.settingsText ?? '').trim()) settings = JSON.parse(String(body.settingsText));
+      if (body.type) settings.type = String(body.type);
       updateVerifier(store, v, { name: String(body.name ?? ''), imageUrl: String(body.imageUrl ?? ''), settings });
       recordAudit(store, { type: 'captcha.verifier_updated', userId: user.id, clientId: v.clientId, ip: ctx.ip });
       return ctx.redirect('/captcha/verifiers', 303);
@@ -185,6 +191,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       return ctx.renderPage('verifier-form', {
         title: '编辑验证器', isEdit: true, formAction: '/captcha/verifiers/' + v.id,
         verifier: { name: String(body.name ?? ''), clientId: v.clientId, imageUrl: String(body.imageUrl ?? ''), settingsText: String(body.settingsText ?? '') },
+        isClickType: body.type === 'click',
         clients: [{ clientId: v.clientId, name: vm.clientName }], keyId: v.keyId, error: error.message,
       }, { status: 400 });
     }
