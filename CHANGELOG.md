@@ -11,6 +11,16 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.10.0] - 2026-12-22
+
+### Added（第二梯队：工程化与可运维）
+- **Prometheus 指标**：`GET /metrics` 输出 text/plain 0.0.4 格式指标（运行时长、用户 / 客户端 / 会话、按类型聚合的审计事件与验证码用量）；`METRICS_TOKEN` 可开启 Bearer 鉴权
+- **OpenAPI 3.0**：`GET /openapi.json`（`src/docs/openapi.js`），覆盖 OIDC/OAuth、动态注册、验证码公共服务与运维端点，并与发现文档端点保持一致
+- **容器化**：`Dockerfile`（node:22-alpine、非 root 运行、数据卷）+ `docker-compose.yml`（auth / rp / test-app）+ `.dockerignore`；已实测构建与容器内健康检查
+- **SQLite 后端接入**：`STORAGE_BACKEND=sqlite` 启用 `node:sqlite` 后端（与 JSON Store 同 API），默认仍为 JSON
+- **测试隔离**：`test/helpers.js` 新增 `withAurora()`（独立数据目录 / Store / 限流计数，自动清理）；新增隔离验证用例
+- 测试：221 项（新增 metrics 3、openapi 3、docker 3、sqlite 3、isolation 4）
+
 ## [1.9.0] - 2026-12-22
 
 ### Added（第一梯队：功能闭环）

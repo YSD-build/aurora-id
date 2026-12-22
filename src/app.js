@@ -47,9 +47,12 @@ import { registerAuthExtraRoutes } from './routes/auth-extra.js';
 import { registerOAuthExtraRoutes } from './routes/oauth-extra.js';
 import { registerAuditRoutes } from './routes/audit.js';
 import { registerCaptchaRoutes } from './routes/captcha.js';
+import { registerMetricsRoutes } from './routes/metrics.js';
+import { buildOpenApiDocument } from './docs/openapi.js';
 import { registerCaptchaAdminRoutes } from './routes/captcha-admin.js';
 import { createConsoleMailer, createSmtpMailer } from './auth/mailer.js';
 import { createRateLimiter, createStoreRateStore, byIp, byClientId } from './middleware/rate-limit.js';
+import { openSqliteStore } from './store/sqlite-store.js';
 import { createCors } from './middleware/cors.js';
 import { createKeyRing } from './crypto/keyring.js';
 import { loadOrCreateMfaKey, createSecretBox, migrateMfaSecrets } from './crypto/secret-box.js';
@@ -66,7 +69,8 @@ import { createLogoutGetHandler, createLogoutPostHandler } from './oauth/logout.
  */
 export function createAuroraApp(options = {}) {
   const config = options.config ?? loadConfig();
-  const store = options.store ?? openStore(config.dataDir);
+  // 存储后端：json（默认，单文件 JSON）| sqlite（node:sqlite，需 Node 22.5+）
+  const store = options.store ?? (config.storage === 'sqlite' ? openSqliteStore(config.dataDir) : openStore(config.dataDir));
   const keys = options.keys ?? loadOrCreateKeys(config.dataDir);
   const logger = options.logger ?? createLogger({ service: 'aurora-id' }, { level: config.logLevel });
 
@@ -245,6 +249,13 @@ export function createAuroraApp(options = {}) {
   registerOAuthExtraRoutes(app, deps);
   registerAuditRoutes(app, deps);
   registerCaptchaRoutes(app, deps);
+  registerMetricsRoutes(app, deps);
+
+  // 机器可读的 OpenAPI 3.0 文档
+  app.get('/openapi.json', async (ctx) => {
+    ctx.set('Cache-Control', 'no-store');
+    return ctx.json(buildOpenApiDocument({ issuer: config.issuer, brand: config.brand }));
+  });
   registerCaptchaAdminRoutes(app, deps);
 
   // 定期清理过期数据

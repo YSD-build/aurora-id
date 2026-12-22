@@ -71,6 +71,27 @@ export async function startAurora(overrides = {}) {
  * 数据准备
  * ------------------------------------------------------------------ */
 
+/**
+ * 用例级隔离：为每个测试单独启动一个应用实例（独立数据目录、独立 Store、独立限流计数），
+ * 结束后自动关闭并清理临时目录。用法：
+ *   await withAurora(async (app) => { ... });
+ *   await withAurora({ storage: 'sqlite' }, async (app) => { ... });
+ */
+export async function withAurora(overrides, fn) {
+  let options = overrides;
+  let handler = fn;
+  if (typeof overrides === 'function') {
+    handler = overrides;
+    options = {};
+  }
+  const app = await startAurora(options ?? {});
+  try {
+    return await handler(app);
+  } finally {
+    await app.close();
+  }
+}
+
 export async function makeUser(store, input = {}) {
   const suffix = crypto.randomBytes(4).toString('hex');
   return createUser(store, {

@@ -1,0 +1,67 @@
+services:
+  aurora-auth:
+    build: .
+    image: aurora-id:local
+    container_name: aurora-auth
+    restart: unless-stopped
+    environment:
+      PORT: "4000"
+      HOST: "0.0.0.0"
+      ISSUER: "${AURORA_ISSUER:-http://localhost:4000}"
+      DATA_DIR: "/app/data"
+      TRUST_PROXY: "1"
+      PUBLIC_RP_URL: "${AURORA_RP_URL:-http://localhost:4100}"
+      PUBLIC_TEST_APP_URL: "${AURORA_TEST_APP_URL:-http://localhost:4200}"
+      # 可选：SMTP 邮件（不设置则邮件写日志）
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASS: "${SMTP_PASS:-}"
+      SMTP_FROM: "${SMTP_FROM:-Aurora ID <no-reply@localhost>}"
+      # 可选：指标接口鉴权
+      METRICS_TOKEN: "${METRICS_TOKEN:-}"
+    ports:
+      - "4000:4000"
+    volumes:
+      - aurora-data:/app/data
+
+  aurora-rp:
+    image: aurora-id:local
+    container_name: aurora-rp
+    restart: unless-stopped
+    depends_on:
+      - aurora-auth
+    environment:
+      RP_PORT: "4100"
+      RP_HOST: "0.0.0.0"
+      RP_BASE_URL: "${AURORA_RP_URL:-http://localhost:4100}"
+      AURORA_ISSUER: "${AURORA_ISSUER:-http://localhost:4000}"
+      RP_CLIENT_ID: "demo-web-app"
+      RP_CLIENT_SECRET: "${RP_CLIENT_SECRET:-}"
+    command: ["node", "examples/rp-demo/server.js"]
+    ports:
+      - "4100:4100"
+    volumes:
+      - aurora-data:/app/data
+
+  aurora-test-app:
+    image: aurora-id:local
+    container_name: aurora-test-app
+    restart: unless-stopped
+    depends_on:
+      - aurora-auth
+    environment:
+      TEST_APP_PORT: "4200"
+      TEST_APP_HOST: "0.0.0.0"
+      TEST_APP_BASE_URL: "${AURORA_TEST_APP_URL:-http://localhost:4200}"
+      AURORA_ISSUER: "${AURORA_ISSUER:-http://localhost:4000}"
+      TEST_APP_CLIENT_ID: "test-app"
+      TEST_APP_CLIENT_SECRET: "${TEST_APP_CLIENT_SECRET:-}"
+    command: ["node", "examples/test-app/server.js"]
+    ports:
+      - "4200:4200"
+    volumes:
+      - aurora-data:/app/data
+
+volumes:
+  aurora-data:

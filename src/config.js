@@ -87,6 +87,8 @@ export function loadConfig(env = process.env, overrides = {}) {
     mfaEncryptionKey,
     sessionBindUserAgent,
     smtp,
+    metricsToken: String(overrides.metricsToken ?? env.METRICS_TOKEN ?? ''),
+    storage: String(overrides.storage ?? env.STORAGE_BACKEND ?? 'json').toLowerCase() === 'sqlite' ? 'sqlite' : 'json',
     corsOrigins,
     secretGraceSeconds,
     author,

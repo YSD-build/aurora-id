@@ -167,7 +167,12 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 
 - **账户体系**：邮箱验证、找回密码（可插拔邮件器，默认日志）、会话撤销与"退出所有其他设备"、客户端密钥轮换宽限期（旧密钥 10 分钟内仍可用）、RFC 7591 动态客户端注册
 - **OAuth 协议**：RFC 7662 令牌自省、`client_credentials` 机器授权、JWKS 多密钥平滑轮换（旧公钥保留 24 小时验签）、`prompt=select_account` 账户选择页
-- **工程化**：通用滑动窗口限流中间件、审计 CSV 导出（`/account/audit/export`）、SQLite 存储后端示例、CORS 白名单中间件
+- **工程化**：通用滑动窗口限流中间件、审计 CSV 导出（`/account/audit/export`）、CORS 白名单中间件
+- **可观测性**：`GET /metrics` 输出 Prometheus 文本格式指标（运行时长、用户/客户端/会话数、按类型聚合的审计事件与验证码用量）；设置 `METRICS_TOKEN` 后需 `Authorization: Bearer <token>` 或 `?token=`
+- **OpenAPI 3.0**：`GET /openapi.json` 输出机器可读文档（OIDC/OAuth、动态注册、验证码公共服务、运维端点），与发现文档保持端点一致
+- **容器化部署**：`Dockerfile`（node:22-alpine，零依赖无需 npm install）+ `docker-compose.yml`（认证中心 / 示例 RP / 测试应用共享数据卷）
+- **存储后端可切换**：`STORAGE_BACKEND=sqlite` 使用 `node:sqlite` 后端（与 JSON Store 同 API，每个集合一张表），默认仍为 JSON 文件
+- **测试隔离**：`withAurora()` 为每个用例启动独立应用实例（独立数据目录 / Store / 限流计数），结束后自动清理；新增隔离验证用例
 - **滑块验证码服务**：多租户验证器（每用户最多 5 个、一个验证器绑定一个客户端）、自定义图片 URL、IP 白/黑名单、容差/难度/有效期设置、Key Secret 轮换；公共 API `GET /captcha/challenge` 与 `POST /captcha/verify`；控制台 `/captcha/verifiers` 管理；图片放入 `public/captcha/` 即可替换
 - **服务端裁剪图片**：内置底图由服务端按随机缺口生成缺口遮罩与拼图块两张 PNG，响应只有图片与 `pieceY`，**不再下发缺口 X 坐标**；验证通过后才返回 `targetX` 供吸附动画（自定义图片 URL 自动回退兼容模式）。换图后运行 `python3 scripts/build-captcha-raw.py` 即可启用服务端裁剪
 - **二次验证（TOTP）**：账户中心可开启 / 关闭 / 重新生成恢复码；支持任意 TOTP 验证器（30 秒、SHA1、6 位、±1 时间窗），8 个一次性恢复码只存哈希；登录分两步：密码通过后进入 `/login/mfa`，输入动态码（或恢复码）才建立会话；连续失败 5 次要求重新登录
@@ -260,10 +265,29 @@ npm test
 | `SMTP_USER` / `SMTP_PASS` | 空 | SMTP 认证账号密码（AUTH LOGIN / PLAIN） |
 | `SMTP_FROM` | `Aurora ID <no-reply@localhost>` | 发件人 |
 | `SMTP_TLS_REJECT_UNAUTHORIZED` | `1` | 置 `0` 允许自签证书（仅测试环境） |
+| `STORAGE_BACKEND` | `json` | 存储后端：`json`（默认，单文件）或 `sqlite`（`node:sqlite`，需 Node 22.5+） |
+| `METRICS_TOKEN` | 未设置 | 设置后 `/metrics` 需要 Bearer Token 或 `?token=` |
 
 示例应用（RP）支持：`RP_PORT`（默认 4100）、`RP_HOST`、`RP_BASE_URL`（默认 `http://localhost:4100`）、`AURORA_ISSUER`、`RP_CLIENT_ID`、`RP_CLIENT_SECRET`。
 
 测试应用（test-app）支持：`TEST_APP_PORT`（默认 4200）、`TEST_APP_HOST`、`TEST_APP_BASE_URL`（默认 `http://localhost:4200`）、`AURORA_ISSUER`、`TEST_APP_CLIENT_ID`（默认 `test-app`）、`TEST_APP_CLIENT_SECRET`（缺省读 `data/seed.json` 的 `testAppClient`）、`TEST_APP_SCOPE`（默认 `openid email profile`）。
+
+## 容器化部署（Docker / Compose）
+
+项目零第三方依赖，镜像不需要 `npm install`：
+
+```bash
+# 单个认证中心
+docker build -t aurora-id:local .
+docker run --rm -p 4000:4000 -v aurora-data:/app/data aurora-id:local
+
+# 整套（认证中心 + 示例 RP + 测试应用，共享数据卷）
+docker compose up -d --build
+```
+
+- 数据目录 `/app/data` 已声明为卷（`db.json`、`signing-keys.json`、`seed.json`、`.mfa-key`）
+- 环境变量见 `docker-compose.yml`（`ISSUER`、`SMTP_*`、`METRICS_TOKEN`、`STORAGE_BACKEND` 等），可按需用 `.env` 覆盖
+- 已实测：`docker build` 成功，容器内 `/healthz`、`/metrics`、`/openapi.json` 均正常响应
 
 ## 公网部署与域名绑定
 
@@ -490,7 +514,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**205 项用例全部通过**（约 11 秒），覆盖十九层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**221 项用例全部通过**（约 12 秒），覆盖二十四层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -511,6 +535,11 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/i18n.test.js`（4 项）：默认中文、切换英文（Cookie、核心页面、切回中文）、后台随语言切换、next 防开放重定向与未知语言回退
 - `test/qrcode.test.js`（5 项）：QR 矩阵结构与定位图案、版本随长度增长与超长报错、SVG/data URL 输出、输出稳定、MFA 设置页二维码与手动密钥
 - `test/captcha-click.test.js`（5 项）：文字点选签发（3 字符 / 随机顺序 / 无滑块坐标）、顺序与位置校验、数量不足或非数组失败、公共服务 API、默认题型仍为滑块
+- `test/metrics.test.js`（3 项）：Prometheus 文本格式与核心指标、用户数随数据变化、METRICS_TOKEN 鉴权（Bearer 与 ?token=）
+- `test/openapi.test.js`（3 项）：合法 OpenAPI 3.0 文档、覆盖核心 OIDC/OAuth 与验证码端点、发现文档端点与 OpenAPI 一致
+- `test/docker.test.js`（3 项）：Dockerfile 结构、compose 服务与数据卷、.dockerignore
+- `test/sqlite.test.js`（3 项）：SqliteStore 同 API 增删改查、SQLite 后端启动与重启后数据仍在、SQLite 下会话与限流可用
+- `test/isolation.test.js`（4 项）：独立数据目录与 Store、限流计数不串、验证器配额不串、withAurora 自动清理
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 
