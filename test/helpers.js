@@ -39,6 +39,8 @@ export async function startAurora(overrides = {}) {
       port: 0,
       issuer: 'http://127.0.0.1:1',
       logLevel: 'silent',
+      // 测试默认沿用「连续失败后触发验证码」模式（产品默认是始终要求），避免所有登录用例都要先过验证码
+      loginCaptchaMode: 'after_failures',
       ...overrides,
     },
   );

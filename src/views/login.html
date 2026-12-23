@@ -58,7 +58,7 @@
 
       {{#if captchaRequired}}
       <div class="form-field">
-        <p class="captcha-required-hint">{{t.login.captchaHint}}</p>
+        <p class="captcha-required-hint">{{#if captchaHintAlways}}{{t.login.captchaHintAlways}}{{else}}{{t.login.captchaHint}}{{/if}}</p>
         <div class="captcha-box" data-captcha="1" data-endpoint="/login/captcha" data-state="idle">
           <div class="captcha-trigger" data-captcha-trigger role="button" tabindex="0" aria-label="{{t.login.captchaTitle}}">
             <span class="captcha-icon captcha-icon-idle" aria-hidden="true"><span class="captcha-checkbox"></span></span>

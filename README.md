@@ -67,9 +67,9 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 
 **主站登录安全验证与两步验证**：
 
-| 连续失败后触发滑块验证 | 两步验证登录（TOTP / 恢复码） |
+| 主站登录验证（默认始终要求，主站自有系统验证器） | 两步验证登录（TOTP / 恢复码） |
 | --- | --- |
-| ![主站登录验证码](docs/screenshots/login-captcha.png) | ![两步验证登录](docs/screenshots/mfa-login.png) |
+| ![主站登录验证码](docs/screenshots/login-captcha-default.png) | ![两步验证登录](docs/screenshots/mfa-login.png) |
 
 | 二次验证设置（已开启） | 恢复码（仅显示一次） |
 | --- | --- |
@@ -89,9 +89,9 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 | --- | --- |
 | ![客户端管理](docs/screenshots/admin-clients.png) | ![审计日志](docs/screenshots/admin-audit.png) |
 
-| 用户详情 |
-| --- |
-| ![用户详情](docs/screenshots/admin-user-detail.png) |
+| 用户详情 | 系统设置（强制 MFA / 主站登录验证码策略） |
+| --- | --- |
+| ![用户详情](docs/screenshots/admin-user-detail.png) | ![系统设置](docs/screenshots/admin-settings.png) |
 
 **炫彩主题**（顶栏「经典 / 炫彩」切换）：
 
@@ -183,7 +183,7 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **滑块验证码服务**：多租户验证器（每用户最多 5 个、一个验证器绑定一个客户端）、自定义图片 URL、IP 白/黑名单、容差/难度/有效期设置、Key Secret 轮换；公共 API `GET /captcha/challenge` 与 `POST /captcha/verify`；控制台 `/captcha/verifiers` 管理；图片放入 `public/captcha/` 即可替换
 - **服务端裁剪图片**：内置底图由服务端按随机缺口生成缺口遮罩与拼图块两张 PNG，响应只有图片与 `pieceY`，**不再下发缺口 X 坐标**；验证通过后才返回 `targetX` 供吸附动画（自定义图片 URL 自动回退兼容模式）。换图后运行 `python3 scripts/build-captcha-raw.py` 即可启用服务端裁剪
 - **二次验证（TOTP）**：账户中心可开启 / 关闭 / 重新生成恢复码；支持任意 TOTP 验证器（30 秒、SHA1、6 位、±1 时间窗），8 个一次性恢复码只存哈希；登录分两步：密码通过后进入 `/login/mfa`，输入动态码（或恢复码）才建立会话；连续失败 5 次要求重新登录
-- **主站登录保护**：同一 IP 连续登录失败 3 次后（`LOGIN_CAPTCHA_AFTER` 可调），后续登录必须先完成内置滑块验证码（服务端内部系统验证器，不暴露密钥）；登录验证码同样使用服务端裁剪图片
+- **主站自有验证系统**：Aurora ID 主站拥有独立的**系统验证器**（`cvk_aurora_login`，不占用用户配额、不暴露密钥），登录页与注册页都使用它；默认策略为**始终要求**（`LOGIN_CAPTCHA_MODE=always`），登录页默认展示验证码；管理员可在 `/admin/settings` 将策略切换为「始终要求 / 连续失败后要求 / 关闭」，并选择题型（滑块拼图 / 文字点选）与难度 1-5；连续失败后模式仍按 IP + 账号判定（`LOGIN_CAPTCHA_AFTER` 可调）
 - **限流**：除原有登录失败限流与令牌端点限流外，验证码接口（`/captcha/*`、`/login/captcha/*`，120 次/分钟/IP）与注册、找回密码、重置密码、邮箱验证、重发验证邮件（40 次/分钟/IP）均按 IP 限流
 - **邮件发送**：可插拔邮件发送器——默认写 console 日志（本地开发），配置 `SMTP_HOST` 后自动切换为零依赖 SMTP 客户端（node:net / node:tls，STARTTLS 与 AUTH LOGIN/PLAIN，UTF-8 主题 RFC 2047 编码、base64 正文）；找回密码 / 邮箱验证邮件真实发出
 - **界面语言（i18n）**：中文（默认）/ English 切换，Cookie `aurora_lang` 持久化；登录、注册、找回/重置密码、错误页、MFA 登录、前台与后台导航外壳均已双语，前台页脚与后台顶栏均可切换
@@ -262,7 +262,8 @@ npm test
 | `TRUST_PROXY` | 关闭 | 置 `1` 时位于受信反向代理之后，从 `X-Real-IP` / `X-Forwarded-For` 取客户端 IP（审计与限流用） |
 | `LOGIN_MAX_FAILURES` | `15` | 同一 IP 在时间窗内允许的登录失败次数，超过后返回 429 |
 | `LOGIN_WINDOW_SECONDS` | `600` | 登录失败计数窗口（秒） |
-| `LOGIN_CAPTCHA_AFTER` | `3` | 同一 IP + 账号连续失败达到该次数后要求滑块验证码（≤0 关闭） |
+| `LOGIN_CAPTCHA_MODE` | `always` | 主站登录验证码策略：`always`（始终要求）/ `after_failures`（连续失败后）/ `off`（关闭）；后台「系统设置」可覆盖 |
+| `LOGIN_CAPTCHA_AFTER` | `3` | 仅 `after_failures` 模式使用：同一 IP + 账号连续失败达到该次数后要求验证码（≤0 关闭） |
 | `ADMIN_EMAILS` | 演示账户 | 逗号分隔的管理员邮箱，可访问 `/admin` 管理后台 |
 | `MFA_ENCRYPTION_KEY` | 自动生成 `data/.mfa-key` | MFA 密钥加密主密钥；生产环境建议用环境变量/KMS 注入 |
 | `SESSION_BIND_UA` | `1` | 是否将会话绑定到 User-Agent 指纹（置 `0` 关闭） |
@@ -521,7 +522,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**246 项用例全部通过**（约 14 秒），覆盖三十二层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**251 项用例全部通过**（约 15 秒），覆盖三十三层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -554,6 +555,7 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/account-delete.test.js`（3 项）：导出个人数据（不含敏感字段）、密码/确认校验与级联删除、未登录拒绝
 - `test/webauthn.test.js`（5 项）：CBOR 解码、注册验证、登录签名验证（篡改失败）、DER→P1363 与 COSE 解析、authData 解析
 - `test/passkey-flow.test.js`（3 项）：注册与凭据入库、登录与会话建立（错误签名失败 / 未注册邮箱 404）、删除后无法登录
+- `test/system-captcha.test.js`（5 项）：默认策略 `always`（登录页展示验证码、未完成不能登录、完成后可登录）、设置页切换 `after_failures` 并恢复、主站题型切为文字点选后按序点击通过、系统验证器沿用设置且不占用户配额、`off` 策略不展示验证码
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

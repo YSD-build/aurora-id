@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomToken } from '../crypto/tokens.js';
 import { findVerifierByKeyId, verifyKeySecret, ipStatus, ensureLoginVerifier } from './verifiers.js';
+import { getSettings } from '../auth/settings.js';
 import { recordCaptchaUsage } from './usage.js';
 import {
   CAPTCHA_WIDTH,
@@ -190,8 +191,17 @@ export function issueCaptcha(store, input = {}, options = {}) {
 
 /** 主站登录内置验证码：使用系统验证器，不暴露 keySecret。 */
 export function issueSystemCaptcha(store, input = {}, options = {}) {
-  const verifier = ensureLoginVerifier(store);
+  let verifier = ensureLoginVerifier(store);
   if (!verifier.settings?.enabled) throw Object.assign(new Error('登录验证码已停用'), { code: 'disabled' });
+  // 同步系统设置里的题型与难度：管理员在「系统设置」切换后立即生效
+  const system = getSettings(store);
+  const wantedType = system.systemVerifierType ?? 'slider';
+  const wantedDifficulty = system.systemVerifierDifficulty ?? 2;
+  if (verifier.settings?.type !== wantedType || verifier.settings?.difficulty !== wantedDifficulty) {
+    verifier = store.update('captchaVerifiers', verifier.id, {
+      settings: { ...verifier.settings, type: wantedType, difficulty: wantedDifficulty },
+    });
+  }
   return createChallenge(store, verifier, input, options);
 }
 
@@ -210,7 +220,10 @@ function verifyAgainst(store, verifier, input = {}, consume = false) {
   if (!record.preVerifiedAt) {
     if (record.type === 'click') {
       // 文字点选：按 sequence 顺序检查每个点击点是否落在对应字符框内
-      const points = Array.isArray(answer) ? answer : null;
+      let points = Array.isArray(answer) ? answer : null;
+      if (!points && typeof answer === 'string' && answer.trim().startsWith('[')) {
+        try { points = JSON.parse(answer); } catch { points = null; }
+      }
       const seq = record.sequence ?? [];
       if (!points || points.length !== seq.length) { usage('fail'); return false; }
       const ok = seq.every((charIndex, i) => {

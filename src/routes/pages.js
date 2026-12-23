@@ -2,6 +2,7 @@ import { verifyCsrf } from '../auth/csrf.js';
 import { createUser, verifyUserCredentials, UserError } from '../auth/users.js';
 import { createSession, destroySession, setSessionCookie, sanitizeContinue, extractClientIdFromContinue, MFA_COOKIE, MFA_PENDING_TTL_SECONDS, setMfaCookie, clearMfaCookie, sessionUaHash } from '../auth/sessions.js';
 import { recordAudit } from '../auth/audit.js';
+import { getSettings } from '../auth/settings.js';
 import { findClientByClientId } from '../oauth/clients.js';
 import { randomToken } from '../crypto/tokens.js';
 import { verifyTotp, consumeRecoveryCode } from '../auth/totp.js';
@@ -50,8 +51,12 @@ export function registerPageRoutes(app, deps) {
     store.remove('rateLimits', failureId('ip|' + ip));
     if (email) store.remove('rateLimits', failureId(accountScope(ip, email)));
   };
-  // 验证码触发按 IP+账号 判定：同一 NAT 下不同账号互不连累；无账号时退回按 IP
+  const loginCaptchaModeNow = () => getSettings(store).loginCaptchaMode ?? config.loginCaptchaMode ?? 'always';
+  // 验证码触发：always（始终）| after_failures（按 IP+账号 失败次数判定，同一 NAT 下不同账号互不连累）| off（关闭）
   const captchaRequiredFor = (ip, email = '') => {
+    const mode = loginCaptchaModeNow();
+    if (mode === 'off') return false;
+    if (mode === 'always') return true;
     if (!(loginCaptchaAfter > 0)) return false;
     const scope = email ? accountScope(ip, email) : 'ip|' + ip;
     const entry = readFailure(scope);
@@ -129,6 +134,7 @@ export function registerPageRoutes(app, deps) {
       registerUrl: '/register?continue=' + encodeURIComponent(continuePath),
       hideHeader: true,
       captchaRequired: captchaRequiredFor(ctx.ip, hint),
+      captchaHintAlways: loginCaptchaModeNow() === 'always',
     });
   });
 
@@ -153,6 +159,7 @@ export function registerPageRoutes(app, deps) {
           registerUrl: '/register?continue=' + encodeURIComponent(continuePath),
           hideHeader: true,
           captchaRequired: captchaRequiredFor(ctx.ip, email),
+          captchaHintAlways: loginCaptchaModeNow() === 'always',
         },
         { status },
       );

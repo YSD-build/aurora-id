@@ -5,6 +5,7 @@ import { AUDIT_LABELS, listAudits, recordAudit } from '../auth/audit.js';
 import { destroyUserSessions, sanitizeContinue } from '../auth/sessions.js';
 import { formatDateTime } from '../util/format.js';
 import { getSettings, updateSettings } from '../auth/settings.js';
+import { SYSTEM_VERIFIER_KEY_ID } from '../captcha/verifiers.js';
 
 function loginRedirect(ctx, target = '/admin') {
   return ctx.redirect('/login?continue=' + encodeURIComponent(target), 302);
@@ -379,11 +380,27 @@ export function registerAdminRoutes(app, deps) {
     const guard = requireAdmin(ctx);
     if (guard.redirect) return guard.redirect;
     const settings = getSettings(store);
+    const captchaMode = settings.loginCaptchaMode ?? config.loginCaptchaMode ?? 'always';
+    const modeLabels = { always: '始终要求', after_failures: '连续失败后要求', off: '关闭' };
+    const systemVerifier = store.findOne('captchaVerifiers', (item) => item.keyId === SYSTEM_VERIFIER_KEY_ID);
     ctx.renderPage('admin-settings', {
       title: '系统设置',
       requireMfa: settings.requireMfa,
       adminEmails: (config.adminEmails ?? []).join(', '),
       loginCaptchaAfter: config.loginCaptchaAfter ?? 3,
+      loginCaptchaMode: captchaMode,
+      loginCaptchaModeLabel: modeLabels[captchaMode] ?? captchaMode,
+      loginCaptchaModeAlways: captchaMode === 'always',
+      loginCaptchaModeAfter: captchaMode === 'after_failures',
+      loginCaptchaModeOff: captchaMode === 'off',
+      captchaModeFromConfig: settings.loginCaptchaMode === null,
+      systemVerifierType: settings.systemVerifierType ?? 'slider',
+      systemVerifierTypeLabel: (settings.systemVerifierType ?? 'slider') === 'click' ? '文字点选' : '滑块拼图',
+      systemVerifierSlider: (settings.systemVerifierType ?? 'slider') === 'slider',
+      systemVerifierClick: settings.systemVerifierType === 'click',
+      systemVerifierDifficulty: settings.systemVerifierDifficulty ?? 2,
+      difficultyOptions: [1, 2, 3, 4, 5].map((value) => ({ value, selected: value === (settings.systemVerifierDifficulty ?? 2) })),
+      systemVerifierCreated: Boolean(systemVerifier),
       sessionBindUa: config.sessionBindUserAgent === false ? '已关闭' : '已开启',
       storage: config.storage ?? 'json',
       mailerMode: config.smtp?.host ? 'SMTP（' + config.smtp.host + '）' : 'console 日志',
@@ -396,9 +413,28 @@ export function registerAdminRoutes(app, deps) {
     if (guard.redirect) return guard.redirect;
     const body = await ctx.body();
     verifyCsrf(ctx, body._csrf);
-    const requireMfa = body.requireMfa === '1' || body.requireMfa === 'on' || body.requireMfa === 'true';
-    updateSettings(store, { requireMfa });
-    recordAudit(store, { type: 'admin.settings_updated', userId: ctx.state.user.id, ip: ctx.ip, detail: 'requireMfa=' + requireMfa });
+    const section = String(body.section ?? 'mfa');
+    let detail;
+    if (section === 'captcha') {
+      const settings = updateSettings(store, {
+        loginCaptchaMode: String(body.loginCaptchaMode ?? 'always'),
+        systemVerifierType: String(body.systemVerifierType ?? 'slider'),
+        systemVerifierDifficulty: Number(body.systemVerifierDifficulty ?? 2),
+      });
+      // 同步已经创建的系统验证器记录，立即生效
+      const verifier = store.findOne('captchaVerifiers', (item) => item.keyId === SYSTEM_VERIFIER_KEY_ID);
+      if (verifier) {
+        store.update('captchaVerifiers', verifier.id, {
+          settings: { ...verifier.settings, type: settings.systemVerifierType ?? 'slider', difficulty: settings.systemVerifierDifficulty ?? 2 },
+        });
+      }
+      detail = 'loginCaptchaMode=' + (settings.loginCaptchaMode ?? 'config') + ',type=' + (settings.systemVerifierType ?? 'slider') + ',difficulty=' + (settings.systemVerifierDifficulty ?? 2);
+    } else {
+      const requireMfa = body.requireMfa === '1' || body.requireMfa === 'on' || body.requireMfa === 'true';
+      updateSettings(store, { requireMfa });
+      detail = 'requireMfa=' + requireMfa;
+    }
+    recordAudit(store, { type: 'admin.settings_updated', userId: ctx.state.user.id, ip: ctx.ip, detail });
     return ctx.redirect('/admin/settings?saved=1', 303);
   });
 

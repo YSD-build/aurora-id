@@ -18,6 +18,7 @@
   <div class="adm-panel-body">
     <form method="post" action="/admin/settings" class="adm-form">
       <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <input type="hidden" name="section" value="mfa">
       <label class="adm-check">
         <input type="checkbox" name="requireMfa" value="1" {{#if requireMfa}}checked{{/if}}>
         <span>
@@ -26,8 +27,52 @@
         </span>
       </label>
       <div class="adm-row-actions">
-        <button class="adm-btn is-primary" type="submit">保存设置</button>
+        <button class="adm-btn is-primary" type="submit">保存安全策略</button>
         <a class="adm-btn" href="/admin/settings">重置</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="adm-panel">
+  <div class="adm-panel-head"><span class="adm-dot"></span>主站登录验证码</div>
+  <div class="adm-panel-body">
+    <form method="post" action="/admin/settings" class="adm-form">
+      <input type="hidden" name="_csrf" value="{{csrfToken}}">
+      <input type="hidden" name="section" value="captcha">
+      <p class="adm-sub adm-mb12">Aurora ID 主站拥有独立的系统验证器（不占用用户配额、不暴露给第三方），登录页与注册页都使用它。默认「始终要求」，用于抵御撞库与自动化登录。</p>
+      <div class="adm-field">
+        <span class="adm-field-title">触发策略</span>
+        <div class="adm-radios">
+          <label class="adm-radio">
+            <input type="radio" name="loginCaptchaMode" value="always" {{#if loginCaptchaModeAlways}}checked{{/if}}>
+            <span><strong>始终要求</strong><span class="adm-sub">每次登录都需要先完成验证码（推荐）</span></span>
+          </label>
+          <label class="adm-radio">
+            <input type="radio" name="loginCaptchaMode" value="after_failures" {{#if loginCaptchaModeAfter}}checked{{/if}}>
+            <span><strong>连续失败后要求</strong><span class="adm-sub">同一 IP + 账号失败达到 {{loginCaptchaAfter}} 次后才出现验证码</span></span>
+          </label>
+          <label class="adm-radio">
+            <input type="radio" name="loginCaptchaMode" value="off" {{#if loginCaptchaModeOff}}checked{{/if}}>
+            <span><strong>关闭</strong><span class="adm-sub">登录页不显示验证码（仍保留登录失败 429 限流）</span></span>
+          </label>
+        </div>
+      </div>
+      <div class="adm-row-actions adm-captcha-options">
+        <label class="adm-inline-field">题型
+          <select class="adm-input" name="systemVerifierType">
+            <option value="slider" {{#if systemVerifierSlider}}selected{{/if}}>滑块拼图</option>
+            <option value="click" {{#if systemVerifierClick}}selected{{/if}}>文字点选</option>
+          </select>
+        </label>
+        <label class="adm-inline-field">难度
+          <select class="adm-input" name="systemVerifierDifficulty">
+            {{#each difficultyOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>{{/each}}
+          </select>
+        </label>
+      </div>
+      <div class="adm-row-actions">
+        <button class="adm-btn is-primary" type="submit">保存登录验证码设置</button>
       </div>
     </form>
   </div>
@@ -38,7 +83,9 @@
   <div class="adm-panel-body">
     <ul class="adm-list">
       <li><span class="adm-li"><i class="adm-li-mark is-blue"></i>管理员邮箱（ADMIN_EMAILS 环境变量）<span class="adm-li-val">{{adminEmails}}</span></span></li>
-      <li><span class="adm-li"><i class="adm-li-mark"></i>登录验证码阈值（LOGIN_CAPTCHA_AFTER）<span class="adm-li-val">{{loginCaptchaAfter}}</span></span></li>
+      <li><span class="adm-li"><i class="adm-li-mark"></i>登录验证码当前策略<span class="adm-li-val">{{loginCaptchaModeLabel}}</span></span></li>
+      <li><span class="adm-li"><i class="adm-li-mark is-green"></i>主站验证器题型 / 难度<span class="adm-li-val">{{systemVerifierTypeLabel}} / {{systemVerifierDifficulty}}</span></span></li>
+      <li><span class="adm-li"><i class="adm-li-mark is-blue"></i>登录失败阈值（LOGIN_CAPTCHA_AFTER）<span class="adm-li-val">{{loginCaptchaAfter}}</span></span></li>
       <li><span class="adm-li"><i class="adm-li-mark is-green"></i>会话绑定 UA 指纹（SESSION_BIND_UA）<span class="adm-li-val">{{sessionBindUa}}</span></span></li>
       <li><span class="adm-li"><i class="adm-li-mark is-blue"></i>存储后端（STORAGE_BACKEND）<span class="adm-li-val">{{storage}}</span></span></li>
       <li><span class="adm-li"><i class="adm-li-mark"></i>邮件发送<span class="adm-li-val">{{mailerMode}}</span></span></li>

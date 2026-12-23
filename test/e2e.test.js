@@ -139,7 +139,7 @@ describe('端到端：示例 RP 的授权码 + PKCE 单点登录与单点登出'
   before(async () => {
     assert.ok(fs.existsSync(RP_SERVER), '缺少 examples/rp-demo/server.js');
     state.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-e2e-'));
-    const config = loadConfig({}, { dataDir: state.dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent' });
+    const config = loadConfig({}, { dataDir: state.dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', loginCaptchaMode: 'after_failures' });
     state.aurora = createAuroraApp({ config, requestLog: false });
     state.server = await state.aurora.listen(0, '127.0.0.1');
     state.base = 'http://127.0.0.1:' + state.server.address().port;

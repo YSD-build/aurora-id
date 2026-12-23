@@ -38,6 +38,9 @@ export function loadConfig(env = process.env, overrides = {}) {
   const loginWindowSeconds = toInt(overrides.loginWindowSeconds ?? env.LOGIN_WINDOW_SECONDS, 600);
   // 同一 IP 登录失败达到该次数后，后续登录需先完成滑块安全验证（<=0 关闭）
   const loginCaptchaAfter = toInt(overrides.loginCaptchaAfter ?? env.LOGIN_CAPTCHA_AFTER, 3);
+  // 主站登录验证码策略：always（始终要求）| after_failures（连续失败后）| off（关闭）
+  const loginCaptchaModeRaw = String(overrides.loginCaptchaMode ?? env.LOGIN_CAPTCHA_MODE ?? 'always').toLowerCase();
+  const loginCaptchaMode = ['always', 'after_failures', 'off'].includes(loginCaptchaModeRaw) ? loginCaptchaModeRaw : 'always';
   // CORS 白名单（逗号分隔 Origin）；为空则不启用 CORS 中间件
   const corsOrigins = overrides.corsOrigins ?? String(env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   // 客户端密钥轮换宽限期（秒）
@@ -83,6 +86,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     loginMaxFailures,
     loginWindowSeconds,
     loginCaptchaAfter,
+    loginCaptchaMode,
     adminEmails: adminEmails.length ? adminEmails : [String(env.DEMO_EMAIL || 'alice@aurora.dev').toLowerCase()],
     mfaEncryptionKey,
     sessionBindUserAgent,

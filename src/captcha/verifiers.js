@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { randomToken, sha256Base64Url } from '../crypto/tokens.js';
+import { getSettings } from '../auth/settings.js';
 
 export const MAX_VERIFIERS_PER_USER = 5;
 
@@ -139,10 +140,12 @@ export const SYSTEM_VERIFIER_KEY_ID = 'cvk_aurora_login';
 /**
  * 确保主站登录验证码的系统验证器存在并返回。
  * 该验证器固定绑定到内部客户端 aurora-id-login，不暴露 keySecret（服务端内部调用）。
+ * 题型与难度取自系统设置（systemVerifierType / systemVerifierDifficulty），缺省为滑块拼图、难度 2。
  */
 export function ensureLoginVerifier(store) {
   let verifier = store.findOne('captchaVerifiers', (item) => item.keyId === SYSTEM_VERIFIER_KEY_ID);
   if (verifier) return verifier;
+  const system = getSettings(store);
   verifier = store.insert('captchaVerifiers', {
     keyId: SYSTEM_VERIFIER_KEY_ID,
     keySecretHash: null,
@@ -151,7 +154,16 @@ export function ensureLoginVerifier(store) {
     name: 'Aurora ID 登录安全验证',
     imageUrl: '',
     system: true,
-    settings: normalizeSettings({ tolerance: 10, ttlSeconds: 300, difficulty: 2, whitelistIPs: [], blacklistIPs: [], requireHttpsImage: true, enabled: true }),
+    settings: normalizeSettings({
+      tolerance: 10,
+      ttlSeconds: 300,
+      difficulty: system.systemVerifierDifficulty ?? 2,
+      type: system.systemVerifierType ?? 'slider',
+      whitelistIPs: [],
+      blacklistIPs: [],
+      requireHttpsImage: true,
+      enabled: true,
+    }),
   });
   return verifier;
 }

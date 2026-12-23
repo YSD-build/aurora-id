@@ -10,7 +10,7 @@ import { makeTempDir, rmDir, makeUser, TestBrowser, extractHidden } from './help
 const password = 'SqlitePassw0rd!2026';
 
 async function startSqliteApp(dataDir) {
-  const config = loadConfig({}, { dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', storage: 'sqlite' });
+  const config = loadConfig({}, { dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', loginCaptchaMode: 'after_failures', storage: 'sqlite' });
   const aurora = createAuroraApp({ config, requestLog: false });
   const server = await aurora.listen(0, '127.0.0.1');
   const port = server.address().port;

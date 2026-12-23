@@ -11,6 +11,15 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.13.0] - 2026-12-23
+
+### Added（主站自有验证系统）
+- **主站独立系统验证器**：`cvk_aurora_login`（不占用用户配额、不暴露 keySecret），登录页与注册页统一使用；主站验证器题型与难度由系统设置控制，创建时与修改后自动同步
+- **登录验证码默认始终要求**：新增 `LOGIN_CAPTCHA_MODE`（`always` 默认 / `after_failures` / `off`）；登录页默认展示验证码，未完成不能登录；验证码提示文案按策略区分（始终要求 / 连续失败后）
+- **后台「主站登录验证码」设置**：`/admin/settings` 可切换触发策略、题型（滑块拼图 / 文字点选）与难度 1-5，写入 `settings` 集合并记录 `admin.settings_updated` 审计
+- 文字点选验证码支持直接提交 JSON 字符串答案（无预校验场景）
+- 测试：251 项（新增 system-captcha 5）
+
 ## [1.12.2] - 2026-12-23
 
 ### Changed

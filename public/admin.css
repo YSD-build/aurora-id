@@ -494,3 +494,14 @@
 .adm-check .adm-sub { display: block; margin-top: 3px; font-size: 12px; color: #6b8199; }
 .adm-ok { color: #188038; }
 
+
+/* 系统设置：单选卡片 */
+.adm-field-title { font-size: 12.5px; color: #3a5a7d; font-weight: 600; }
+.adm-radios { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.adm-radio { display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border: 1px solid #dbe7f3; border-radius: 6px; background: #f8fbfe; cursor: pointer; }
+.adm-radio input { margin-top: 3px; width: 15px; height: 15px; flex: none; }
+.adm-radio strong { display: block; font-size: 13px; color: #1f3b5c; }
+.adm-radio .adm-sub { display: block; margin-top: 2px; font-size: 12px; color: #6b8199; }
+.adm-captcha-options { align-items: center; gap: 16px; }
+
+.adm-mb12 { margin: 0 0 12px; }

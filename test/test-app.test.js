@@ -117,7 +117,7 @@ describe('端到端：Aurora 测试应用（本地账号密码登录 + Aurora ID
   before(async () => {
     assert.ok(fs.existsSync(APP_SERVER), '缺少 examples/test-app/server.js');
     state.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-test-app-'));
-    const config = loadConfig({}, { dataDir: state.dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent' });
+    const config = loadConfig({}, { dataDir: state.dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', loginCaptchaMode: 'after_failures' });
     state.aurora = createAuroraApp({ config, requestLog: false });
     state.authServer = await state.aurora.listen(0, '127.0.0.1');
     state.authBase = 'http://127.0.0.1:' + state.authServer.address().port;

@@ -12,7 +12,7 @@ async function startWithMailer() {
   const dataDir = makeTempDir();
   const sent = [];
   const mailer = { async sendMail(message) { sent.push(message); return { delivered: true, mode: 'test' }; } };
-  const config = loadConfig({}, { dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent' });
+  const config = loadConfig({}, { dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', loginCaptchaMode: 'after_failures' });
   const aurora = createAuroraApp({ config, mailer, requestLog: false });
   const server = await aurora.listen(0, '127.0.0.1');
   const port = server.address().port;
@@ -65,7 +65,7 @@ describe('新设备登录提醒与会话设备识别', () => {
 
   test('邮件发送失败不影响登录', async () => {
     const dataDir = makeTempDir();
-    const config = loadConfig({}, { dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent' });
+    const config = loadConfig({}, { dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', loginCaptchaMode: 'after_failures' });
     const mailer = { async sendMail() { throw new Error('smtp down'); } };
     const aurora = createAuroraApp({ config, mailer, requestLog: false });
     const server = await aurora.listen(0, '127.0.0.1');

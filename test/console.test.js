@@ -21,7 +21,7 @@ function extractHidden(html, name) {
 describe('控制台侧边栏与扩展页面', () => {
   before(async () => {
     state.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-console-'));
-    const config = loadConfig({}, { dataDir: state.dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent' });
+    const config = loadConfig({}, { dataDir: state.dataDir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', loginCaptchaMode: 'after_failures' });
     state.aurora = createAuroraApp({ config, requestLog: false });
     state.server = await state.aurora.listen(0, '127.0.0.1');
     state.base = 'http://127.0.0.1:' + state.server.address().port;

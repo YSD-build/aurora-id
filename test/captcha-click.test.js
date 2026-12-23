@@ -22,7 +22,7 @@ function clickPointsFor(challenge) {
 describe('验证码题型：文字点选（click）', () => {
   before(async () => {
     state.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-click-'));
-    const config = loadConfig({}, { dataDir: state.dir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent' });
+    const config = loadConfig({}, { dataDir: state.dir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', loginCaptchaMode: 'after_failures' });
     state.aurora = createAuroraApp({ config, requestLog: false });
     state.store = state.aurora.store;
     state.server = await state.aurora.listen(0, '127.0.0.1');

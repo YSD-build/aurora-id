@@ -26,7 +26,7 @@ function extractHidden(html, name) {
 describe('滑块验证码服务（多租户验证器）', () => {
   before(async () => {
     state.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aurora-captcha-'));
-    const config = loadConfig({}, { dataDir: state.dir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent' });
+    const config = loadConfig({}, { dataDir: state.dir, port: 0, issuer: 'http://127.0.0.1:1', logLevel: 'silent', loginCaptchaMode: 'after_failures' });
     state.aurora = createAuroraApp({ config, requestLog: false });
     state.store = state.aurora.store;
     state.server = await state.aurora.listen(0, '127.0.0.1');
