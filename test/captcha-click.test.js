@@ -40,22 +40,46 @@ describe('验证码题型：文字点选（click）', () => {
     return { verifier, keySecret, client, user };
   };
 
-  test('签发文字点选挑战：3 个字符、随机顺序、无滑块坐标', async () => {
+  test('签发文字点选挑战：3 个目标字符 + 干扰字符、随机顺序、无滑块坐标', async () => {
     const { verifier, keySecret, client } = await makeClickVerifier('ClickOne');
     const ch = issueCaptcha(state.store, { keyId: verifier.keyId, keySecret, clientId: client.clientId, ip: '8.8.8.8' });
     assert.equal(ch.type, 'click');
-    assert.equal(ch.chars.length, 3);
+    // 3 个目标字符 + 若干干扰字符（难度 3 → 5 个干扰，共 8 个）
+    assert.ok(ch.chars.length >= 6, '应包含干扰字符');
     assert.equal(ch.sequence.length, 3);
-    assert.deepEqual([...ch.sequence].sort(), [0, 1, 2], '顺序应包含全部字符索引');
+    // 目标索引互不相同且都在 chars 范围内
+    assert.equal(new Set(ch.sequence).size, 3);
+    for (const index of ch.sequence) assert.ok(index >= 0 && index < ch.chars.length);
     assert.equal(ch.puzzleX, undefined, '文字点选不应返回滑块坐标');
     assert.equal(ch.charWidth, 44);
     assert.equal(ch.charHeight, 48);
-    // 字符不重复
-    assert.equal(new Set(ch.chars.map((c) => c.char)).size, 3);
-    // 字符框在图片范围内
+    // chars 中不暴露 target 标记
+    assert.ok(ch.chars.every((c) => !('target' in c)));
+    // 3 个目标字符互不相同；干扰字符不等于任何目标字符
+    const targetChars = new Set(ch.sequence.map((index) => ch.chars[index].char));
+    assert.equal(targetChars.size, 3);
+    const noise = ch.chars.filter((c, index) => !ch.sequence.includes(index));
+    assert.ok(noise.length >= 3);
+    for (const c of noise) assert.ok(!targetChars.has(c.char), '干扰字符不应与目标字符相同');
+    // 每个字符都有视觉干扰属性
+    for (const c of ch.chars) {
+      assert.ok(c.color && typeof c.color === 'string');
+      assert.ok(c.size >= 24 && c.size <= 32);
+      assert.ok(c.rotate >= -22 && c.rotate <= 22);
+    }
+    // 字符框在图片范围内且互不重叠
     for (const c of ch.chars) {
       assert.ok(c.x >= 0 && c.x + 44 <= ch.width);
       assert.ok(c.y >= 0 && c.y + 48 <= ch.height);
+    }
+    for (let i = 0; i < ch.chars.length; i += 1) {
+      for (let j = i + 1; j < ch.chars.length; j += 1) {
+        const a = ch.chars[i];
+        const b = ch.chars[j];
+        const overlapX = Math.abs(a.x - b.x) < 44;
+        const overlapY = Math.abs(a.y - b.y) < 48;
+        assert.ok(!(overlapX && overlapY), '字符框不应重叠');
+      }
     }
   });
 

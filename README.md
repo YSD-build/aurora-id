@@ -71,6 +71,10 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 | --- | --- |
 | ![主站登录验证码](docs/screenshots/login-captcha-default.png) | ![两步验证登录](docs/screenshots/mfa-login.png) |
 
+| 文字点选验证（目标字符 + 干扰字符，标题提示点击顺序） | 文字点选验证通过 |
+| --- | --- |
+| ![文字点选验证码](docs/screenshots/login-captcha-click.png) | ![文字点选验证通过](docs/screenshots/login-captcha-click-success.png) |
+
 | 二次验证设置（已开启） | 恢复码（仅显示一次） |
 | --- | --- |
 | ![二次验证设置](docs/screenshots/mfa-settings.png) | ![恢复码](docs/screenshots/mfa-recovery.png) |
@@ -188,7 +192,7 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 - **邮件发送**：可插拔邮件发送器——默认写 console 日志（本地开发），配置 `SMTP_HOST` 后自动切换为零依赖 SMTP 客户端（node:net / node:tls，STARTTLS 与 AUTH LOGIN/PLAIN，UTF-8 主题 RFC 2047 编码、base64 正文）；找回密码 / 邮箱验证邮件真实发出
 - **界面语言（i18n）**：中文（默认）/ English 切换，Cookie `aurora_lang` 持久化；登录、注册、找回/重置密码、错误页、MFA 登录、前台与后台导航外壳均已双语，前台页脚与后台顶栏均可切换
 - **MFA 二维码**：设置页展示 otpauth:// 二维码（零依赖 QR 编码器 `src/util/qrcode.js`：字节模式、纠错 M、版本 1-10、自动掩码、SVG data URL），扫码即可添加；同时保留手动密钥与 otpauth 链接
-- **验证码题型**：滑块拼图（默认）与文字点选（click）两种——验证器可选题型；文字点选随机放置 3 个字符并打乱顺序，用户按提示顺序点击，服务端校验点击点是否落在对应字符框内
+- **验证码题型**：滑块拼图（默认）与文字点选（click）两种——验证器可选题型；文字点选在图片上放置 **3 个目标字符 + 3–6 个干扰字符**（随难度增加，字符不重叠），字符带随机颜色、字号（24–32px）与旋转角度（±22°）；卡片标题明确提示「请依次点击：A → B → C」，点击后显示「还需点击 N 个字符：…」与编号点击点；服务端校验点击点是否按顺序落在目标字符框内
 - **限流持久化与共享**：限流计数与登录失败计数写入 Store（`rateLimits` 集合，随数据文件落盘），进程重启不清零，多实例共享同一数据目录时计数一致（`createStoreRateStore`）
 - **MFA 密钥加密**：TOTP 密钥以 AES-256-GCM 加密存储（`enc:v1:…`，随机 IV + 认证标签），主密钥由 `MFA_ENCRYPTION_KEY` 注入或自动生成到 `data/.mfa-key`（权限 600）；启动时把历史明文密钥幂等迁移为密文，解密失败的回退行为不影响正常流程
 - **恢复码提醒**：账户中心实时显示剩余恢复码数量，剩余 ≤2 个给出提醒、用尽时给出红色警告并引导重新生成
@@ -542,7 +546,7 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/smtp.test.js`（6 项）：无认证 SMTP 全流程与邮件编码、AUTH LOGIN、拒绝收件人抛错、MIME 构造、配置 SMTP_HOST 后应用改用 SMTP 邮件器、默认 console 邮件器
 - `test/i18n.test.js`（4 项）：默认中文、切换英文（Cookie、核心页面、切回中文）、后台随语言切换、next 防开放重定向与未知语言回退
 - `test/qrcode.test.js`（5 项）：QR 矩阵结构与定位图案、版本随长度增长与超长报错、SVG/data URL 输出、输出稳定、MFA 设置页二维码与手动密钥
-- `test/captcha-click.test.js`（5 项）：文字点选签发（3 字符 / 随机顺序 / 无滑块坐标）、顺序与位置校验、数量不足或非数组失败、公共服务 API、默认题型仍为滑块
+- `test/captcha-click.test.js`（5 项）：文字点选签发（3 个目标字符 + 干扰字符、随机顺序、无滑块坐标、字符不重叠、随机样式）、顺序与位置校验、数量不足或非数组失败、公共服务 API、默认题型仍为滑块
 - `test/metrics.test.js`（3 项）：Prometheus 文本格式与核心指标、用户数随数据变化、METRICS_TOKEN 鉴权（Bearer 与 ?token=）
 - `test/openapi.test.js`（3 项）：合法 OpenAPI 3.0 文档、覆盖核心 OIDC/OAuth 与验证码端点、发现文档端点与 OpenAPI 一致
 - `test/docker.test.js`（3 项）：Dockerfile 结构、compose 服务与数据卷、.dockerignore

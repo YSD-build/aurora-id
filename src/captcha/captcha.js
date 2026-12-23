@@ -60,30 +60,51 @@ function createChallenge(store, verifier, input = {}, options = {}) {
   if (!imageUrl && images.length > 0) imageUrl = '/assets/captcha/' + images[crypto.randomInt(images.length)];
   if (!imageUrl) imageUrl = '/assets/captcha-placeholder.svg';
 
-  // 文字点选题型：在图片上随机放置 3 个字符，用户按提示顺序点击
+  // 文字点选题型：图片上随机放置 3 个目标字符 + 若干干扰字符，用户按提示顺序点击目标字符
   if (settings.type === 'click') {
-    const chars = [];
-    const used = new Set();
-    for (let i = 0; i < 3; i += 1) {
-      let char;
-      do { char = CLICK_CHARS[crypto.randomInt(CLICK_CHARS.length)]; } while (used.has(char));
-      used.add(char);
-      // 随机位置并避免与其他字符框重叠
-      let x = 0;
-      let y = 0;
-      for (let attempt = 0; attempt < 40; attempt += 1) {
-        x = 24 + crypto.randomInt(CAPTCHA_WIDTH - CLICK_CHAR_W - 48);
-        y = 16 + crypto.randomInt(CAPTCHA_HEIGHT - CLICK_CHAR_H - 32);
-        const overlap = chars.some((c) => Math.abs(c.x - x) < CLICK_CHAR_W + 8 && Math.abs(c.y - y) < CLICK_CHAR_H + 8);
-        if (!overlap) break;
+    const shuffle = (list) => {
+      for (let i = list.length - 1; i > 0; i -= 1) {
+        const j = crypto.randomInt(i + 1);
+        [list[i], list[j]] = [list[j], list[i]];
       }
-      chars.push({ char, x, y });
+      return list;
+    };
+    const targetCount = 3;
+    // 干扰字符数量随难度增加：难度 1→3 个、3→5 个、5→6 个（总数 6-9，图片网格最多 10 个）
+    const noiseCount = Math.min(6, 2 + difficulty);
+    // 目标字符互不相同；干扰字符从剩余字符池取（不含目标字符），可重复
+    const pool = shuffle(CLICK_CHARS.slice());
+    const targets = pool.slice(0, targetCount);
+    const noisePool = pool.slice(targetCount);
+    // 5 列 × 2 行网格 + 随机偏移，保证任意两个字符框不重叠
+    const slots = [];
+    for (let row = 0; row < 2; row += 1) {
+      for (let col = 0; col < 5; col += 1) {
+        slots.push({
+          x: col * 64 + 2 + crypto.randomInt(10),
+          y: row * 80 + 8 + crypto.randomInt(16),
+        });
+      }
     }
-    const sequence = [0, 1, 2];
-    for (let i = sequence.length - 1; i > 0; i -= 1) {
-      const j = crypto.randomInt(i + 1);
-      [sequence[i], sequence[j]] = [sequence[j], sequence[i]];
-    }
+    shuffle(slots);
+    const colours = ['#ffffff', '#ffe082', '#ff8a80', '#80d8ff', '#b9f6ca', '#f8bbd0', '#fff59d', '#c5e1a5'];
+    const items = [];
+    for (const char of targets) items.push({ char, target: true });
+    for (let i = 0; i < noiseCount; i += 1) items.push({ char: noisePool[crypto.randomInt(noisePool.length)], target: false });
+    shuffle(items);
+    // chars 中不保存 target 标记，只保存字符、位置与视觉样式；目标索引顺序放到 sequence（独立打乱）
+    const chars = items.map((item, index) => {
+      const slot = slots[index];
+      return {
+        char: item.char,
+        x: slot.x,
+        y: slot.y,
+        color: colours[crypto.randomInt(colours.length)],
+        size: 24 + crypto.randomInt(9),
+        rotate: -22 + crypto.randomInt(45),
+      };
+    });
+    const sequence = shuffle(items.map((item, index) => (item.target ? index : -1)).filter((index) => index >= 0));
     store.insert('captchaChallenges', {
       id,
       verifierId: verifier.id,

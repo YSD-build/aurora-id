@@ -75,6 +75,8 @@
     var refreshBtn = root.querySelector('[data-captcha-refresh]');
     var idInput = document.getElementById('captcha-id') || root.querySelector('[data-captcha-input-id]');
     var answerInput = document.getElementById('captcha-answer') || root.querySelector('[data-captcha-input-answer]');
+    var titleEl = root.querySelector('.captcha-text-challenge');
+    var defaultTitle = titleEl ? titleEl.textContent : '';
 
     var state = 'idle';
     var challenge = null;
@@ -106,6 +108,9 @@
     }
     function setStatus(text) {
       if (statusEl) statusEl.textContent = text;
+    }
+    function setTitle(text) {
+      if (titleEl) titleEl.textContent = text;
     }
     function setTip(text) {
       if (tipEl) tipEl.textContent = text || '';
@@ -165,7 +170,7 @@
       if (image) image.src = challenge.imageUrl;
 
       if (challenge.type === 'click') {
-        // 文字点选：在图片上叠加字符，用户按提示顺序点击
+        // 文字点选：在图片上叠加目标字符与干扰字符，用户按提示顺序点击目标字符
         root.classList.add('is-click-mode');
         clickPoints = [];
         if (maskEl) maskEl.innerHTML = '';
@@ -182,18 +187,24 @@
           span.style.top = (c.y / challenge.height * 100) + '%';
           span.style.width = (challenge.charWidth / challenge.width * 100) + '%';
           span.style.height = (challenge.charHeight / challenge.height * 100) + '%';
+          if (c.color) span.style.color = c.color;
+          if (c.size) span.style.fontSize = c.size + 'px';
+          if (c.rotate) span.style.transform = 'rotate(' + c.rotate + 'deg)';
           clickLayer.appendChild(span);
         });
         stage.appendChild(clickLayer);
         if (idInput) idInput.value = challenge.id;
         if (answerInput) answerInput.value = '';
-        setStatus('请依次点击：' + challenge.sequence.map(function (i) { return challenge.chars[i].char; }).join(' → '));
+        var orderText = challenge.sequence.map(function (i) { return challenge.chars[i].char; }).join(' → ');
+        setStatus('请依次点击：' + orderText);
+        setTitle('请依次点击：' + orderText);
         setTip('');
         root.classList.add('is-new');
         later(function () { root.classList.remove('is-new'); }, 450);
         return;
       }
       root.classList.remove('is-click-mode');
+      setTitle(defaultTitle);
 
       if (challenge.mode === 'image') {
         // 服务端裁剪模式：缺口遮罩与拼图块均为图片，前端不持有缺口坐标
@@ -345,6 +356,7 @@
       root.classList.remove('is-verifying', 'is-near');
       root.classList.add('is-error');
       setStatus(message);
+      if (challenge && challenge.type === 'click') setTitle(message);
       setTip(message);
       if (arrow) arrow.innerHTML = CROSS_SVG;
       if (answerInput) answerInput.value = '';
@@ -387,6 +399,7 @@
       if (fill) fill.style.width = Math.min(stageWidth(), targetLeft + SLIDER_WIDTH / 2) + 'px';
       if (arrow) arrow.innerHTML = CHECK_SVG;
       setStatus('验证通过');
+      setTitle('验证通过');
       setTip(elapsedText + '验证成功');
       launchConfetti();
       later(function () {
@@ -437,6 +450,7 @@
       root.classList.remove('is-near', 'is-error');
       root.classList.add('is-verifying');
       setStatus('正在验证…');
+      setTitle('正在验证…');
       setTip('正在验证…');
       var answer = clickPoints.slice();
       if (answerInput) answerInput.value = JSON.stringify(answer);
@@ -469,8 +483,14 @@
         dot.textContent = String(clickPoints.length);
         stage.appendChild(dot);
         var remaining = challenge.sequence.length - clickPoints.length;
-        if (remaining > 0) setStatus('还需点击 ' + remaining + ' 个字符');
-        else submitClick();
+        if (remaining > 0) {
+          var leftChars = challenge.sequence.slice(clickPoints.length).map(function (i) { return challenge.chars[i].char; }).join(' → ');
+          var hint = '还需点击 ' + remaining + ' 个字符：' + leftChars;
+          setStatus(hint);
+          setTitle(hint);
+        } else {
+          submitClick();
+        }
       });
     }
 

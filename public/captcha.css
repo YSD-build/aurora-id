@@ -465,7 +465,7 @@
   font-weight: 800;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #fff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, .85), 0 0 2px rgba(0, 0, 0, .9);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .9), 0 0 2px rgba(0, 0, 0, .95), 1px 1px 0 rgba(0, 0, 0, .7), -1px -1px 0 rgba(0, 0, 0, .7), 1px -1px 0 rgba(0, 0, 0, .7), -1px 1px 0 rgba(0, 0, 0, .7);
   letter-spacing: 0;
   user-select: none;
 }
@@ -493,4 +493,9 @@
 .captcha-box.is-click-mode .captcha-hole-layer { display: none; }
 .captcha-box.is-click-mode .captcha-stage { cursor: crosshair; }
 .captcha-box.is-click-mode.is-success .captcha-click-char { opacity: 0; transition: opacity .25s ease; }
+
+
+/* 文字点选：字符旋转围绕中心，提示标题更紧凑 */
+.captcha-click-char { transform-origin: center; line-height: 1; }
+.captcha-box.is-click-mode .captcha-text-challenge { font-size: 13px; letter-spacing: 0; }
 

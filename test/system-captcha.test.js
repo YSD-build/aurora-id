@@ -110,7 +110,8 @@ describe('主站自有验证系统（系统验证器 + 登录验证码策略）'
     const { html: loginHtml } = await browser.page('/login');
     const ch = await (await browser.request('/login/captcha/challenge')).json();
     assert.equal(ch.type, 'click');
-    assert.equal(ch.chars.length, 3);
+    assert.ok(ch.chars.length >= 6, '应包含干扰字符');
+    assert.equal(ch.sequence.length, 3);
     assert.ok(Array.isArray(ch.sequence));
     const ok = await browser.request('/login', {
       method: 'POST',
