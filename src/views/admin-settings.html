@@ -61,8 +61,7 @@
       <div class="adm-row-actions adm-captcha-options">
         <label class="adm-inline-field">题型
           <select class="adm-input" name="systemVerifierType">
-            <option value="slider" {{#if systemVerifierSlider}}selected{{/if}}>滑块拼图</option>
-            <option value="click" {{#if systemVerifierClick}}selected{{/if}}>文字点选</option>
+            {{#each typeOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
           </select>
         </label>
         <label class="adm-inline-field">难度

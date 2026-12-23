@@ -11,6 +11,17 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.14.0] - 2026-12-24
+
+### Added（更多验证方式：5 种题型）
+- **旋转验证（rotate）**：圆形图片随机旋转 45–315°，用户拖动滑块把图片转正；服务端按「初始角度 + 旋转角度 ≈ 0（mod 360）」校验，容差 ±10°
+- **算术验证（math）**：随机生成加 / 减 / 乘算式（减法保证非负），用户输入结果；答案只存服务端，不随挑战下发
+- **图标点选（icon）**：图片上放置 3 个目标图标（三角形 / 圆形 / 方形 / 星形 / 心形 / 菱形）+ 3–6 个干扰图标，按提示顺序点击目标；带随机颜色 / 大小 / 旋转
+- **统一题型支持**：`VERIFIER_TYPES` 扩展为 `slider / click / rotate / math / icon`；控制台验证器表单与后台「主站登录验证码」下拉均可选 5 种题型；验证器列表与系统设置显示中文题型名
+- **前端组件**（`public/captcha.js`）：新增旋转滑块（`.is-rotate-mode` 圆形图片）、算式输入（`.captcha-math`，自动聚焦 + 回车提交）、SVG 图标点选（`.captcha-click-icon`）；`examples/test-app` 副本同步
+- 开发者文档的验证码流程与接口描述更新为多题型
+- 测试：256 项（新增 `test/captcha-types.test.js` 5 项）；浏览器实测旋转 / 算术 / 图标点选均通过
+
 ## [1.13.1] - 2026-12-24
 
 ### Fixed（文字点选验证码 UI）

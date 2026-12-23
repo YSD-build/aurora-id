@@ -15,10 +15,9 @@
       <label class="field"><span class="field-label">自定义图片 URL（可选，http(s)）</span><input class="input" name="imageUrl" value="{{verifier.imageUrl}}" placeholder="https://example.com/captcha.jpg"></label>
       <label class="field"><span class="field-label">验证码题型</span>
         <select class="input" name="type">
-          <option value="slider" {{#if isClickType}}{{else}}selected{{/if}}>滑块拼图（拖动拼块到缺口）</option>
-          <option value="click" {{#if isClickType}}selected{{/if}}>文字点选（按顺序点击字符）</option>
+          {{#each typeOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
         </select>
-        <span class="field-hint">文字点选会在图片上随机显示 3 个字符，用户需按提示顺序点击对应位置。</span>
+        <span class="field-hint">滑块拼图：拖动拼块到缺口；文字/图标点选：按提示顺序点击目标；旋转验证：拖动滑块将图片转正；算术验证：输入算式结果。</span>
       </label>
       <label class="field"><span class="field-label">高级设置（JSON，可选）</span>
         <textarea class="input textarea-mono" name="settingsText" rows="10" placeholder='{"tolerance":8,"ttlSeconds":300,"difficulty":3,"whitelistIPs":["127.0.0.1"],"blacklistIPs":[],"requireHttpsImage":true,"enabled":true}'>{{verifier.settingsText}}</textarea>

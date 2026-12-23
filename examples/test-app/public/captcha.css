@@ -499,3 +499,78 @@
 .captcha-click-char { transform-origin: center; line-height: 1; }
 .captcha-box.is-click-mode .captcha-text-challenge { font-size: 13px; letter-spacing: 0; }
 
+
+/* ---------- 图标点选 ---------- */
+.captcha-click-icon { color: #ffe082; }
+.captcha-click-icon svg { display: block; fill: currentColor; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+
+/* ---------- 旋转验证 ---------- */
+.captcha-box.is-rotate-mode .captcha-stage {
+  background: radial-gradient(circle at 50% 45%, #f5f8fd 0%, #e6edf7 62%, #d5e0ee 100%);
+}
+.captcha-box.is-rotate-mode .captcha-image {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 124px;
+  height: 124px;
+  margin: -62px 0 0 -62px;
+  border-radius: 50%;
+  object-fit: cover;
+  transform-origin: center;
+  transform: none;
+  transition: none;
+  z-index: 3;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .85), 0 8px 18px rgba(20, 30, 50, .28);
+}
+.captcha-box.is-rotate-mode .captcha-piece,
+.captcha-box.is-rotate-mode .captcha-mask,
+.captcha-box.is-rotate-mode .captcha-hole-layer { display: none; }
+.captcha-box.is-rotate-mode .captcha-track { margin-top: 12px; }
+
+/* ---------- 算术验证 ---------- */
+.captcha-math { display: none; padding: 14px 0 0; }
+.captcha-box.is-math-mode .captcha-math { display: block; }
+.captcha-box.is-math-mode .captcha-stage,
+.captcha-box.is-math-mode .captcha-track { display: none; }
+.captcha-box.is-math-mode[data-state="success"] .captcha-math { display: none; }
+.captcha-math-question {
+  padding: 10px 0 14px;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #202124;
+}
+.captcha-math-row { display: flex; gap: 8px; }
+.captcha-math-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid #c6d2e3;
+  border-radius: 10px;
+  background: #fff;
+  color: #202124;
+  font-family: inherit;
+  font-size: 16px;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.captcha-math-input:focus { border-color: #1a73e8; box-shadow: 0 0 0 3px rgba(26, 115, 232, .15); }
+.captcha-math-btn {
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #1a73e8;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.captcha-math-btn:hover { background: #1557b0; }
+.captcha-math-btn:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+.captcha-math-msg { margin: 8px 0 0; min-height: 16px; font-size: 12.5px; color: #d93025; }
+

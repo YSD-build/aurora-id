@@ -316,15 +316,15 @@ export function registerDocsRoute(app, deps) {
 
       captchaFlowSteps: [
         { n: '1', title: '创建验证器', desc: '在控制台「验证码验证器」创建验证器并绑定一个客户端；保存 keyId 与 keySecret（secret 只显示一次）。' },
-        { n: '2', title: '获取挑战', desc: '服务端调用 GET /captcha/challenge，把返回的图片与参数交给前端滑块组件（不要暴露 keySecret）。' },
-        { n: '3', title: '用户拖动拼图', desc: '前端提交 id 与 answer 到 POST /captcha/verify 做预校验；成功后才返回 targetX（用于吸附动画）。' },
+        { n: '2', title: '获取挑战', desc: '服务端调用 GET /captcha/challenge，按题型返回参数（滑块：图片与遮罩；点选：chars / icons 与顺序；旋转：随机角度；算术：算式），交给前端组件（不要暴露 keySecret）。' },
+        { n: '3', title: '用户完成验证', desc: '按题型交互（滑块 / 按序点选 / 旋转 / 输入算式结果），前端把 id 与 answer 提交到 POST /captcha/verify 做预校验；成功后才返回 targetX（滑块吸附动画用）。' },
         { n: '4', title: '登录时二次校验', desc: '表单提交时服务端再次调用 POST /captcha/verify 并带 purpose:"login" 一次性消费挑战，失败则拒绝登录。' },
         { n: '5', title: '查看用量', desc: '签发 / 通过 / 失败 / 白名单免验证都会记录；在验证器的「用量」页查看通过率、7 天趋势与最近记录。' },
       ],
 
       captchaEndpoints: [
-        { method: 'GET', path: '/captcha/challenge', desc: '签发挑战：keyId、keySecret、clientId 作为查询参数；返回 id、图片与模式', auth: '验证器 keyId + keySecret' },
-        { method: 'POST', path: '/captcha/verify', desc: '校验滑块位置：JSON { keyId, keySecret, id, answer, purpose? }；返回 { ok, targetX? }', auth: '验证器 keyId + keySecret' },
+        { method: 'GET', path: '/captcha/challenge', desc: '签发挑战：keyId、keySecret、clientId 作为查询参数；返回 id、type（slider / click / icon / rotate / math）与对应题型参数', auth: '验证器 keyId + keySecret' },
+        { method: 'POST', path: '/captcha/verify', desc: '校验答案：JSON { keyId, keySecret, id, answer, purpose? }；answer 随题型为滑块 x、点选坐标数组、旋转角度或算术结果；返回 { ok, targetX? }', auth: '验证器 keyId + keySecret' },
       ],
 
       captchaErrors: [

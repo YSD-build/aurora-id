@@ -23,7 +23,7 @@ export function updateSettings(store, patch = {}) {
     ...current,
     ...('requireMfa' in patch ? { requireMfa: Boolean(patch.requireMfa) } : {}),
     ...('loginCaptchaMode' in patch ? { loginCaptchaMode: ['always', 'after_failures', 'off'].includes(patch.loginCaptchaMode) ? patch.loginCaptchaMode : null } : {}),
-    ...('systemVerifierType' in patch ? { systemVerifierType: ['slider', 'click'].includes(patch.systemVerifierType) ? patch.systemVerifierType : null } : {}),
+    ...('systemVerifierType' in patch ? { systemVerifierType: ['slider', 'click', 'rotate', 'math', 'icon'].includes(patch.systemVerifierType) ? patch.systemVerifierType : null } : {}),
     ...('systemVerifierDifficulty' in patch ? {
       systemVerifierDifficulty: patch.systemVerifierDifficulty === null || patch.systemVerifierDifficulty === ''
         ? null

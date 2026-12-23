@@ -9,6 +9,17 @@ import {
 import { usageSummary, mergeSummaries, recentUsages, buildChartModel, USAGE_TYPE_LABELS } from '../captcha/usage.js';
 import { formatDateTime } from '../util/format.js';
 
+export const VERIFIER_TYPE_LABELS = {
+  slider: '滑块拼图',
+  click: '文字点选',
+  rotate: '旋转验证',
+  math: '算术验证',
+  icon: '图标点选',
+};
+function verifierTypeOptions(selected) {
+  return Object.entries(VERIFIER_TYPE_LABELS).map(([value, label]) => ({ value, label, selected: value === selected }));
+}
+
 function loginRedirect(ctx) {
   return ctx.redirect('/login?continue=' + encodeURIComponent(ctx.path), 302);
 }
@@ -28,7 +39,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       imageUrl: v.imageUrl ?? '',
       imageUrlText: v.imageUrl ?? '',
       settingsText: JSON.stringify(v.settings ?? {}, null, 2),
-      typeLabel: (v.settings?.type ?? 'slider') === 'click' ? '文字点选' : '滑块拼图',
+      typeLabel: VERIFIER_TYPE_LABELS[v.settings?.type ?? 'slider'] ?? '滑块拼图',
       tolerance: v.settings?.tolerance ?? 8,
       ttlSeconds: v.settings?.ttlSeconds ?? 300,
       difficulty: v.settings?.difficulty ?? 3,
@@ -80,7 +91,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       isEdit: false,
       formAction: '/captcha/verifiers',
       verifier: { name: '', clientId: '', imageUrl: '', settingsText: '' },
-      isClickType: false,
+      typeOptions: verifierTypeOptions('slider'),
       clients: clients.map((c) => ({ clientId: c.clientId, name: c.name })),
       error: null,
     });
@@ -111,7 +122,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       return ctx.renderPage('verifier-form', {
         title: '创建验证器', isEdit: false, formAction: '/captcha/verifiers',
         verifier: { name: String(body.name ?? ''), clientId: String(body.clientId ?? ''), imageUrl: String(body.imageUrl ?? ''), settingsText: String(body.settingsText ?? '') },
-        isClickType: body.type === 'click',
+        typeOptions: verifierTypeOptions(String(body.type ?? 'slider')),
         clients, error: error.message,
       }, { status: 400 });
     }
@@ -165,7 +176,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       isEdit: true,
       formAction: '/captcha/verifiers/' + v.id,
       verifier: { name: v.name, clientId: v.clientId, imageUrl: v.imageUrl ?? '', settingsText: JSON.stringify(v.settings ?? {}, null, 2) },
-      isClickType: (v.settings?.type ?? 'slider') === 'click',
+      typeOptions: verifierTypeOptions(v.settings?.type ?? 'slider'),
       clients: [{ clientId: v.clientId, name: vm.clientName }],
       keyId: v.keyId,
       error: null,
@@ -191,7 +202,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       return ctx.renderPage('verifier-form', {
         title: '编辑验证器', isEdit: true, formAction: '/captcha/verifiers/' + v.id,
         verifier: { name: String(body.name ?? ''), clientId: v.clientId, imageUrl: String(body.imageUrl ?? ''), settingsText: String(body.settingsText ?? '') },
-        isClickType: body.type === 'click',
+        typeOptions: verifierTypeOptions(String(body.type ?? 'slider')),
         clients: [{ clientId: v.clientId, name: vm.clientName }], keyId: v.keyId, error: error.message,
       }, { status: 400 });
     }

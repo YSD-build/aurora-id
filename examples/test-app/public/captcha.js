@@ -23,6 +23,24 @@
   var DETECT_STEPS = ['正在检测浏览器环境…', '正在检查网络连接…', '正在准备安全验证…'];
   var DETECT_STEP_MS = 280;
   var IDLE_TEXT = '请完成安全验证';
+  var ICON_LABELS = { triangle: '三角形', circle: '圆形', square: '方形', star: '星形', heart: '心形', diamond: '菱形' };
+  var ICON_SVGS = {
+    triangle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/></svg>',
+    circle: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>',
+    square: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.8 1.5 7-6.3-3.7L5.7 21l1.5-7L1.8 9.4 9 8.6z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.1-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.9-8 11-8 11z"/></svg>',
+    diamond: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 10-8 10-8-10z"/></svg>'
+  };
+  function itemLabel(data, index) {
+    if (!data) return '';
+    if (data.type === 'icon') {
+      var icon = data.icons && data.icons[index];
+      return icon ? (ICON_LABELS[icon.icon] || icon.icon) : '';
+    }
+    var c = data.chars && data.chars[index];
+    return c ? c.char : '';
+  }
 
   function wait(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
@@ -77,6 +95,65 @@
     var answerInput = document.getElementById('captcha-answer') || root.querySelector('[data-captcha-input-answer]');
     var titleEl = root.querySelector('.captcha-text-challenge');
     var defaultTitle = titleEl ? titleEl.textContent : '';
+    var mathBox = null;
+    var mathQuestionEl = null;
+    var mathInput = null;
+    var mathMsg = null;
+
+    function ensureMathBox() {
+      if (mathBox) return;
+      mathBox = root.querySelector('.captcha-math');
+      if (!mathBox) {
+        mathBox = document.createElement('div');
+        mathBox.className = 'captcha-math';
+        mathBox.innerHTML = '<div class="captcha-math-question" data-captcha-math-question></div>' +
+          '<div class="captcha-math-row"><input class="captcha-math-input" data-captcha-math-input type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="输入答案" aria-label="输入计算结果"><button type="button" class="captcha-math-btn" data-captcha-math-submit>验证</button></div>' +
+          '<p class="captcha-math-msg" data-captcha-math-msg></p>';
+        stage.parentNode.appendChild(mathBox);
+      }
+      mathQuestionEl = mathBox.querySelector('[data-captcha-math-question]');
+      mathInput = mathBox.querySelector('[data-captcha-math-input]');
+      mathMsg = mathBox.querySelector('[data-captcha-math-msg]');
+      if (mathInput) {
+        mathInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); submitMath(); }
+        });
+      }
+      var submitBtn = mathBox.querySelector('[data-captcha-math-submit]');
+      if (submitBtn) submitBtn.addEventListener('click', function (e) { e.preventDefault(); submitMath(); });
+    }
+
+    function submitMath() {
+      if (!challenge || challenge.type !== 'math' || verified || busy) return;
+      var raw = mathInput ? String(mathInput.value).trim() : '';
+      if (!/^-?[0-9]+$/.test(raw)) {
+        if (mathMsg) mathMsg.textContent = '请输入数字答案';
+        if (mathInput) mathInput.focus();
+        return;
+      }
+      if (answerInput) answerInput.value = raw;
+      root.classList.remove('is-near', 'is-error');
+      root.classList.add('is-verifying');
+      setStatus('正在验证…');
+      setTitle('正在验证…');
+      setTip('正在验证…');
+      fetch(endpoint + '/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: challenge.id, answer: Number(raw) }),
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; });
+      }).then(function (data) {
+        if (data && data.ok) onVerified('', null);
+        else {
+          if (mathMsg) mathMsg.textContent = '验证失败，请重试';
+          fail('验证失败，请重试');
+        }
+      }).catch(function () {
+        if (mathMsg) mathMsg.textContent = '验证服务不可用，请重试';
+        fail('验证服务不可用，请重试');
+      });
+    }
 
     var state = 'idle';
     var challenge = null;
@@ -149,6 +226,11 @@
 
     function resetSlider(animate) {
       currentX = 0;
+      if (challenge && challenge.type === 'rotate' && image) {
+        image.style.transition = animate ? 'transform .34s cubic-bezier(.2,.8,.2,1)' : '';
+        image.style.transform = 'rotate(' + (challenge.angle || 0) + 'deg)';
+        if (animate) later(function () { if (image) image.style.transition = ''; }, 380);
+      }
       if (slider) slider.style.left = '0px';
       if (fill) fill.style.width = '0px';
       if (slider) slider.setAttribute('aria-valuenow', '0');
@@ -167,11 +249,59 @@
     function render() {
       if (!challenge) return;
       currentX = 0;
-      if (image) image.src = challenge.imageUrl;
+      root.classList.remove('is-click-mode', 'is-icon-mode', 'is-rotate-mode', 'is-math-mode');
+      if (image) {
+        image.style.transform = '';
+        image.style.transition = '';
+        if (challenge.imageUrl) image.src = challenge.imageUrl;
+      }
 
-      if (challenge.type === 'click') {
-        // 文字点选：在图片上叠加目标字符与干扰字符，用户按提示顺序点击目标字符
-        root.classList.add('is-click-mode');
+      if (challenge.type === 'math') {
+        // 算术验证：显示算式与输入框，隐藏拼图舞台
+        root.classList.add('is-math-mode');
+        ensureMathBox();
+        if (maskEl) maskEl.innerHTML = '';
+        if (holeImg) holeImg.hidden = true;
+        if (clickLayer) { clickLayer.remove(); clickLayer = null; }
+        if (mathQuestionEl) mathQuestionEl.textContent = challenge.question + ' = ?';
+        if (mathInput) { mathInput.value = ''; mathInput.disabled = false; }
+        if (mathMsg) mathMsg.textContent = '';
+        if (idInput) idInput.value = challenge.id;
+        if (answerInput) answerInput.value = '';
+        setStatus('请计算：' + challenge.question);
+        setTitle('请计算：' + challenge.question + ' = ?');
+        setTip('');
+        root.classList.add('is-new');
+        later(function () { root.classList.remove('is-new'); }, 450);
+        later(function () { try { if (mathInput) mathInput.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }, 420);
+        return;
+      }
+
+      if (challenge.type === 'rotate') {
+        // 旋转验证：圆形图片按随机角度旋转，拖动滑块把图片转正
+        root.classList.add('is-rotate-mode');
+        if (maskEl) maskEl.innerHTML = '';
+        if (holeImg) holeImg.hidden = true;
+        if (clickLayer) { clickLayer.remove(); clickLayer = null; }
+        stage.querySelectorAll('.captcha-click-dot').forEach(function (dot) { dot.remove(); });
+        if (image) image.style.transform = 'rotate(' + (challenge.angle || 0) + 'deg)';
+        if (idInput) idInput.value = challenge.id;
+        if (answerInput) answerInput.value = '';
+        setStatus('拖动滑块将图片转正');
+        setTitle('拖动滑块将图片转正');
+        setTip('');
+        applyLayout();
+        resetSlider(false);
+        root.classList.add('is-new');
+        later(function () { root.classList.remove('is-new'); }, 450);
+        return;
+      }
+
+      if (challenge.type === 'click' || challenge.type === 'icon') {
+        // 文字点选 / 图标点选：在图片上叠加目标项与干扰项，用户按提示顺序点击目标
+        var isIcon = challenge.type === 'icon';
+        var items = isIcon ? (challenge.icons || []) : (challenge.chars || []);
+        root.classList.add(isIcon ? 'is-icon-mode' : 'is-click-mode');
         clickPoints = [];
         if (maskEl) maskEl.innerHTML = '';
         if (holeImg) holeImg.hidden = true;
@@ -179,23 +309,28 @@
         stage.querySelectorAll('.captcha-click-dot').forEach(function (dot) { dot.remove(); });
         clickLayer = document.createElement('div');
         clickLayer.className = 'captcha-click-layer';
-        (challenge.chars || []).forEach(function (c) {
+        items.forEach(function (c) {
           var span = document.createElement('span');
-          span.className = 'captcha-click-char';
-          span.textContent = c.char;
+          span.className = 'captcha-click-char' + (isIcon ? ' captcha-click-icon' : '');
+          if (isIcon) {
+            span.innerHTML = (ICON_SVGS[c.icon] || '').replace('<svg ', '<svg width="' + (c.size || 30) + '" height="' + (c.size || 30) + '" ');
+            span.style.color = c.color || '#ffe082';
+          } else {
+            span.textContent = c.char;
+            if (c.color) span.style.color = c.color;
+            if (c.size) span.style.fontSize = c.size + 'px';
+          }
           span.style.left = (c.x / challenge.width * 100) + '%';
           span.style.top = (c.y / challenge.height * 100) + '%';
           span.style.width = (challenge.charWidth / challenge.width * 100) + '%';
           span.style.height = (challenge.charHeight / challenge.height * 100) + '%';
-          if (c.color) span.style.color = c.color;
-          if (c.size) span.style.fontSize = c.size + 'px';
           if (c.rotate) span.style.transform = 'rotate(' + c.rotate + 'deg)';
           clickLayer.appendChild(span);
         });
         stage.appendChild(clickLayer);
         if (idInput) idInput.value = challenge.id;
         if (answerInput) answerInput.value = '';
-        var orderText = challenge.sequence.map(function (i) { return challenge.chars[i].char; }).join(' → ');
+        var orderText = challenge.sequence.map(function (i) { return itemLabel(challenge, i); }).join(' → ');
         setStatus('请依次点击：' + orderText);
         setTitle('请依次点击：' + orderText);
         setTip('');
@@ -203,7 +338,8 @@
         later(function () { root.classList.remove('is-new'); }, 450);
         return;
       }
-      root.classList.remove('is-click-mode');
+
+      root.classList.remove('is-click-mode', 'is-icon-mode');
       setTitle(defaultTitle);
 
       if (challenge.mode === 'image') {
@@ -278,7 +414,7 @@
           return;
         }
         challenge = data;
-        await preload(data.imageUrl);
+        if (data.imageUrl) await preload(data.imageUrl);
         if (state !== 'detecting') { busy = false; return; }
         render();
         setState('challenge');
@@ -321,7 +457,7 @@
           return;
         }
         challenge = data;
-        await preload(data.imageUrl);
+        if (data.imageUrl) await preload(data.imageUrl);
         render();
         root.classList.remove('is-loading');
         syncLayout();
@@ -344,6 +480,10 @@
       slider.style.left = currentX + 'px';
       if (fill) fill.style.width = Math.min(stageWidth(), currentX + SLIDER_WIDTH / 2) + 'px';
       slider.setAttribute('aria-valuenow', String(Math.round(currentX / Math.max(1, limit) * 100)));
+      if (challenge.type === 'rotate' && image) {
+        var angleNow = (challenge.angle || 0) + (limit > 0 ? currentX / limit * 360 : 0);
+        image.style.transform = 'rotate(' + angleNow + 'deg)';
+      }
       if (challenge.mode === 'legacy' && challenge.puzzleX != null) {
         var near = Math.abs(currentX / scale - challenge.puzzleX) <= (challenge.tolerance || 8);
         root.classList.toggle('is-near', near && currentX > 4);
@@ -356,7 +496,8 @@
       root.classList.remove('is-verifying', 'is-near');
       root.classList.add('is-error');
       setStatus(message);
-      if (challenge && challenge.type === 'click') setTitle(message);
+      if (challenge) setTitle(message);
+      if (challenge && challenge.type === 'math' && mathMsg) mathMsg.textContent = message;
       setTip(message);
       if (arrow) arrow.innerHTML = CROSS_SVG;
       if (answerInput) answerInput.value = '';
@@ -390,6 +531,10 @@
       verified = true;
       root.classList.remove('is-verifying');
       root.classList.add('is-success');
+      if (challenge && challenge.type === 'rotate' && image) {
+        image.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)';
+        image.style.transform = 'rotate(0deg)';
+      }
       var originX = targetX != null ? targetX : (challenge.puzzleX || 0);
       var targetLeft = originX * scale;
       piece.style.transition = 'left .2s cubic-bezier(.2,.8,.2,1)';
@@ -418,11 +563,24 @@
     function submit() {
       if (!challenge || verified || busy) return;
       if (state !== 'challenge') return;
-      var answer = Math.round(currentX / scale);
-      if (currentX < 3) {
-        setStatus('请拖动滑块完成拼图');
-        resetSlider(true);
-        return;
+      var isRotate = challenge.type === 'rotate';
+      var answer;
+      if (isRotate) {
+        var max = maxX();
+        answer = Math.round((max > 0 ? currentX / max : 0) * 360);
+        if (currentX < 3) {
+          setStatus('请拖动滑块将图片转正');
+          setTitle('请拖动滑块将图片转正');
+          resetSlider(true);
+          return;
+        }
+      } else {
+        answer = Math.round(currentX / scale);
+        if (currentX < 3) {
+          setStatus('请拖动滑块完成拼图');
+          resetSlider(true);
+          return;
+        }
       }
       if (answerInput) answerInput.value = String(answer);
       var elapsed = dragStart ? (performance.now() - dragStart) / 1000 : 0;
@@ -430,6 +588,7 @@
       root.classList.remove('is-near', 'is-error');
       root.classList.add('is-verifying');
       setStatus('正在验证…');
+      if (isRotate) setTitle('正在验证…');
       setTip('正在验证…');
       fetch(endpoint + '/verify', {
         method: 'POST',
@@ -470,7 +629,7 @@
 
     if (stage) {
       stage.addEventListener('click', function (e) {
-        if (!challenge || challenge.type !== 'click' || state !== 'challenge' || verified || busy) return;
+        if (!challenge || (challenge.type !== 'click' && challenge.type !== 'icon') || state !== 'challenge' || verified || busy) return;
         var rect = stage.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         var px = Math.round((e.clientX - rect.left) / rect.width * challenge.width);
@@ -484,8 +643,9 @@
         stage.appendChild(dot);
         var remaining = challenge.sequence.length - clickPoints.length;
         if (remaining > 0) {
-          var leftChars = challenge.sequence.slice(clickPoints.length).map(function (i) { return challenge.chars[i].char; }).join(' → ');
-          var hint = '还需点击 ' + remaining + ' 个字符：' + leftChars;
+          var leftChars = challenge.sequence.slice(clickPoints.length).map(function (i) { return itemLabel(challenge, i); }).join(' → ');
+          var unit = challenge.type === 'icon' ? '个图标' : '个字符';
+          var hint = '还需点击 ' + remaining + ' ' + unit + '：' + leftChars;
           setStatus(hint);
           setTitle(hint);
         } else {
@@ -496,7 +656,7 @@
 
     function start(e) {
       if (state !== 'challenge' || !challenge || verified || busy || dragging) return;
-      if (challenge.type === 'click') return;
+      if (challenge.type === 'click' || challenge.type === 'icon' || challenge.type === 'math') return;
       if (root.classList.contains('is-loading')) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       syncLayout();

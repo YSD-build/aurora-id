@@ -17,11 +17,23 @@ import {
 
 export { CAPTCHA_WIDTH, CAPTCHA_HEIGHT } from './image.js';
 export const SLIDER_WIDTH = 56;
-/** 文字点选：字符框尺寸与字符集（去掉易混淆的 I/O/Q/0/1） */
+/** 文字点选 / 图标点选：点选框尺寸与字符集（去掉易混淆的 I/O/Q/0/1） */
 export const CLICK_CHAR_W = 44;
 export const CLICK_CHAR_H = 48;
 export const CLICK_CHARS = 'ABCDEFGHJKLMNPRSTUVWXYZ23456789'.split('');
 export const CLICK_TOLERANCE = 28;
+/** 旋转验证：用户需把图片旋转到正立，角度容差（度） */
+export const ROTATE_TOLERANCE = 10;
+/** 图标点选：图标集与中文名称 */
+export const ICON_KEYS = ['triangle', 'circle', 'square', 'star', 'heart', 'diamond'];
+export const ICON_LABELS = {
+  triangle: '三角形',
+  circle: '圆形',
+  square: '方形',
+  star: '星形',
+  heart: '心形',
+  diamond: '菱形',
+};
 
 function imageDir(options = {}) {
   return options.imageDir ?? process.env.CAPTCHA_IMAGE_DIR ?? path.resolve('public', 'captcha');
@@ -60,8 +72,67 @@ function createChallenge(store, verifier, input = {}, options = {}) {
   if (!imageUrl && images.length > 0) imageUrl = '/assets/captcha/' + images[crypto.randomInt(images.length)];
   if (!imageUrl) imageUrl = '/assets/captcha-placeholder.svg';
 
-  // 文字点选题型：图片上随机放置 3 个目标字符 + 若干干扰字符，用户按提示顺序点击目标字符
-  if (settings.type === 'click') {
+  // 算术验证：给出算式，用户输入计算结果
+  if (settings.type === 'math') {
+    const operators = ['+', '-', '×'];
+    const operator = operators[crypto.randomInt(operators.length)];
+    let a;
+    let b;
+    let answer;
+    if (operator === '×') {
+      a = 2 + crypto.randomInt(8);
+      b = 2 + crypto.randomInt(8);
+      answer = a * b;
+    } else {
+      a = 2 + crypto.randomInt(18);
+      b = 2 + crypto.randomInt(18);
+      if (operator === '-' && b > a) [a, b] = [b, a];
+      answer = operator === '+' ? a + b : a - b;
+    }
+    const question = a + ' ' + operator + ' ' + b;
+    store.insert('captchaChallenges', {
+      id,
+      verifierId: verifier.id,
+      imageUrl: null,
+      type: 'math',
+      question,
+      answer,
+      expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+      usedAt: null,
+    });
+    recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip, type: 'issue', challengeId: id });
+    return { bypass: false, id, type: 'math', question, width: CAPTCHA_WIDTH, height: CAPTCHA_HEIGHT };
+  }
+
+  // 旋转验证：图片随机旋转一个角度，用户拖动滑块把图片转正
+  if (settings.type === 'rotate') {
+    const angle = 45 + crypto.randomInt(271); // 45-315 度，避开正立位置
+    store.insert('captchaChallenges', {
+      id,
+      verifierId: verifier.id,
+      imageUrl,
+      type: 'rotate',
+      angle,
+      tolerance: ROTATE_TOLERANCE,
+      expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+      usedAt: null,
+    });
+    recordCaptchaUsage(store, { verifierId: verifier.id, clientId: verifier.clientId, keyId: verifier.keyId, ip, type: 'issue', challengeId: id });
+    return {
+      bypass: false,
+      id,
+      type: 'rotate',
+      imageUrl,
+      width: CAPTCHA_WIDTH,
+      height: CAPTCHA_HEIGHT,
+      angle,
+      tolerance: ROTATE_TOLERANCE,
+    };
+  }
+
+  // 文字点选 / 图标点选：图片上随机放置 3 个目标 + 若干干扰，用户按提示顺序点击目标
+  if (settings.type === 'click' || settings.type === 'icon') {
+    const isIcon = settings.type === 'icon';
     const shuffle = (list) => {
       for (let i = list.length - 1; i > 0; i -= 1) {
         const j = crypto.randomInt(i + 1);
@@ -70,13 +141,13 @@ function createChallenge(store, verifier, input = {}, options = {}) {
       return list;
     };
     const targetCount = 3;
-    // 干扰字符数量随难度增加：难度 1→3 个、3→5 个、5→6 个（总数 6-9，图片网格最多 10 个）
+    // 干扰项数量随难度增加：难度 1→3 个、3→5 个、5→6 个（总数 6-9，图片网格最多 10 个）
     const noiseCount = Math.min(6, 2 + difficulty);
-    // 目标字符互不相同；干扰字符从剩余字符池取（不含目标字符），可重复
-    const pool = shuffle(CLICK_CHARS.slice());
+    // 目标互不相同；干扰项从剩余池取（不含目标），可重复
+    const pool = shuffle((isIcon ? ICON_KEYS : CLICK_CHARS).slice());
     const targets = pool.slice(0, targetCount);
     const noisePool = pool.slice(targetCount);
-    // 5 列 × 2 行网格 + 随机偏移，保证任意两个字符框不重叠
+    // 5 列 × 2 行网格 + 随机偏移，保证任意两个点选框不重叠
     const slots = [];
     for (let row = 0; row < 2; row += 1) {
       for (let col = 0; col < 5; col += 1) {
@@ -87,21 +158,26 @@ function createChallenge(store, verifier, input = {}, options = {}) {
       }
     }
     shuffle(slots);
-    const colours = ['#ffffff', '#ffe082', '#ff8a80', '#80d8ff', '#b9f6ca', '#f8bbd0', '#fff59d', '#c5e1a5'];
+    const colours = isIcon
+      ? ['#ffe082', '#ff8a80', '#80d8ff', '#b9f6ca', '#f8bbd0', '#fff59d', '#c5e1a5', '#ffffff']
+      : ['#ffffff', '#ffe082', '#ff8a80', '#80d8ff', '#b9f6ca', '#f8bbd0', '#fff59d', '#c5e1a5'];
     const items = [];
-    for (const char of targets) items.push({ char, target: true });
-    for (let i = 0; i < noiseCount; i += 1) items.push({ char: noisePool[crypto.randomInt(noisePool.length)], target: false });
+    for (const target of targets) items.push(isIcon ? { icon: target, target: true } : { char: target, target: true });
+    for (let i = 0; i < noiseCount; i += 1) {
+      const value = noisePool[crypto.randomInt(noisePool.length)];
+      items.push(isIcon ? { icon: value, target: false } : { char: value, target: false });
+    }
     shuffle(items);
-    // chars 中不保存 target 标记，只保存字符、位置与视觉样式；目标索引顺序放到 sequence（独立打乱）
+    // 不保存 target 标记，只保存内容、位置与视觉样式；目标索引顺序放到 sequence（独立打乱）
     const chars = items.map((item, index) => {
       const slot = slots[index];
       return {
-        char: item.char,
+        [isIcon ? 'icon' : 'char']: isIcon ? item.icon : item.char,
         x: slot.x,
         y: slot.y,
         color: colours[crypto.randomInt(colours.length)],
-        size: 24 + crypto.randomInt(9),
-        rotate: -22 + crypto.randomInt(45),
+        size: isIcon ? 26 + crypto.randomInt(9) : 24 + crypto.randomInt(9),
+        rotate: isIcon ? -16 + crypto.randomInt(33) : -22 + crypto.randomInt(45),
       };
     });
     const sequence = shuffle(items.map((item, index) => (item.target ? index : -1)).filter((index) => index >= 0));
@@ -109,7 +185,7 @@ function createChallenge(store, verifier, input = {}, options = {}) {
       id,
       verifierId: verifier.id,
       imageUrl,
-      type: 'click',
+      type: settings.type,
       chars,
       sequence,
       tolerance: CLICK_TOLERANCE,
@@ -120,11 +196,11 @@ function createChallenge(store, verifier, input = {}, options = {}) {
     return {
       bypass: false,
       id,
-      type: 'click',
+      type: settings.type,
       imageUrl,
       width: CAPTCHA_WIDTH,
       height: CAPTCHA_HEIGHT,
-      chars,
+      ...(isIcon ? { icons: chars } : { chars }),
       sequence,
       charWidth: CLICK_CHAR_W,
       charHeight: CLICK_CHAR_H,
@@ -239,8 +315,8 @@ function verifyAgainst(store, verifier, input = {}, consume = false) {
   if (!record || record.usedAt || Date.parse(record.expiresAt) <= Date.now()) { usage('fail'); return false; }
   if (record.verifierId !== verifier.id) { usage('fail'); return false; }
   if (!record.preVerifiedAt) {
-    if (record.type === 'click') {
-      // 文字点选：按 sequence 顺序检查每个点击点是否落在对应字符框内
+    if (record.type === 'click' || record.type === 'icon') {
+      // 文字点选 / 图标点选：按 sequence 顺序检查每个点击点是否落在对应点选框内
       let points = Array.isArray(answer) ? answer : null;
       if (!points && typeof answer === 'string' && answer.trim().startsWith('[')) {
         try { points = JSON.parse(answer); } catch { points = null; }
@@ -259,6 +335,21 @@ function verifyAgainst(store, verifier, input = {}, consume = false) {
       if (!ok) { usage('fail'); return false; }
       usage('pass');
       if (!consume) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: points });
+    } else if (record.type === 'rotate') {
+      // 旋转验证：前端顺时针旋转角度 answer；初始角度 + 旋转角度 ≈ 0（mod 360）即正立
+      const value = Number(answer);
+      if (!Number.isFinite(value)) { usage('fail'); return false; }
+      const normalized = (((record.angle ?? 0) + value) % 360 + 360) % 360;
+      const diff = Math.min(normalized, 360 - normalized);
+      if (diff > (record.tolerance ?? ROTATE_TOLERANCE)) { usage('fail'); return false; }
+      usage('pass');
+      if (!consume) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
+    } else if (record.type === 'math') {
+      // 算术验证：答案必须与生成的算式结果完全相等
+      const value = Number(answer);
+      if (!Number.isFinite(value) || value !== Number(record.answer)) { usage('fail'); return false; }
+      usage('pass');
+      if (!consume) store.update('captchaChallenges', record.id, { preVerifiedAt: new Date().toISOString(), preVerifiedAnswer: value });
     } else {
       const value = Number(answer);
       if (!Number.isFinite(value) || Math.abs(value - record.x) > (record.tolerance ?? 8)) { usage('fail'); return false; }

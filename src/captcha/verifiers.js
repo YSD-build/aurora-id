@@ -6,7 +6,7 @@ export const MAX_VERIFIERS_PER_USER = 5;
 
 /** 默认验证器设置（可在创建/编辑时覆盖）。 */
 export const DEFAULT_VERIFIER_SETTINGS = {
-  type: 'slider',        // 题型：slider（滑块拼图）| click（文字点选）
+  type: 'slider',        // 题型：slider 滑块拼图 | click 文字点选 | rotate 旋转 | math 算术 | icon 图标点选
   tolerance: 8,          // 滑块位置容差（像素）
   ttlSeconds: 300,       // 挑战有效期（秒）
   difficulty: 3,         // 难度 1-5：影响缺口位置范围
@@ -17,7 +17,7 @@ export const DEFAULT_VERIFIER_SETTINGS = {
 };
 
 /** 支持的验证码题型。 */
-export const VERIFIER_TYPES = ['slider', 'click'];
+export const VERIFIER_TYPES = ['slider', 'click', 'rotate', 'math', 'icon'];
 
 /** 生成验证器 keyId 与 keySecret（secret 只存哈希，明文仅创建时展示一次）。 */
 export function generateVerifierCredentials() {
