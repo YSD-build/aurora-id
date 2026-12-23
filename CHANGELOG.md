@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.12.1] - 2026-12-23
+
+### Fixed
+- **登录页 / MFA 页出现空白红色提示条**：`[hidden]` 属性被 `.alert { display: flex }` 覆盖导致隐藏失效；新增全局 `[hidden] { display: none !important; }` 规则，通行密钥错误提示与「不支持通行密钥」提示只在真正需要时显示
+
 ## [1.12.0] - 2026-12-22
 
 ### Added（第三梯队收尾）
