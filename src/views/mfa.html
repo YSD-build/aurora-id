@@ -67,7 +67,7 @@
     <div class="card-body">
       <p class="muted">使用设备上的指纹 / 面容 / 安全密钥登录，无需输入密码。需要支持 WebAuthn 的浏览器（HTTPS 或 localhost）。</p>
       <p class="muted" data-passkey-unsupported hidden>当前浏览器不支持通行密钥。</p>
-      <div class="alert alert-error" data-passkey-error role="alert" hidden></div>
+      <p class="passkey-error" data-passkey-error role="alert" hidden></p>
       {{#if hasPasskeys}}
       <ul class="passkey-list">
         {{#each passkeys}}

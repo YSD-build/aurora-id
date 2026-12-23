@@ -111,8 +111,13 @@
 
       <button type="submit" class="btn btn-primary btn-block">{{t.login.submit}}</button>
     </form>
-    <p class="passkey-login-row"><button type="button" class="btn btn-outline btn-block" data-passkey-login>使用通行密钥登录</button></p>
-    <div class="alert alert-error" data-passkey-error role="alert" hidden></div>
+    <div class="passkey-login">
+      <button type="button" class="passkey-login-btn" data-passkey-login>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9 3 3-3 3-2-2"/></svg>
+        使用通行密钥登录
+      </button>
+      <p class="passkey-error" data-passkey-error role="alert" hidden></p>
+    </div>
 
 
     <p class="auth-switch muted">{{t.login.noAccount}}<a href="{{registerUrl}}">{{t.login.createAccount}}</a> · <a href="/forgot-password">{{t.login.forgot}}</a></p>

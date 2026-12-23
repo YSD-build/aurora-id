@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.12.2] - 2026-12-23
+
+### Changed
+- **登录页通行密钥入口与错误提示更轻量**：把「使用通行密钥登录」从大按钮改为带钥匙图标的链接式按钮（悬停浅蓝胶囊），错误提示从红色 alert 大框改为按钮下方一行小字（`.passkey-error`），不再与表单级错误框并列；MFA 页的通行密钥错误同步改为小字
+
 ## [1.12.1] - 2026-12-23
 
 ### Fixed
