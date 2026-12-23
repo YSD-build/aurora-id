@@ -71,7 +71,8 @@ describe('主站登录：自适应滑块验证码、限流与文档', () => {
     const { res, html } = await browser.page('/docs');
     assert.equal(res.status, 200);
     assert.ok(html.includes('id="captcha"'));
-    assert.ok(html.includes('验证码服务（滑块拼图）'));
+    assert.ok(html.includes('验证码服务（5 种题型）'));
+    assert.ok(html.includes('href="/captcha-api"'), '文档应链接到开放 API 文档');
     assert.ok(html.includes('/captcha/challenge') && html.includes('/captcha/verify'));
     assert.ok(html.includes('mode=image'));
     assert.ok(html.includes('purpose'));

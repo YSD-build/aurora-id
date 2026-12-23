@@ -27,7 +27,13 @@ Aurora ID is a **zero-dependency**, **self-built Web framework** (Aurora Web Kit
 
 ### Built-in login captcha
 - Aurora ID has its own system verifier (`cvk_aurora_login`, no user quota, secret never exposed); login and registration both use it
-- Login captcha policy defaults to `always` (`LOGIN_CAPTCHA_MODE=always|after_failures|off`); admins can switch policy, challenge type (slider / click) and difficulty 1-5 under `/admin/settings`
+- Login captcha policy defaults to `always` (`LOGIN_CAPTCHA_MODE=always|after_failures|off`); admins can switch policy, challenge type (slider / click / icon / rotate / math) and difficulty 1-5 under `/admin/settings`
+- Five challenge types: slider puzzle, text click (3 targets + distractor chars), icon click, rotate-to-upright and arithmetic
+
+### Open Captcha API
+- Public API docs at `/captcha-api` (no login required): endpoints, five challenge types, response/answer formats, error codes and copyable samples
+- Two integration modes: server-side (`keyId + keySecret`) or browser-direct (`keyId` + verifier `allowedOrigins` CORS allow-list, no secret). Browser-direct requests are authenticated by the `Origin` header and receive CORS headers; `OPTIONS` preflight is allowed only for origins on a verifier allow-list
+- The frontend component supports `data-key-id` / `data-client-id`; the verifier form lets you configure allowed browser origins; `/openapi.json` documents all five types and preflight
 
 ### Security hardening
 - TOTP secrets encrypted at rest with AES-256-GCM (master key from `MFA_ENCRYPTION_KEY` or auto-generated `data/.mfa-key`, mode 600); legacy plaintext secrets migrated on boot

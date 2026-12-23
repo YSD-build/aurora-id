@@ -1,0 +1,115 @@
+<div class="container docs-page">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">开放 API</span>
+      <h1 class="page-title">验证码 API</h1>
+      <p class="page-desc">Aurora Captcha — 面向第三方站点的多题型人机验证服务。5 种题型、零第三方依赖，支持服务端调用与浏览器直连两种接入模式。</p>
+    </div>
+    <div class="verifier-head-actions">
+      <a class="btn btn-ghost" href="/docs">OAuth 集成文档</a>
+      {{#if user}}<a class="btn btn-primary" href="/captcha/verifiers">我的验证器</a>{{else}}<a class="btn btn-primary" href="/register">注册并创建验证器</a><a class="btn btn-ghost" href="/login">登录</a>{{/if}}
+    </div>
+  </div>
+
+  <nav class="docs-toc" aria-label="文档目录">
+    <span class="docs-toc-title">目录</span>
+    {{#each toc}}<a href="#{{id}}">{{label}}</a>{{/each}}
+  </nav>
+
+  <section class="card docs-section" id="start">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><h2 class="card-title">快速开始</h2></div>
+    <div class="card-body">
+      <dl class="kv-list">
+        <div class="kv"><dt class="kv-label">API Base</dt><dd class="kv-value"><code>{{issuer}}/captcha</code></dd></div>
+        <div class="kv"><dt class="kv-label">前端组件</dt><dd class="kv-value"><code>{{issuer}}/assets/captcha.js</code> · <code>{{issuer}}/assets/captcha.css</code></dd></div>
+        <div class="kv"><dt class="kv-label">挑战有效期</dt><dd class="kv-value">默认 300 秒（验证器可配置 60–3600 秒）</dd></div>
+      </dl>
+      <ol class="flow-steps">
+        {{#each flowSteps}}<li class="flow-step"><span class="flow-num">{{n}}</span><div><h3>{{title}}</h3><p>{{desc}}</p></div></li>{{/each}}
+      </ol>
+      <p class="docs-tip">还没有验证器？<a href="/captcha/verifiers">前往控制台创建验证器</a>（需要 Aurora ID 账户）。每个验证器对应一个 Key ID 与 Key Secret，可绑定一个 OAuth 客户端。</p>
+    </div>
+  </section>
+
+  <section class="card docs-section" id="endpoints">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span><h2 class="card-title">端点</h2></div>
+    <div class="card-body">
+      <table class="docs-table"><thead><tr><th>方法</th><th>路径</th><th>说明</th><th>认证</th></tr></thead><tbody>
+        {{#each endpoints}}<tr><td><span class="endpoint-method">{{method}}</span></td><td><code>{{path}}</code></td><td>{{desc}}</td><td>{{auth}}</td></tr>{{/each}}
+      </tbody></table>
+      <p class="docs-tip"><code>GET /captcha/challenge</code> 的查询参数：<code>keyId</code>（必填）、<code>keySecret</code>（服务端模式必填）、<code>clientId</code>（可选，若填写须与验证器绑定的客户端一致）。<code>POST /captcha/verify</code> 的 JSON 字段：<code>keyId</code>、<code>keySecret</code>（服务端模式）、<code>id</code>、<code>answer</code>、<code>purpose</code>（可选，<code>login</code> 表示一次性消费）。</p>
+    </div>
+  </section>
+
+  <section class="card docs-section" id="types">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/><path d="M7 12h2M15 12h2"/></svg></span><h2 class="card-title">5 种题型</h2></div>
+    <div class="card-body">
+      <p class="docs-tip">验证器的「题型」决定 <code>challenge</code> 返回的字段与 <code>answer</code> 格式；返回的 <code>type</code> 字段为 <code>slider</code> / <code>click</code> / <code>icon</code> / <code>rotate</code> / <code>math</code>。使用 Aurora 前端组件时这些差异由组件自动处理。</p>
+      <table class="docs-table"><thead><tr><th>type</th><th>名称</th><th>用户交互</th><th>challenge 响应关键字段</th><th>answer 格式</th></tr></thead><tbody>
+        {{#each types}}<tr><td><code>{{key}}</code></td><td>{{name}}</td><td>{{interact}}</td><td>{{response}}</td><td>{{answer}}</td></tr>{{/each}}
+      </tbody></table>
+      <p class="docs-tip">滑块拼图 <code>mode=image</code> 时缺口 X 坐标不会下发给前端，仅在验证成功后返回 <code>targetX</code>（用于吸附动画）。</p>
+    </div>
+  </section>
+
+  <section class="card docs-section" id="modes">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span><h2 class="card-title">两种接入模式</h2></div>
+    <div class="card-body">
+      {{#each modes}}
+      <h3 class="docs-h3">{{title}}</h3>
+      <ul class="pitfall-list">
+        {{#each points}}<li><strong>{{strong}}</strong><span>{{text}}</span></li>{{/each}}
+      </ul>
+      {{/each}}
+      <p class="docs-tip">浏览器直连模式的 CORS 由验证器「允许的浏览器来源（Origin）」控制：实际请求按 Origin 校验并返回 CORS 头；<code>OPTIONS</code> 预检只要 Origin 属于任意验证器的白名单（或全局 <code>CORS_ORIGINS</code> 白名单）即放行。未配置来源时，浏览器直连请求会被视为 <code>invalid_key</code>。</p>
+    </div>
+  </section>
+
+  <section class="card docs-section" id="component">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg></span><h2 class="card-title">前端组件</h2></div>
+    <div class="card-body">
+      <p class="docs-tip">Aurora 提供零依赖的原生 JS 组件 <code>captcha.js</code> + <code>captcha.css</code>，完整支持 5 种题型（滑块拼图、文字点选、图标点选、旋转验证、算术验证），外观与交互可直接复用到你的登录 / 注册 / 评论表单。</p>
+      <ul class="pitfall-list">
+        <li><strong>data-endpoint</strong><span>指向 challenge / verify 的基地址：使用自己的后端代理时填 <code>/captcha</code>（同源）；使用浏览器直连时填 <code>{{issuer}}/captcha</code>（跨域，需配置允许的来源）。</span></li>
+        <li><strong>data-key-id / data-client-id</strong><span>仅浏览器直连模式需要：组件会自动在 challenge 请求中附带 keyId（及 clientId），并在 verify 请求体中附带 keyId。不要在前端设置 keySecret。</span></li>
+        <li><strong>隐藏字段</strong><span>验证通过后组件把挑战 id 与答案写入 <code>#captcha-id</code>（<code>captcha_id</code>）与 <code>#captcha-answer</code>（<code>captcha_answer</code>），随表单一起提交到你的服务端。</span></li>
+        <li><strong>重置与新挑战</strong><span>点击组件右上角的刷新按钮会获取新挑战；挑战默认 300 秒过期，过期后验证会失败并自动换题。</span></li>
+      </ul>
+      <p class="docs-tip">完整的组件内部 HTML 结构较长，建议直接从测试应用登录页（<a href="https://test.tokenr.xyz/login" rel="noopener noreferrer">test.tokenr.xyz/login</a>）查看源码复制。</p>
+    </div>
+  </section>
+
+  <section class="card docs-section" id="samples">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span><h2 class="card-title">代码示例</h2></div>
+    <div class="card-body">
+      {{#each samples}}
+      <details class="docs-sample" {{#if @first}}open{{/if}}>
+        <summary>{{title}}</summary>
+        <pre class="code-block"><code>{{code}}</code></pre>
+      </details>
+      {{/each}}
+    </div>
+  </section>
+
+  <section class="card docs-section" id="errors">
+    <div class="card-head"><span class="card-icon card-icon-warn" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v4M12 17h.01"/></svg></span><h2 class="card-title">错误与返回</h2></div>
+    <div class="card-body">
+      <table class="docs-table"><thead><tr><th>错误 / 字段</th><th>说明</th></tr></thead><tbody>
+        {{#each errors}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+      <p class="docs-tip">challenge 出错时返回 <code>{ "error": "...", "error_description": "..." }</code>（HTTP 400）；verify 失败返回 <code>{ "ok": false }</code>（HTTP 200）。</p>
+    </div>
+  </section>
+
+  <section class="card docs-section" id="limits">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15 10.4"/></svg></span><h2 class="card-title">限制与安全</h2></div>
+    <div class="card-body">
+      <ul class="pitfall-list">
+        {{#each security}}<li><strong>{{strong}}</strong><span>{{text}}</span></li>{{/each}}
+      </ul>
+      <div class="verifier-head-actions">
+        {{#if user}}<a class="btn btn-primary" href="/captcha/verifiers">我的验证器</a>{{else}}<a class="btn btn-primary" href="/register">注册并创建验证器</a><a class="btn btn-ghost" href="/login">登录</a>{{/if}}
+      </div>
+    </div>
+  </section>
+</div>

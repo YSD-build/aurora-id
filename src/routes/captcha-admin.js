@@ -40,6 +40,8 @@ export function registerCaptchaAdminRoutes(app, deps) {
       imageUrlText: v.imageUrl ?? '',
       settingsText: JSON.stringify(v.settings ?? {}, null, 2),
       typeLabel: VERIFIER_TYPE_LABELS[v.settings?.type ?? 'slider'] ?? '滑块拼图',
+      allowedOriginsText: (v.settings?.allowedOrigins ?? []).join('\n'),
+      allowedOriginsSummary: (v.settings?.allowedOrigins ?? []).join(', '),
       tolerance: v.settings?.tolerance ?? 8,
       ttlSeconds: v.settings?.ttlSeconds ?? 300,
       difficulty: v.settings?.difficulty ?? 3,
@@ -90,7 +92,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       title: '创建验证器',
       isEdit: false,
       formAction: '/captcha/verifiers',
-      verifier: { name: '', clientId: '', imageUrl: '', settingsText: '' },
+      verifier: { name: '', clientId: '', imageUrl: '', settingsText: '', allowedOriginsText: '' },
       typeOptions: verifierTypeOptions('slider'),
       clients: clients.map((c) => ({ clientId: c.clientId, name: c.name })),
       error: null,
@@ -108,6 +110,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       let settings = {};
       if (String(body.settingsText ?? '').trim()) settings = JSON.parse(String(body.settingsText));
       if (body.type) settings.type = String(body.type);
+      if (body.allowedOrigins !== undefined) settings.allowedOrigins = String(body.allowedOrigins);
       const { verifier, keySecret } = createVerifier(store, {
         ownerUserId: user.id,
         clientId: client.clientId,
@@ -121,7 +124,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       const clients = store.find('clients', (c) => c.ownerUserId === user.id).map((c) => ({ clientId: c.clientId, name: c.name }));
       return ctx.renderPage('verifier-form', {
         title: '创建验证器', isEdit: false, formAction: '/captcha/verifiers',
-        verifier: { name: String(body.name ?? ''), clientId: String(body.clientId ?? ''), imageUrl: String(body.imageUrl ?? ''), settingsText: String(body.settingsText ?? '') },
+        verifier: { name: String(body.name ?? ''), clientId: String(body.clientId ?? ''), imageUrl: String(body.imageUrl ?? ''), settingsText: String(body.settingsText ?? ''), allowedOriginsText: String(body.allowedOrigins ?? '') },
         typeOptions: verifierTypeOptions(String(body.type ?? 'slider')),
         clients, error: error.message,
       }, { status: 400 });
@@ -175,7 +178,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       title: '编辑验证器',
       isEdit: true,
       formAction: '/captcha/verifiers/' + v.id,
-      verifier: { name: v.name, clientId: v.clientId, imageUrl: v.imageUrl ?? '', settingsText: JSON.stringify(v.settings ?? {}, null, 2) },
+      verifier: { name: v.name, clientId: v.clientId, imageUrl: v.imageUrl ?? '', settingsText: JSON.stringify(v.settings ?? {}, null, 2), allowedOriginsText: (v.settings?.allowedOrigins ?? []).join('\n') },
       typeOptions: verifierTypeOptions(v.settings?.type ?? 'slider'),
       clients: [{ clientId: v.clientId, name: vm.clientName }],
       keyId: v.keyId,
@@ -194,6 +197,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       let settings = {};
       if (String(body.settingsText ?? '').trim()) settings = JSON.parse(String(body.settingsText));
       if (body.type) settings.type = String(body.type);
+      if (body.allowedOrigins !== undefined) settings.allowedOrigins = String(body.allowedOrigins);
       updateVerifier(store, v, { name: String(body.name ?? ''), imageUrl: String(body.imageUrl ?? ''), settings });
       recordAudit(store, { type: 'captcha.verifier_updated', userId: user.id, clientId: v.clientId, ip: ctx.ip });
       return ctx.redirect('/captcha/verifiers', 303);
@@ -201,7 +205,7 @@ export function registerCaptchaAdminRoutes(app, deps) {
       const vm = viewModel(v);
       return ctx.renderPage('verifier-form', {
         title: '编辑验证器', isEdit: true, formAction: '/captcha/verifiers/' + v.id,
-        verifier: { name: String(body.name ?? ''), clientId: v.clientId, imageUrl: String(body.imageUrl ?? ''), settingsText: String(body.settingsText ?? '') },
+        verifier: { name: String(body.name ?? ''), clientId: v.clientId, imageUrl: String(body.imageUrl ?? ''), settingsText: String(body.settingsText ?? ''), allowedOriginsText: String(body.allowedOrigins ?? '') },
         typeOptions: verifierTypeOptions(String(body.type ?? 'slider')),
         clients: [{ clientId: v.clientId, name: vm.clientName }], keyId: v.keyId, error: error.message,
       }, { status: 400 });

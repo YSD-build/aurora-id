@@ -12,6 +12,7 @@ export const DEFAULT_VERIFIER_SETTINGS = {
   difficulty: 3,         // 难度 1-5：影响缺口位置范围
   whitelistIPs: [],      // IP 白名单：命中则免验证
   blacklistIPs: [],      // IP 黑名单：命中则直接拒绝
+  allowedOrigins: [],    // 允许的浏览器来源（Origin）：用于 CORS 与免 secret 直连模式
   requireHttpsImage: true,
   enabled: true,
 };
@@ -47,6 +48,26 @@ export function normalizeSettings(input = {}) {
       .map((s) => String(s).trim())
       .filter(Boolean),
   )].slice(0, 100);
+  // 浏览器来源：只接受 http(s)://host[:port]，规范化为 origin（去掉路径/尾部斜杠），去重并限制 20 条
+  const originList = (value) => {
+    const raw = Array.isArray(value) ? value : String(value ?? '').split(/[\r\n,]/);
+    const out = [];
+    for (const item of raw) {
+      const text = String(item ?? '').trim();
+      if (!text) continue;
+      try {
+        const url = new URL(text);
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
+        const origin = url.origin;
+        if (origin === 'null' || out.includes(origin)) continue;
+        out.push(origin);
+        if (out.length >= 20) break;
+      } catch {
+        /* 忽略非法 URL */
+      }
+    }
+    return out;
+  };
   return {
     type: VERIFIER_TYPES.includes(input.type) ? input.type : DEFAULT_VERIFIER_SETTINGS.type,
     tolerance: clamp(input.tolerance, 2, 40, DEFAULT_VERIFIER_SETTINGS.tolerance),
@@ -54,6 +75,7 @@ export function normalizeSettings(input = {}) {
     difficulty: clamp(input.difficulty, 1, 5, DEFAULT_VERIFIER_SETTINGS.difficulty),
     whitelistIPs: ipList(input.whitelistIPs),
     blacklistIPs: ipList(input.blacklistIPs),
+    allowedOrigins: originList(input.allowedOrigins),
     requireHttpsImage: input.requireHttpsImage !== false,
     enabled: input.enabled !== false,
   };

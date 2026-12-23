@@ -97,9 +97,9 @@
 
   <!-- 验证码服务 -->
   <section class="card docs-section" id="captcha">
-    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/><path d="M7 12h2M15 12h2"/></svg></span><h2 class="card-title">验证码服务（滑块拼图）</h2></div>
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/><path d="M7 12h2M15 12h2"/></svg></span><h2 class="card-title">验证码服务（5 种题型）</h2></div>
     <div class="card-body">
-      <p class="docs-tip">Aurora ID 同时提供多租户滑块验证码服务：在控制台 <a href="/captcha/verifiers">验证码验证器</a> 创建验证器（keyId / keySecret，每个验证器绑定一个客户端），即可在自家登录、注册、评论等表单中接入。</p>
+      <p class="docs-tip">Aurora ID 同时提供多租户验证码服务：在控制台 <a href="/captcha/verifiers">验证码验证器</a> 创建验证器（keyId / keySecret，每个验证器绑定一个客户端），即可在自家登录、注册、评论等表单中接入。支持 5 种题型：滑块拼图、文字点选、图标点选、旋转验证、算术验证。完整的开放 API 文档（含浏览器直连 / CORS）：<a href="/captcha-api">/captcha-api</a>。</p>
 
       <h3 class="docs-h3">接入流程</h3>
       <ol class="flow-steps">

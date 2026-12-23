@@ -76,6 +76,8 @@
 
   function init(root) {
     var endpoint = root.getAttribute('data-endpoint') || '/captcha';
+    var keyId = root.getAttribute('data-key-id') || '';
+    var clientId = root.getAttribute('data-client-id') || '';
     var trigger = root.querySelector('[data-captcha-trigger]');
     var idleTextEl = root.querySelector('[data-captcha-text-idle]');
     var detectTextEl = root.querySelector('[data-captcha-text-detect]');
@@ -140,7 +142,7 @@
       fetch(endpoint + '/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: challenge.id, answer: Number(raw) }),
+        body: JSON.stringify({ id: challenge.id, answer: Number(raw), keyId: keyId || undefined }),
       }).then(function (res) {
         return res.json().catch(function () { return {}; });
       }).then(function (data) {
@@ -378,7 +380,12 @@
     }
 
     async function fetchChallenge() {
-      var res = await fetch(endpoint + '/challenge', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      var challengeUrl = endpoint + '/challenge';
+      if (keyId) {
+        challengeUrl += (challengeUrl.indexOf('?') >= 0 ? '&' : '?') + 'keyId=' + encodeURIComponent(keyId);
+        if (clientId) challengeUrl += '&clientId=' + encodeURIComponent(clientId);
+      }
+      var res = await fetch(challengeUrl, { cache: 'no-store', headers: { Accept: 'application/json' } });
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok || data.error) throw new Error((data && data.error_description) || '验证码加载失败');
       return data;
@@ -593,7 +600,7 @@
       fetch(endpoint + '/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: challenge.id, answer: answer }),
+        body: JSON.stringify({ id: challenge.id, answer: answer, keyId: keyId || undefined }),
       }).then(function (res) {
         return res.json().catch(function () { return {}; });
       }).then(function (data) {
@@ -616,7 +623,7 @@
       fetch(endpoint + '/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: challenge.id, answer: answer }),
+        body: JSON.stringify({ id: challenge.id, answer: answer, keyId: keyId || undefined }),
       }).then(function (res) {
         return res.json().catch(function () { return {}; });
       }).then(function (data) {

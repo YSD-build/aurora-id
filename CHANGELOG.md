@@ -11,6 +11,18 @@ All notable changes to this project will be documented in this file. Format base
 - 文档与示例：英文 README、贡献/安全文档、SPA 与 CLI 示例
 - 测试：132 项自动化测试（新增 11 项四梯队覆盖）
 
+## [1.15.0] - 2026-12-24
+
+### Added（验证码 API 对外开放）
+- **公开接入文档 `/captcha-api`**（无需登录）：快速开始、端点、5 种题型的响应字段与 `answer` 格式、两种接入模式、前端组件说明、可复制的服务端 / 浏览器直连 / 登录二次校验示例、错误码与限制 / 安全建议（含 CSP `connect-src` 提示）
+- **浏览器直连模式（模式 B）**：验证器新增 `allowedOrigins` 设置；配置后前端组件可只带 `keyId`（不带 `keySecret`）跨域调用 challenge / verify。服务端按 Origin 白名单鉴权并返回 CORS 头，`OPTIONS` 预检仅在 Origin 命中任意验证器白名单（或全局 `CORS_ORIGINS`）时放行；未配置来源时直连请求返回 `invalid_key`
+- **服务端模式（模式 A）** 继续使用 `keyId + keySecret`；两种模式均支持 5 种题型
+- **前端组件**：`captcha.js` 支持 `data-key-id` / `data-client-id`（自动在 challenge 查询串与 verify 请求体附带 keyId）；`examples/test-app` 副本同步
+- **控制台**：验证器列表新增「API 接入文档」入口与允许来源展示；验证器创建 / 编辑页新增「允许的浏览器来源（Origin，可选）」字段
+- **入口与文档**：页脚新增「验证码 API」「开发者文档」链接；`/docs` 的验证码章节更新为 5 种题型并链接到 `/captcha-api`；`/openapi.json` 补充验证码端点 5 种题型、可选 keySecret、purpose、CORS 预检与 429 说明
+- **统一响应**：滑块挑战响应增加 `type: "slider"`；验证码 API 的 `targetX` 仅对滑块题型返回
+- 测试：264 项（新增 `test/captcha-api.test.js` 8 项）；真实浏览器验证公开文档页、跨域 challenge / verify（Origin 白名单）与验证器来源配置
+
 ## [1.14.0] - 2026-12-24
 
 ### Added（更多验证方式：5 种题型）

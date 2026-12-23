@@ -71,6 +71,12 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
 | --- | --- | --- |
 | ![旋转验证](docs/screenshots/captcha-type-rotate.png) | ![算术验证](docs/screenshots/captcha-type-math.png) | ![图标点选](docs/screenshots/captcha-type-icon.png) |
 
+**验证码 API 对外开放**（公开文档页 <https://sso.tokenr.xyz/captcha-api>，无需登录；5 种题型 / 两种接入模式 / 错误码 / 可复制示例）：
+
+| 开放 API 文档（服务端调用 + 浏览器直连） | 验证器编辑：题型与允许的浏览器来源（Origin） |
+| --- | --- |
+| ![验证码 API 文档](docs/screenshots/captcha-api.png) | ![验证器编辑](docs/screenshots/verifier-form.png) |
+
 **主站登录安全验证与两步验证**：
 
 | 主站登录验证（默认始终要求，主站自有系统验证器） | 两步验证登录（TOTP / 恢复码） |
@@ -205,6 +211,13 @@ Aurora ID 是一个**零第三方依赖**、完全使用 **Node.js 内置模块 
   - **旋转验证**（rotate）：圆形图片随机旋转 45–315°，拖动滑块把图片转正（角度容差 ±10°）
   - **算术验证**（math）：随机生成加 / 减 / 乘算式，输入结果（答案不随挑战下发）
   - 控制台验证器表单与后台「主站登录验证码」均可选这 5 种题型；服务端统一按题型签发与校验
+- **验证码 API 对外开放**：
+  - 公开接入文档 **`/captcha-api`**（无需登录）：快速开始、端点、5 种题型的响应与 answer 格式、两种接入模式、前端组件说明、可复制的代码示例、错误码与安全建议
+  - **模式 A（推荐）**：服务端持有 `keyId + keySecret` 调用 `/captcha/challenge` 与 `/captcha/verify`，前端组件指向自己的代理
+  - **模式 B（浏览器直连）**：在验证器编辑页配置「允许的浏览器来源（Origin）」后，前端组件只带 `data-key-id`（不含 keySecret）即可跨域调用；服务端按 Origin 白名单返回 CORS 头，并对 `OPTIONS` 预检放行（默认不允许任何来源）
+  - 前端组件 `captcha.js` 新增 `data-key-id` / `data-client-id` 支持；滑块挑战响应统一返回 `type: "slider"`（与 click / icon / rotate / math 一致）
+  - 控制台验证器列表新增「API 接入文档」入口并显示允许来源；验证器编辑页新增「允许的浏览器来源（Origin，可选）」；页脚与开发者文档均有入口
+  - `/openapi.json` 的验证码端点补充 5 种题型、可选 `keySecret`、`purpose`、CORS 预检与 429 说明
 - **限流持久化与共享**：限流计数与登录失败计数写入 Store（`rateLimits` 集合，随数据文件落盘），进程重启不清零，多实例共享同一数据目录时计数一致（`createStoreRateStore`）
 - **MFA 密钥加密**：TOTP 密钥以 AES-256-GCM 加密存储（`enc:v1:…`，随机 IV + 认证标签），主密钥由 `MFA_ENCRYPTION_KEY` 注入或自动生成到 `data/.mfa-key`（权限 600）；启动时把历史明文密钥幂等迁移为密文，解密失败的回退行为不影响正常流程
 - **恢复码提醒**：账户中心实时显示剩余恢复码数量，剩余 ≤2 个给出提醒、用尽时给出红色警告并引导重新生成
@@ -538,7 +551,7 @@ npm run test:rp                                              # RP 的 12 项流�
 node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4000 + 4100 做真实联调（57 项检查）
 ```
 
-主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**256 项用例全部通过**（约 16 秒），覆盖三十四层：
+主测试套件基于 Node 内置的 `node:test` 与 `node:assert/strict`，零依赖，**264 项用例全部通过**（约 17 秒），覆盖三十五层：
 
 - `test/framework.test.js`（38 项）：路由/参数/405/HEAD/OPTIONS、原始路径归一化（含 `//` 开头路径）、请求体解析与限制、Cookie、模板引擎（转义、if/each/partial/布局与错误模板）、中间件、静态资源与路径穿越、统一错误处理
 - `test/oauth.test.js`（46 项）：发现文档、JWKS、授权码 + PKCE 完整流程、ID Token 验签与声明、userinfo scope 过滤、授权端点与令牌端点的错误场景、授权码重放/过期/错配、客户端认证、刷新轮换与重放检测、撤销、prompt 行为、同意流程与登出、短 TTL 真实过期
@@ -573,6 +586,7 @@ node examples/rp-demo/test/live-check.mjs                    # 对运行中的 4
 - `test/passkey-flow.test.js`（3 项）：注册与凭据入库、登录与会话建立（错误签名失败 / 未注册邮箱 404）、删除后无法登录
 - `test/system-captcha.test.js`（5 项）：默认策略 `always`（登录页展示验证码、未完成不能登录、完成后可登录）、设置页切换 `after_failures` 并恢复、主站题型切为文字点选后按序点击通过、系统验证器沿用设置且不占用户配额、`off` 策略不展示验证码
 - `test/captcha-types.test.js`（5 项）：5 种题型设置归一化、旋转验证（随机角度 / 转正通过 / 偏差失败 / 一次性）、算术验证（算式格式 / 不泄露答案 / 正确与错误）、图标点选（3 目标 + 干扰 / 按序通过）、主站系统验证器切换新题型
+- `test/captcha-api.test.js`（8 项）：公开文档页 `/captcha-api`（无需登录、含端点 / 5 种题型 / 接入模式 / 示例）、`allowedOrigins` 归一化、验证器表单来源字段与保存、服务端模式、浏览器直连（keyId + 白名单 Origin，无 keySecret）与 CORS 头、非白名单 Origin 拒绝且预检不放行、未配置来源时直连拒绝、直连 verify 缺少 keyId 拒绝
 
 测试全部使用临时数据目录与随机端口，不污染 `data/` 也不占用 4000/4100。
 

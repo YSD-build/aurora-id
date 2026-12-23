@@ -222,6 +222,7 @@ function createChallenge(store, verifier, input = {}, options = {}) {
       response = {
         bypass: false,
         id,
+        type: 'slider',
         imageUrl,
         mode,
         width: CAPTCHA_WIDTH,
@@ -244,6 +245,7 @@ function createChallenge(store, verifier, input = {}, options = {}) {
     response = {
       bypass: false,
       id,
+      type: 'slider',
       imageUrl,
       mode,
       width: CAPTCHA_WIDTH,
@@ -258,6 +260,7 @@ function createChallenge(store, verifier, input = {}, options = {}) {
   store.insert('captchaChallenges', {
     id,
     verifierId: verifier.id,
+    type: 'slider',
     imageUrl,
     mode,
     x,
@@ -274,9 +277,12 @@ function createChallenge(store, verifier, input = {}, options = {}) {
  * 签发挑战（公共服务）：校验 keyId/keySecret，按验证器配置生成缺口与图片。
  */
 export function issueCaptcha(store, input = {}, options = {}) {
-  const { keyId, keySecret, clientId } = input;
+  const { keyId, keySecret, clientId, origin } = input;
   const verifier = findVerifierByKeyId(store, keyId);
-  if (!verifier || !verifyKeySecret(verifier, keySecret)) {
+  // 鉴权：服务端调用用 keySecret；浏览器直连模式（无 keySecret）要求 Origin 在验证器的 allowedOrigins 白名单内
+  const secretOk = Boolean(verifier) && verifyKeySecret(verifier, keySecret);
+  const originOk = Boolean(verifier) && !keySecret && Boolean(origin) && (verifier.settings?.allowedOrigins ?? []).includes(origin);
+  if (!verifier || (!secretOk && !originOk)) {
     throw Object.assign(new Error('验证器凭证无效'), { code: 'invalid_key' });
   }
   if (!verifier.settings?.enabled) throw Object.assign(new Error('验证器已停用'), { code: 'disabled' });
@@ -304,8 +310,11 @@ export function issueSystemCaptcha(store, input = {}, options = {}) {
 
 function findAuthVerifier(store, input) {
   const verifier = findVerifierByKeyId(store, input.keyId);
-  if (!verifier || !verifyKeySecret(verifier, input.keySecret)) return null;
-  return verifier;
+  if (!verifier) return null;
+  if (verifyKeySecret(verifier, input.keySecret)) return verifier;
+  // 浏览器直连模式：未提供 keySecret，但 Origin 在 allowedOrigins 白名单中
+  if (!input.keySecret && input.origin && (verifier.settings?.allowedOrigins ?? []).includes(input.origin)) return verifier;
+  return null;
 }
 
 function verifyAgainst(store, verifier, input = {}, consume = false) {

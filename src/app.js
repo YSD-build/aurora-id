@@ -49,6 +49,7 @@ import { registerAuthExtraRoutes } from './routes/auth-extra.js';
 import { registerOAuthExtraRoutes } from './routes/oauth-extra.js';
 import { registerAuditRoutes } from './routes/audit.js';
 import { registerCaptchaRoutes } from './routes/captcha.js';
+import { registerCaptchaApiDocsRoute } from './routes/captcha-api.js';
 import { registerMetricsRoutes } from './routes/metrics.js';
 import { registerWebauthnRoutes } from './routes/webauthn.js';
 import { buildOpenApiDocument } from './docs/openapi.js';
@@ -268,6 +269,7 @@ export function createAuroraApp(options = {}) {
   registerOAuthExtraRoutes(app, deps);
   registerAuditRoutes(app, deps);
   registerCaptchaRoutes(app, deps);
+  registerCaptchaApiDocsRoute(app, deps);
   registerMetricsRoutes(app, deps);
   registerWebauthnRoutes(app, deps);
 

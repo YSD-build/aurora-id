@@ -19,6 +19,10 @@
         </select>
         <span class="field-hint">滑块拼图：拖动拼块到缺口；文字/图标点选：按提示顺序点击目标；旋转验证：拖动滑块将图片转正；算术验证：输入算式结果。</span>
       </label>
+      <label class="field"><span class="field-label">允许的浏览器来源（Origin，可选）</span>
+        <textarea class="input textarea-mono" name="allowedOrigins" rows="3" placeholder="https://app.example.com&#10;http://localhost:3000">{{verifier.allowedOriginsText}}</textarea>
+        <span class="field-hint">用于「浏览器直连」模式：配置后第三方站点可只带 keyId（不带 keySecret）从浏览器调用验证码 API，服务端会校验请求头 Origin 并返回 CORS 头。每行一个，仅填协议 + 主机 + 端口，不要带路径；留空则只允许服务端携带 keySecret 调用。</span>
+      </label>
       <label class="field"><span class="field-label">高级设置（JSON，可选）</span>
         <textarea class="input textarea-mono" name="settingsText" rows="10" placeholder='{"tolerance":8,"ttlSeconds":300,"difficulty":3,"whitelistIPs":["127.0.0.1"],"blacklistIPs":[],"requireHttpsImage":true,"enabled":true}'>{{verifier.settingsText}}</textarea>
         <span class="field-hint">可配置：tolerance(2-40 像素)、ttlSeconds(60-3600)、difficulty(1-5)、whitelistIPs/blacklistIPs(IP 数组，支持 192.168.*)、requireHttpsImage、enabled。</span>
@@ -26,5 +30,5 @@
       <button type="submit" class="btn btn-primary btn-block">保存</button>
     </form>
   </div></div>
-  <p class="back-link"><a href="/captcha/verifiers">← 返回验证器列表</a></p>
+  <p class="back-link"><a href="/captcha/verifiers">← 返回验证器列表</a> · <a href="/captcha-api">开放 API 文档</a></p>
 </div>

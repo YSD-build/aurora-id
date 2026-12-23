@@ -157,40 +157,59 @@ export function buildOpenApiDocument({ issuer = 'http://localhost:4000', brand =
       '/captcha/challenge': {
         get: {
           tags: ['Captcha'],
-          summary: '签发验证码挑战（滑块拼图 / 文字点选）',
+          summary: '签发验证码挑战（5 种题型：slider / click / icon / rotate / math）',
+          description: '开放 API。服务端调用用 keyId + keySecret；浏览器直连模式不传 keySecret，但要求 Origin 命中验证器的 allowedOrigins 白名单（会返回 CORS 头）。完整接入文档见 /captcha-api。',
           parameters: [
             { name: 'keyId', in: 'query', required: true, schema: { type: 'string' } },
-            { name: 'keySecret', in: 'query', required: true, schema: { type: 'string' } },
-            { name: 'clientId', in: 'query', schema: { type: 'string' } },
+            { name: 'keySecret', in: 'query', required: false, schema: { type: 'string' }, description: '服务端模式必填；浏览器直连模式不传' },
+            { name: 'clientId', in: 'query', required: false, schema: { type: 'string' }, description: '可选；若填写须与验证器绑定的客户端一致' },
           ],
           responses: {
-            200: { description: '挑战（mode=image 时含 holeImage/pieceImage；type=click 时含 chars/sequence）' },
-            400: { description: '验证器凭证无效或已停用', content: { 'application/json': { schema: errorSchema } } },
+            200: {
+              description: '挑战。通用字段 id、type（slider / click / icon / rotate / math）；滑块另含 mode、holeImage/pieceImage（image）或 puzzleX/puzzleY（legacy）；点选含 chars/icons 与 sequence；旋转含 angle；算术含 question',
+            },
+            400: { description: 'invalid_key / disabled / client_mismatch / ip_blacklisted', content: { 'application/json': { schema: errorSchema } } },
+            429: { description: 'IP 限流（默认 120 次 / 分钟）' },
           },
+        },
+        options: {
+          tags: ['Captcha'],
+          summary: 'CORS 预检',
+          description: 'Origin 属于任意验证器的 allowedOrigins（或全局 CORS 白名单）时返回 204 与 CORS 头',
+          responses: { 204: { description: '预检响应' } },
         },
       },
       '/captcha/verify': {
         post: {
           tags: ['Captcha'],
-          summary: '校验验证码答案',
+          summary: '校验验证码答案（5 种题型）',
           requestBody: {
             required: true,
             content: {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['keyId', 'keySecret', 'id', 'answer'],
+                  required: ['keyId', 'id', 'answer'],
                   properties: {
                     keyId: { type: 'string' },
-                    keySecret: { type: 'string' },
+                    keySecret: { type: 'string', description: '服务端模式必填；浏览器直连模式不传' },
                     id: { type: 'string' },
-                    answer: { description: '滑块：x 坐标（数字）；文字点选：[[x,y],…] 按提示顺序' },
+                    answer: { description: '滑块：x 坐标（数字）；文字/图标点选：[[x,y],…] 按提示顺序；旋转：顺时针角度（度）；算术：数字结果' },
+                    purpose: { type: 'string', enum: ['login'], description: 'login 表示登录提交时一次性消费挑战' },
                   },
                 },
               },
             },
           },
-          responses: { 200: { description: '{ ok: true, targetX } 或 { ok: false }' } },
+          responses: {
+            200: { description: '{ ok: true, targetX? } 或 { ok: false }' },
+            429: { description: 'IP 限流（默认 120 次 / 分钟）' },
+          },
+        },
+        options: {
+          tags: ['Captcha'],
+          summary: 'CORS 预检',
+          responses: { 204: { description: '预检响应' } },
         },
       },
       '/healthz': {
