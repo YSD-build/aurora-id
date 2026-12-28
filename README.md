@@ -309,6 +309,34 @@ npm test
 
 测试应用（test-app）支持：`TEST_APP_PORT`（默认 4200）、`TEST_APP_HOST`、`TEST_APP_BASE_URL`（默认 `http://localhost:4200`）、`AURORA_ISSUER`、`TEST_APP_CLIENT_ID`（默认 `test-app`）、`TEST_APP_CLIENT_SECRET`（缺省读 `data/seed.json` 的 `testAppClient`）、`TEST_APP_SCOPE`（默认 `openid email profile`）。
 
+
+## PHP + MySQL 版本
+
+仓库中的 [`php/`](php/README.md) 是 **PHP 8.2 + MySQL 8.0** 的独立实现，与 Node 版功能对齐、可单独部署到宝塔 / LNMP / 虚拟主机，不需要 Node.js 运行时。
+
+- 自研 PHP 路由、中间件洋葱、模板引擎（复用同一套 `{{#if}}` / `{{#each}}` 模板）与 MySQL 文档存储（集合表 + JSON 列）
+- 账户、TOTP 两步验证、OAuth 2.0 / OIDC（授权码 + PKCE、RS256、JWKS、自省、撤销、刷新轮换、client_credentials、动态注册、acr_values）、5 种验证码及开放 API、管理后台（经典 / 炫彩主题）、审计、`/metrics`、`/openapi.json`
+- 一处命令完成建表与初始化：`php scripts/setup.php`；端到端集成测试 35 项：`php tests/integration.php`
+
+```bash
+cd php && cp config.example.php config.php && php scripts/setup.php
+php -S 127.0.0.1:8095 -t public public/index.php
+```
+
+| 登录页（含主站验证码） | 滑块验证码 |
+| --- | --- |
+| ![PHP 版登录页](docs/screenshots/php-login.png) | ![PHP 版验证码](docs/screenshots/php-captcha.png) |
+
+| 账户中心 | 管理后台（经典 OA 主题） |
+| --- | --- |
+| ![PHP 版账户中心](docs/screenshots/php-account.png) | ![PHP 版管理后台](docs/screenshots/php-admin.png) |
+
+| 验证码开放 API 文档 |
+| --- |
+| ![PHP 版验证码 API 文档](docs/screenshots/php-captcha-api.png) |
+
+部署细节见 [`php/README.md`](php/README.md)（Nginx / Apache 伪静态、环境变量、目录结构与安全清单）。
+
 ## 容器化部署（Docker / Compose）
 
 项目零第三方依赖，镜像不需要 `npm install`：
