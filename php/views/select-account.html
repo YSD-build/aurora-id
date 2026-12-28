@@ -1,0 +1,15 @@
+<div class="auth-shell"><div class="auth-card">
+  <span class="auth-brand">Aurora ID</span>
+  <h1 class="auth-title">选择账户</h1>
+  <p class="auth-subtitle">选择一个账户继续登录到 {{client.name}}。</p>
+  <div class="account-box">
+    <span class="avatar" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.6 7.5-5.6s6.7 2 7.5 5.6"/></svg></span>
+    <div><strong>{{user.name}}</strong><p class="muted">{{user.email}}</p></div>
+  </div>
+  <form method="post" action="/oauth2/select-account" class="auth-form">
+    <input type="hidden" name="_csrf" value="{{csrfToken}}">
+    <input type="hidden" name="request_id" value="{{requestId}}">
+    <button type="submit" class="btn btn-primary btn-block">以当前账户继续</button>
+  </form>
+  <p class="auth-switch"><a href="{{switchUrl}}">使用其他账户</a></p>
+</div></div>

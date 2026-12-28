@@ -1,0 +1,15 @@
+# Apache 伪静态（站点根目录需指向 public/）
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+  RewriteRule ^ index.php [L]
+</IfModule>
+
+# 禁止访问 data / src 等非公开目录（当站点根目录被误设为 php/ 时兜底）
+<IfModule mod_authz_core.c>
+  <FilesMatch "\.(env|key|json|sql|log|md)$">
+    Require all denied
+  </FilesMatch>
+</IfModule>

@@ -1,0 +1,23 @@
+<div class="container container-narrow">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">账户设置</span>
+      <h1 class="page-title">恢复码</h1>
+      <p class="page-desc">{{notice}}</p>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="mfa-recovery-title">
+    <div class="card-head">
+      <span class="card-icon card-icon-warn" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v4"/><path d="M12 16.5v.2"/></svg></span>
+      <h2 class="card-title" id="mfa-recovery-title">请保存你的恢复码</h2>
+    </div>
+    <div class="card-body">
+      <div class="mfa-codes">
+        {{#each codes}}<code>{{this}}</code>{{/each}}
+      </div>
+      <p class="muted">每个恢复码只能使用一次；丢失验证器时，在两步验证页面输入恢复码即可登录。这些恢复码只显示这一次，请妥善保存，不要截图分享。</p>
+      <p><a class="btn btn-primary" href="/account">我已保存，返回账户中心</a></p>
+    </div>
+  </section>
+</div>

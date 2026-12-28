@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="{{#if langIsEn}}en{{else}}zh-CN{{/if}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{{title}} · Aurora ID 管理后台</title>
+  <meta name="theme-color" content="#1a5fb4">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/admin.css">
+  <link rel="stylesheet" href="/assets/admin-vivid.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body class="adm-body{{#if adminThemeIsVivid}} adm-vivid{{/if}}">
+  <a class="skip-link" href="#adm-main">跳到主要内容</a>
+
+  <!-- 顶部：品牌行 + 主菜单行 -->
+  <header class="adm-top">
+    <div class="adm-top-row">
+      <a class="adm-brand" href="/admin" aria-label="Aurora ID 管理后台">
+        <span class="adm-logo" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 40 40" fill="none">
+            <defs>
+              <linearGradient id="admg-logo" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#a6dcff"/><stop offset=".45" stop-color="#2f86e0"/><stop offset="1" stop-color="#0d4a94"/>
+              </linearGradient>
+              <radialGradient id="admg-logo-hi" cx=".3" cy=".15" r=".7">
+                <stop offset="0" stop-color="#ffffff" stop-opacity=".65"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="40" height="40" rx="9" fill="url(#admg-logo)" stroke="#08356c" stroke-width="1"/>
+            <rect x="2" y="2" width="36" height="18" rx="7" fill="url(#admg-logo-hi)"/>
+            <path d="M9 27C12.4 16.4 17.6 12 30 12.8c-5.8 2.6-8.5 5.5-10.8 10.8-2.5-2.5-5.2-1.5-10.2 3.4Z" fill="#fff"/>
+            <circle cx="28" cy="25.5" r="2.6" fill="#fbbc04"/>
+          </svg>
+        </span>
+        <span class="adm-brand-text">
+          <strong>Aurora ID</strong>
+          <em>OFFICE AUTOMATION SYSTEM</em>
+        </span>
+      </a>
+      <div class="adm-top-right">
+        <span class="adm-welcome">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/></svg>
+          {{t.admin.welcome}}<strong>{{user.name}}</strong>
+        </span>
+        <span class="adm-msg">{{t.admin.message}} <b>0</b></span>
+        <form method="post" action="/lang" class="adm-logout">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <input type="hidden" name="next" value="{{currentPath}}">
+          <input type="hidden" name="lang" value="{{#if langIsEn}}zh{{else}}en{{/if}}">
+          <button type="submit" class="adm-top-btn" aria-label="{{t.nav.langAria}}">{{#if langIsEn}}{{t.nav.langZh}}{{else}}{{t.nav.langEn}}{{/if}}</button>
+        </form>
+        <div class="adm-theme-switch" role="group" aria-label="切换后台主题">
+          <form method="post" action="/admin/theme">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <input type="hidden" name="theme" value="classic">
+            <input type="hidden" name="next" value="{{currentPath}}">
+            <button type="submit" class="adm-theme-btn adm-theme-classic{{#if adminThemeIsClassic}} is-on{{/if}}" title="经典 OA 主题"{{#if adminThemeIsClassic}} aria-current="true"{{/if}}>{{t.admin.themeClassic}}</button>
+          </form>
+          <form method="post" action="/admin/theme">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}">
+            <input type="hidden" name="theme" value="vivid">
+            <input type="hidden" name="next" value="{{currentPath}}">
+            <button type="submit" class="adm-theme-btn adm-theme-vivid{{#if adminThemeIsVivid}} is-on{{/if}}" title="炫彩主题"{{#if adminThemeIsVivid}} aria-current="true"{{/if}}>{{t.admin.themeVivid}}</button>
+          </form>
+        </div>
+        <a class="adm-top-btn" href="/console">{{t.admin.console}}</a>
+        <a class="adm-top-btn" href="/docs">{{t.admin.help}}</a>
+        <form method="post" action="/logout" class="adm-logout">
+          <input type="hidden" name="_csrf" value="{{csrfToken}}">
+          <input type="hidden" name="next" value="/">
+          <button type="submit" class="adm-top-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+            {{t.admin.logout}}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <nav class="adm-mainnav" aria-label="后台主导航">
+      <a class="adm-mtab {{#if navAdminOverview}}is-active{{/if}}" href="/admin" {{#if navAdminOverview}}aria-current="page"{{/if}}>{{t.admin.tabSystem}}</a>
+      <a class="adm-mtab {{#if navAdminUsers}}is-active{{/if}}" href="/admin/users" {{#if navAdminUsers}}aria-current="page"{{/if}}>{{t.admin.tabUsers}}</a>
+      <a class="adm-mtab {{#if navAdminClients}}is-active{{/if}}" href="/admin/clients" {{#if navAdminClients}}aria-current="page"{{/if}}>{{t.admin.tabClients}}</a>
+      <a class="adm-mtab {{#if navAdminAudit}}is-active{{/if}}" href="/admin/audit" {{#if navAdminAudit}}aria-current="page"{{/if}}>{{t.admin.tabAudit}}</a>
+      <span class="adm-notice">{{t.admin.notice}}
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 5l-7 7 7 7z"/></svg>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 5l7 7-7 7z"/></svg>
+      </span>
+    </nav>
+  </header>
+
+  <div class="adm-shell">
+    <!-- 左侧功能导航 -->
+    <aside class="adm-side" aria-label="功能导航">
+      <div class="adm-side-head">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        {{t.admin.navTitle}}
+      </div>
+      <nav class="adm-menu">
+        <a class="adm-menu-item {{#if navAdminOverview}}is-active{{/if}}" href="/admin">
+          <svg class="adm-mi" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <defs><linearGradient id="admg-mon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8dcff"/><stop offset=".45" stop-color="#3f97ee"/><stop offset="1" stop-color="#14539f"/></linearGradient></defs>
+            <rect x="2" y="3" width="20" height="13.5" rx="2.4" fill="url(#admg-mon)" stroke="#0d4a92" stroke-width=".7"/>
+            <rect x="4.3" y="5.3" width="15.4" height="8.2" rx="1.2" fill="#eaf5ff"/>
+            <rect x="4.3" y="5.3" width="15.4" height="3" rx="1.2" fill="#ffffff" opacity=".75"/>
+            <rect x="8.4" y="18.2" width="7.2" height="2.3" rx="1.15" fill="url(#admg-mon)" stroke="#0d4a92" stroke-width=".6"/>
+            <rect x="9.8" y="18.6" width="4.4" height=".8" rx=".4" fill="#fff" opacity=".55"/>
+          </svg>
+          <span>{{t.admin.menuOverview}}</span>
+          <i class="adm-mi-arrow" aria-hidden="true">›</i>
+        </a>
+        <a class="adm-menu-item {{#if navAdminUsers}}is-active{{/if}}" href="/admin/users">
+          <svg class="adm-mi" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <defs><linearGradient id="admg-user" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9f08f"/><stop offset=".45" stop-color="#4cb14f"/><stop offset="1" stop-color="#21702b"/></linearGradient></defs>
+            <circle cx="12" cy="8" r="4.4" fill="url(#admg-user)" stroke="#1a5f22" stroke-width=".7"/>
+            <ellipse cx="10.4" cy="6.3" rx="1.7" ry="1.1" fill="#fff" opacity=".55"/>
+            <path d="M4 20.3c0-4.1 3.6-6.3 8-6.3s8 2.2 8 6.3z" fill="url(#admg-user)" stroke="#1a5f22" stroke-width=".7"/>
+            <path d="M6.3 19.5c.7-2.4 2.9-3.9 5.7-3.9s5 1.5 5.7 3.9z" fill="#fff" opacity=".2"/>
+          </svg>
+          <span>{{t.admin.menuUsers}}</span>
+          <i class="adm-mi-arrow" aria-hidden="true">›</i>
+        </a>
+        <a class="adm-menu-item {{#if navAdminClients}}is-active{{/if}}" href="/admin/clients">
+          <svg class="adm-mi" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <defs><linearGradient id="admg-cli" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9beff"/><stop offset=".45" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4e23b0"/></linearGradient></defs>
+            <rect x="3" y="3" width="8.2" height="8.2" rx="2.2" fill="url(#admg-cli)" stroke="#3f1c94" stroke-width=".6"/>
+            <rect x="12.8" y="3" width="8.2" height="8.2" rx="2.2" fill="url(#admg-cli)" stroke="#3f1c94" stroke-width=".6"/>
+            <rect x="3" y="12.8" width="8.2" height="8.2" rx="2.2" fill="url(#admg-cli)" stroke="#3f1c94" stroke-width=".6"/>
+            <rect x="12.8" y="12.8" width="8.2" height="8.2" rx="2.2" fill="url(#admg-cli)" stroke="#3f1c94" stroke-width=".6"/>
+            <rect x="4.4" y="4.2" width="3.4" height="1.3" rx=".65" fill="#fff" opacity=".6"/>
+            <rect x="14.2" y="4.2" width="3.4" height="1.3" rx=".65" fill="#fff" opacity=".6"/>
+            <rect x="4.4" y="14" width="3.4" height="1.3" rx=".65" fill="#fff" opacity=".6"/>
+            <rect x="14.2" y="14" width="3.4" height="1.3" rx=".65" fill="#fff" opacity=".6"/>
+          </svg>
+          <span>{{t.admin.menuClients}}</span>
+          <i class="adm-mi-arrow" aria-hidden="true">›</i>
+        </a>
+        <a class="adm-menu-item {{#if navAdminAudit}}is-active{{/if}}" href="/admin/audit">
+          <svg class="adm-mi" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <defs><linearGradient id="admg-aud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".45" stop-color="#f5b13d"/><stop offset="1" stop-color="#c8750c"/></linearGradient></defs>
+            <path d="M6 2.6h8.3L19.6 7v14.4H6z" fill="url(#admg-aud)" stroke="#a45c07" stroke-width=".7" stroke-linejoin="round"/>
+            <path d="M14.3 2.6V7h5.3z" fill="#fff" opacity=".5"/>
+            <path d="M9 11.4h7M9 14.8h7M9 18.2h4.6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+            <rect x="7" y="3.6" width="2" height="14" rx="1" fill="#fff" opacity=".18"/>
+          </svg>
+          <span>{{t.admin.menuAudit}}</span>
+          <i class="adm-mi-arrow" aria-hidden="true">›</i>
+        </a>
+        <a class="adm-menu-item {{#if navAdminSettings}}is-active{{/if}}" href="/admin/settings">
+          <svg class="adm-mi" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <defs><linearGradient id="admg-set" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8c7d9"/><stop offset=".45" stop-color="#6b829c"/><stop offset="1" stop-color="#3d546e"/></linearGradient></defs>
+            <circle cx="12" cy="12" r="3.2" fill="#fff" stroke="#2f445c" stroke-width=".8"/>
+            <path d="M12 3l1.2 2.2 2.5-.5.4 2.5 2.4.9-.8 2.4 1.8 1.8-1.8 1.8.8 2.4-2.4.9-.4 2.5-2.5-.5L12 21l-1.2-2.2-2.5.5-.4-2.5-2.4-.9.8-2.4L4.5 12l1.8-1.8-.8-2.4 2.4-.9.4-2.5 2.5.5z" fill="url(#admg-set)" stroke="#2f445c" stroke-width=".7"/>
+          </svg>
+          <span>{{t.admin.menuSettings}}</span>
+          <i class="adm-mi-arrow" aria-hidden="true">›</i>
+        </a>
+        <a class="adm-menu-item" href="/console">
+          <svg class="adm-mi" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <defs><linearGradient id="admg-home" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3e8ff"/><stop offset=".45" stop-color="#35a3e8"/><stop offset="1" stop-color="#0f5fa9"/></linearGradient></defs>
+            <path d="M3 11.4L12 3.2l9 8.2v8.9H3z" fill="url(#admg-home)" stroke="#0b4a88" stroke-width=".7" stroke-linejoin="round"/>
+            <path d="M12 3.2l9 8.2v8.9h-2V12.6L12 5.7z" fill="#000" opacity=".1"/>
+            <rect x="10" y="14.4" width="4" height="5.9" rx=".7" fill="#e6f6ff"/>
+            <rect x="4.6" y="5.6" width="7.2" height="1.4" rx=".7" fill="#fff" opacity=".4" transform="rotate(-41 4.6 5.6)"/>
+          </svg>
+          <span>{{t.admin.menuConsole}}</span>
+          <i class="adm-mi-arrow" aria-hidden="true">›</i>
+        </a>
+        <a class="adm-menu-item" href="/docs">
+          <svg class="adm-mi" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <defs><linearGradient id="admg-doc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3f4e6"/><stop offset=".45" stop-color="#2bb5a3"/><stop offset="1" stop-color="#0e7367"/></linearGradient></defs>
+            <rect x="4.4" y="3" width="15.2" height="18" rx="2.2" fill="url(#admg-doc)" stroke="#0a6357" stroke-width=".7"/>
+            <rect x="6.6" y="5.4" width="10.8" height="2.1" rx="1" fill="#fff" opacity=".6"/>
+            <path d="M7.6 10.4h9M7.6 13.7h9M7.6 17h5.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+            <rect x="5.6" y="4" width="1.4" height="16" rx=".7" fill="#fff" opacity=".2"/>
+          </svg>
+          <span>{{t.admin.menuDocs}}</span>
+          <i class="adm-mi-arrow" aria-hidden="true">›</i>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="adm-main" id="adm-main">
+      {{{body}}}
+    </main>
+  </div>
+
+  <footer class="adm-footer">
+    <span>© {{year}} {{t.admin.footerTitle}}</span>
+    <span>原作者 <a href="{{repoUrl}}" rel="noopener noreferrer">{{author}}</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>（禁止商用）</span>
+  </footer>
+</body>
+</html>

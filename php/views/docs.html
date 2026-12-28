@@ -1,0 +1,164 @@
+<div class="container docs-page">
+  <div class="page-head">
+    <div class="page-head-main">
+      <span class="eyebrow">控制台</span>
+      <h1 class="page-title">开发者文档</h1>
+      <p class="page-desc">使用 OAuth 2.0 授权码 + PKCE 接入 Aurora ID 的完整指南。所有端点均遵循 RFC 6749 / OpenID Connect 1.0。</p>
+    </div>
+    <div class="docs-badges"><span class="badge badge-success">OAuth 2.0</span><span class="badge badge-success">OIDC 1.0</span><span class="badge badge-muted">PKCE S256</span></div>
+  </div>
+
+  <nav class="docs-toc" aria-label="文档目录">
+    <span class="docs-toc-title">目录</span>
+    {{#each toc}}<a href="#{{id}}">{{label}}</a>{{/each}}
+  </nav>
+
+  <!-- 接入流程 -->
+  <section class="card docs-section" id="flow">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><h2 class="card-title">接入流程</h2></div>
+    <div class="card-body">
+      <ol class="flow-steps">
+        {{#each flowSteps}}<li class="flow-step"><span class="flow-num">{{n}}</span><div><h3>{{title}}</h3><p>{{desc}}</p></div></li>{{/each}}
+      </ol>
+      <div class="docs-flow-note">
+        <strong>流程一览：</strong>注册应用 → 生成 PKCE → 跳转授权 → 回调校验 → 换取令牌 → 验签并建立会话。
+        典型场景：用户点击"使用 Aurora ID 登录"，浏览器完成 302 跳转，最终回到你的 <code>/callback</code>。
+      </div>
+    </div>
+  </section>
+
+  <!-- Issuer -->
+  <section class="card docs-section" id="issuer">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z"/></svg></span><h2 class="card-title">Issuer 与发现文档</h2></div>
+    <div class="card-body">
+      <dl class="kv-list">
+        <div class="kv"><dt class="kv-label">Issuer</dt><dd class="kv-value"><code>{{issuer}}</code></dd></div>
+        <div class="kv"><dt class="kv-label">发现文档</dt><dd class="kv-value"><code>{{issuer}}/.well-known/openid-configuration</code></dd></div>
+      </dl>
+      <p class="docs-tip">生产应用建议在启动时拉取发现文档并缓存端点，而不是硬编码地址；这样域名或密钥轮换时无需改代码。</p>
+    </div>
+  </section>
+
+  <!-- 端点详解 -->
+  <section class="card docs-section" id="endpoints">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span><h2 class="card-title">端点详解</h2></div>
+    <div class="card-body">
+      {{#each endpointGroups}}
+      <div class="docs-endpoint">
+        <div class="docs-endpoint-head"><span class="endpoint-method">{{method}}</span><code class="endpoint-path">{{path}}</code><span class="docs-endpoint-title">{{title}}</span></div>
+        <p class="docs-endpoint-desc">{{desc}}</p>
+        {{#if params.length}}
+        <table class="docs-table"><thead><tr><th>参数</th><th>必填</th><th>说明</th></tr></thead><tbody>
+          {{#each params}}<tr><td><code>{{name}}</code></td><td>{{#if required}}<span class="badge badge-muted">{{required}}</span>{{else}}<span class="muted">否</span>{{/if}}</td><td>{{desc}}</td></tr>{{/each}}
+        </tbody></table>
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+  </section>
+
+  <!-- 代码示例 -->
+  <section class="card docs-section" id="examples">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span><h2 class="card-title">代码示例（Node.js 原生实现）</h2></div>
+    <div class="card-body">
+      <p class="docs-tip">以下示例只用 Node.js 内置模块，可直接复制修改。请把 <code>https://sso.example.com</code>、client_id 等换成你自己的值。</p>
+      {{#each samples}}
+      <details class="docs-sample" {{#if @first}}open{{/if}}>
+        <summary>{{title}}</summary>
+        <p class="docs-sample-desc">{{desc}}</p>
+        <pre class="code-block"><code>{{code}}</code></pre>
+      </details>
+      {{/each}}
+    </div>
+  </section>
+
+  <!-- 令牌与声明 -->
+  <section class="card docs-section" id="tokens">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span><h2 class="card-title">令牌与声明</h2></div>
+    <div class="card-body">
+      <h3 class="docs-h3">令牌端点响应字段</h3>
+      <table class="docs-table"><thead><tr><th>字段</th><th>说明</th></tr></thead><tbody>
+        {{#each tokenFields}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+      <h3 class="docs-h3">ID Token 声明</h3>
+      <table class="docs-table"><thead><tr><th>声明</th><th>说明</th></tr></thead><tbody>
+        {{#each claims}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+      <h3 class="docs-h3">Scope</h3>
+      <table class="docs-table"><thead><tr><th>Scope</th><th>说明</th></tr></thead><tbody>
+        {{#each scopes}}<tr><td><code>{{key}}</code></td><td>{{title}} — {{description}}</td></tr>{{/each}}
+      </tbody></table>
+      <h3 class="docs-h3">prompt 参数</h3>
+      <table class="docs-table"><thead><tr><th>值</th><th>说明</th></tr></thead><tbody>
+        {{#each prompts}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+    </div>
+  </section>
+
+  <!-- 验证码服务 -->
+  <section class="card docs-section" id="captcha">
+    <div class="card-head"><span class="card-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6v6H9z"/><path d="M7 12h2M15 12h2"/></svg></span><h2 class="card-title">验证码服务（5 种题型）</h2></div>
+    <div class="card-body">
+      <p class="docs-tip">Aurora ID 同时提供多租户验证码服务：在控制台 <a href="/captcha/verifiers">验证码验证器</a> 创建验证器（keyId / keySecret，每个验证器绑定一个客户端），即可在自家登录、注册、评论等表单中接入。支持 5 种题型：滑块拼图、文字点选、图标点选、旋转验证、算术验证。完整的开放 API 文档（含浏览器直连 / CORS）：<a href="/captcha-api">/captcha-api</a>。</p>
+
+      <h3 class="docs-h3">接入流程</h3>
+      <ol class="flow-steps">
+        {{#each captchaFlowSteps}}<li class="flow-step"><span class="flow-num">{{n}}</span><div><h3>{{title}}</h3><p>{{desc}}</p></div></li>{{/each}}
+      </ol>
+
+      <h3 class="docs-h3">端点</h3>
+      <table class="docs-table"><thead><tr><th>方法</th><th>路径</th><th>说明</th><th>认证</th></tr></thead><tbody>
+        {{#each captchaEndpoints}}<tr><td><span class="endpoint-method">{{method}}</span></td><td><code>{{path}}</code></td><td>{{desc}}</td><td>{{auth}}</td></tr>{{/each}}
+      </tbody></table>
+
+      <h3 class="docs-h3">响应模式与安全要点</h3>
+      <ul class="pitfall-list">
+        <li><strong>mode=image（默认，推荐）</strong><span>内置 10 张底图由服务端裁剪：响应返回 <code>holeImage</code>、<code>pieceImage</code> 两张 PNG（data URL）以及 <code>pieceY</code>，<strong>不包含</strong>缺口 X 坐标；前端只负责拖动与提交，缺口位置不会出现在接口响应里。</span></li>
+        <li><strong>mode=legacy（自定义图片 URL）</strong><span>验证器配置了外部图片 URL 时无法读取像素，会回退到兼容模式，返回 <code>puzzleX/puzzleY</code> 供前端遮罩渲染。如需服务端裁剪，请把图片（320×160）放入 <code>public/captcha/</code> 并运行 <code>python3 scripts/build-captcha-raw.py</code>，验证器图片留空即可。</span></li>
+        <li><strong>白名单 / 黑名单</strong><span>白名单 IP 调用 challenge 返回 <code>{ bypass: true }</code>，接入方可直接放行；黑名单 IP 返回 <code>ip_blacklisted</code> 直接拒绝。</span></li>
+        <li><strong>预校验与一次性消费</strong><span>前端的 <code>verify</code> 只是预校验；登录提交时带 <code>purpose: "login"</code> 才会真正消费挑战。重复提交同一个挑战会失败；<code>targetX</code> 仅在验证通过后返回，用于前端吸附动画。</span></li>
+        <li><strong>速率限制</strong><span>验证码接口按 IP 限流（60 秒内约 120 次）；生产环境建议再按客户端或业务维度加限流。</span></li>
+      </ul>
+
+      <h3 class="docs-h3">前端组件</h3>
+      <p class="docs-tip">引入 <code>/assets/captcha.css</code> 与 <code>/assets/captcha.js</code>，在表单中放入容器 <code>&lt;div class="captcha-box" data-captcha="1" data-endpoint="/captcha" data-state="idle"&gt;…&lt;/div&gt;</code>（完整结构可复制测试应用登录页）。验证通过后组件会把 <code>captcha_id</code>、<code>captcha_answer</code> 写入隐藏字段，随表单提交即可。</p>
+
+      <h3 class="docs-h3">服务端接入示例</h3>
+      <details class="docs-sample" open>
+        <summary>服务端代理挑战 + 登录时二次校验（Node.js 原生 fetch）</summary>
+        <pre class="code-block"><code>{{captchaSample}}</code></pre>
+      </details>
+
+      <h3 class="docs-h3">错误与返回字段</h3>
+      <table class="docs-table"><thead><tr><th>错误 / 字段</th><th>说明</th></tr></thead><tbody>
+        {{#each captchaErrors}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td></tr>{{/each}}
+      </tbody></table>
+
+      <h3 class="docs-h3">用量统计</h3>
+      <p class="docs-tip">每次签发挑战、验证通过、验证失败与白名单免验证都会记录用量（明细保留 30 天）。在控制台 <a href="/captcha/verifiers">验证器列表</a> 查看总览，进入单个验证器的「用量」页查看通过率、最近 7 天趋势图与最近 50 条记录。</p>
+    </div>
+  </section>
+
+  <!-- 错误码 -->
+  <section class="card docs-section" id="errors">
+    <div class="card-head"><span class="card-icon card-icon-warn" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l9 16H3l9-16z"/><path d="M12 9v4M12 17h.01"/></svg></span><h2 class="card-title">错误码</h2></div>
+    <div class="card-body">
+      <p class="docs-tip">端点错误以 JSON 返回 <code>{ "error": "...", "error_description": "..." }</code>；授权阶段错误通过 query 回传。</p>
+      <table class="docs-table"><thead><tr><th>error</th><th>说明</th><th>出现位置</th></tr></thead><tbody>
+        {{#each errorCodes}}<tr><td><code>{{name}}</code></td><td>{{desc}}</td><td>{{where}}</td></tr>{{/each}}
+      </tbody></table>
+    </div>
+  </section>
+
+  <!-- 常见坑 -->
+  <section class="card docs-section" id="pitfalls">
+    <div class="card-head"><span class="card-icon card-icon-neutral" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span><h2 class="card-title">常见坑与最佳实践</h2></div>
+    <div class="card-body">
+      <ul class="pitfall-list">
+        {{#each pitfalls}}<li><strong>{{title}}</strong><span>{{desc}}</span></li>{{/each}}
+      </ul>
+    </div>
+  </section>
+
+  <p class="muted">完整源码与说明：<a href="{{repoUrl}}" rel="noopener noreferrer">{{repoUrl}}</a></p>
+</div>
